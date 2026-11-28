@@ -118,11 +118,34 @@ It writes `reports/t57-champion-challenger.md` and `.json`, with the commit that
   - `GET /monitor/drift`;
   - `GET /health`.
 - **Without a model** the API serves deterministic mock responses, and says so in every response.
-- **To serve the champion,** export it (above) and point the API at the folder:
+- **To serve the champion,** get the exported champion (next section) and point the API at the folder:
 
   ```powershell
   $env:NETLIFT_MODEL_DIR = "artifacts\champion"; .venv\Scripts\python -m uvicorn netlift.api.app:app --port 8000
   ```
+
+### Getting the exported champion
+
+The trained model is not in git. The champion is registered in the MLflow Model Registry on the machine that trained it, and `scripts/export_champion.py` writes it into one folder, `artifacts/champion/`:
+
+- `model/`: the MLflow `pyfunc` files;
+- `decile_table.json`: the validation decile intervals behind every verdict;
+- `manifest.json`: the registry version and run ID, the feature columns, the abstention threshold, and the SHA-256 of every file.
+
+To get it without retraining:
+
+1. **Download `netlift-champion.zip`.** Its link and SHA-256 are posted on issue #71.
+2. **Check the zip and unpack it:**
+
+   ```powershell
+   (Get-FileHash netlift-champion.zip -Algorithm SHA256).Hash
+   Expand-Archive netlift-champion.zip -DestinationPath artifacts
+   ```
+
+   The hash must match the one on #71. Afterwards, `artifacts\champion\manifest.json` must exist.
+3. **Run it,** either with uvicorn and `NETLIFT_MODEL_DIR` (above), or with Docker Compose and `NETLIFT_CHAMPION=1` (below).
+
+If the folder is missing, the API serves the mock and `GET /health` says so. If `NETLIFT_MODEL_DIR` points at a folder without `manifest.json`, the API refuses to start, with a message naming the folder.
 
 The contract is in [docs/design/api-contract.md](docs/design/api-contract.md). The response schema and the verdict rules are in [docs/design/interfaces.md](docs/design/interfaces.md), section 3, and [ADR 0009](docs/decisions/0009-decision-layer.md).
 
@@ -142,7 +165,9 @@ docker compose --profile dashboard up --build   # plus the dashboard on :8501
 $env:NETLIFT_CHAMPION = "1"; docker compose up --build   # serve the exported champion
 ```
 
-The image never contains data, `.env`, `mlflow.db` or `mlruns`. The champion folder, `artifacts/champion/`, is mounted read-only.
+**To serve the champion,** put the exported folder in `artifacts\champion\` first ([Getting the exported champion](#getting-the-exported-champion)). With `NETLIFT_CHAMPION=1`, Compose mounts it read-only at `/app/champion` and points `NETLIFT_MODEL_DIR` at it. Without the variable, the API serves the mock even if the folder is there.
+
+The image never contains data, `.env`, `mlflow.db`, `mlruns` or the model.
 
 ## Tests
 
