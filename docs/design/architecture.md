@@ -3,355 +3,396 @@
 **Task:** T47 · **Issue:** [#59](https://github.com/mahmoud-nadeem/netlift/issues/59)  
 **Owner:** Mazen Mahmoud · **Partner/reviewer:** Mahmoud Nadeem  
 **Milestone:** M4 — System Analysis and Design  
-**Document status:** Architecture design; Azure deployment topology is proposed, not deployed.
+**Document status:** Target architecture for the semester deliverable. One-container deployment is planned; the Azure host is intentionally undecided. Nothing in this document claims that the dashboard or cloud deployment is already running.
 
-> **Status convention.** This document distinguishes (1) decisions and technologies stated in the project specification or revised project plan, (2) capabilities visible in the supplied repository snapshot, and (3) proposed deployment details that still require team approval. A proposed Azure topology must not be presented as an existing deployment.
+> **Status convention.** “Current” means visible in the supplied repository/environment snapshot. “Planned” means assigned to a later implementation task. “Not built this semester” means excluded from the release architecture. The deployment diagram contains one Docker image, one container and one Azure host; the hosting service is left for the team to select.
 
 ## 1. Purpose and scope
 
 NetLift is a causal decision system for incremental-profit optimization. It estimates conditional average treatment effects (CATE) from randomized-experiment data, converts uplift estimates into budget-aware targeting decisions, and evaluates candidate policies through simulated campaign replay.
 
-The architecture is API-first. The FastAPI service exposes a stable contract independently of the Streamlit dashboard. The current semester uses historical randomized datasets and simulated replay; it does not operate a live campaign or observe new production outcomes.
+The system is API-first. FastAPI owns scoring and policy behavior; the Streamlit dashboard is a client of that API, not a second implementation of the model or decision logic. For the semester deliverable, FastAPI and Streamlit are packaged in the same Docker image and run in one container on one Azure host. The host service is not selected by this document.
 
-This document covers the problem-to-architecture mapping, logical layers, technology stack, main components and data flows, proposed Azure deployment topology, and deployment/rollback practices.
+The project uses historical randomized datasets and simulated replay. It does not operate a live campaign or observe new production outcomes.
 
-### 1.1 Scope boundaries
+### 1.1 In-scope semester capabilities
 
-**In the current semester scope**
-
-- Validate and prepare Criteo-UPLIFT and Hillstrom randomized-experiment data.
+- Validate and prepare the Criteo-UPLIFT and Hillstrom randomized-experiment data.
 - Train and evaluate uplift estimators against random, blanket and response-model baselines.
 - Report Qini, AUUC and uplift@k with bootstrap confidence intervals and negative-control results.
-- Serve scoring and policy-simulation contracts through the six API endpoints in Specification §35.
-- Use an offline command-line job for recorded replay and log recorded experiments to MLflow.
-- Provide a Streamlit dashboard as a client of the API.
+- Export the selected champion model from the MLflow Model Registry and include that versioned model artifact in the application image.
+- Serve the six API endpoints in Specification §35 using the frozen T36 scoring response.
+- Provide a Streamlit dashboard as a client of the FastAPI service. The dashboard implementation does not exist in the supplied repository snapshot; it is planned work.
+- Persist application scoring records in SQLite through SQLAlchemy (T60).
+- Run FastAPI and Streamlit from one Docker image in one container on one Azure host. The host service remains a team decision.
 
-**Production capabilities that remain deployment-only or future work**
+### 1.2 Outside the current semester scope
 
-- A permanent randomized holdout from live campaign traffic.
-- A real-world conversion window and delayed outcome ingestion.
-- Live treatment-assignment logging and continuous effect measurement.
-- Scheduled retraining and drift-triggered model promotion.
+- A permanent randomized holdout on live campaign traffic.
+- Live treatment-assignment logging and delayed outcome ingestion.
+- A real-world conversion window and ongoing causal-effect measurement.
+- Scheduled retraining or drift-triggered model promotion.
 - Live campaign delivery to an external campaign execution system.
+- Multiple Azure environments or a multi-service cloud topology.
 
-A simulated replay over historical data is not a live campaign. In the replay, the original randomized control arm provides the comparison group; a new random holdout is not created.
+A simulated replay over historical data is not a live campaign. The original randomized control arm provides the comparison group; replay does not create a new live holdout.
 
-### 1.2 Current implementation snapshot
+### 1.3 Current implementation snapshot
 
-The supplied repository snapshot shows the Python 3.12 package structure, pinned dependencies, GitHub Actions CI, data/evaluation contracts, MLflow tracking utility and the T45 API skeleton files. The T45 API implementation provides deterministic mocked responses; it does not yet load the registered champion model, execute the production replay implementation, persist scoring records or calculate real drift.
+The supplied repository/task pack contains the Python 3.12 dependency set, GitHub Actions CI, data and evaluation contracts, MLflow tracking conventions, the T36 scoring schema, and the T45 FastAPI skeleton and API contract.
 
-As checked on 15 November 2026, T45 PR [#112](https://github.com/mahmoud-nadeem/netlift/pull/112) is still open and awaiting Ali's review. Its API implementation should therefore be treated as work on a review branch, not as merged `main` functionality.
+The T45 API implementation uses deterministic mocked responses. It does not yet load the MLflow champion model, execute the production replay implementation, persist real scoring records, or calculate real drift. The mock is for contract and frontend integration testing only; it is not a model result.
 
-The supplied repository snapshot did not contain a `Dockerfile`, a Docker Compose file or Azure deployment manifests. Container packaging and cloud deployment are planned work, not capabilities claimed as already deployed.
+The supplied snapshot does not contain a Streamlit application, `Dockerfile`, container startup script, SQLAlchemy scoring-log implementation, or Azure deployment manifests. Those are planned implementation tasks, not current capabilities. The local MLflow SQLite tracking database described in `environment.md` is experiment-tracking storage; it is separate from the application scoring log planned for T60.
 
 ## 2. Problem-to-architecture overview
 
 The system must answer: *whose outcome changes because the campaign contacts them?* It must not substitute a response-probability ranking for an uplift estimate.
 
-That product requirement drives the architecture:
-
 | Problem or constraint | Architectural response |
 |---|---|
-| Individual treatment effects are not directly observed | Train and evaluate on randomized experiment data; report group-level uplift estimates with uncertainty. |
-| Treatment and control groups can be unbalanced | Preserve the joint treatment/outcome split and validate randomization integrity before model training. |
-| Post-treatment variables can leak the answer | Enforce feature contracts and forbidden-column checks before scoring or training. |
+| Individual treatment effects are not directly observed | Train and evaluate with randomized-experiment data; estimate uplift and report uncertainty. |
+| Treatment and control groups can be unbalanced | Preserve the joint treatment/outcome split and check randomization integrity before training. |
+| Post-treatment variables can leak the answer | Enforce feature contracts and forbidden-column checks before training or scoring. |
 | A score is not yet a business action | Keep cost/margin policy, budget allocation, suppression and abstention in a distinct decision layer. |
-| Model evidence must be reproducible | Track parameters, metrics, artifacts and model versions through MLflow. |
-| The dashboard must not own ML logic | Make Streamlit an API client; keep scoring and policy behavior behind the FastAPI contract. |
-| Historical data cannot demonstrate ongoing live lift | Use an offline simulated replay now; design a permanent randomized holdout and delayed outcome process only for a future live deployment. |
-| Deployment must be repeatable and reversible | Package the service as a versioned container image, keep model versions identifiable, and retain a known-good deployment for rollback. |
+| Model evidence must be reproducible | Track experiments and artifacts in MLflow; record the selected model version in the image and API responses. |
+| The dashboard must not own ML logic | Streamlit calls the FastAPI contract; scoring and policy logic remain in the backend. |
+| Historical data cannot demonstrate ongoing live lift | Use offline simulated replay; do not claim live effect monitoring or a permanent live holdout. |
+| The semester deployment must stay small | Ship one Docker image, one container and one Azure host; do not introduce separate cloud services or environments. |
+| A release must be reversible | Tag each image immutably and roll back by redeploying the previous image tag, including its bundled model version. |
 
 ## 3. Architecture principles
 
 1. **Causal validity before model performance.** Randomization integrity, leakage checks and split integrity are gates, not optional monitoring.
-2. **One contract across producers and consumers.** Feature/fold, metric and scoring interfaces are frozen in `docs/design/interfaces.md`; HTTP request/response behavior is documented in `docs/design/api-contract.md`.
+2. **One contract across producers and consumers.** The feature/fold, metric and scoring interfaces are defined in `docs/design/interfaces.md`; HTTP request/response behavior is documented in `docs/design/api-contract.md`.
 3. **Separate scoring from decisions.** The scoring engine estimates uplift and uncertainty; the decision layer applies campaign economics and eligibility rules.
-4. **Preserve abstention.** `insufficient_evidence` and `insufficient_control_data` are explicit outcomes, not silently converted into directional recommendations.
-5. **Keep recorded replay offline.** Recorded replay and retraining are command-line/pipeline jobs. The API does not add scenario-creation, reveal or retraining endpoints.
-6. **Make model and software versions traceable.** A scored response identifies its model version; deployment records should identify the code commit, image digest and configuration revision.
-7. **Separate implemented behavior from target state.** The diagrams show both the project-semester path and production-only extensions without implying that Azure resources already exist.
+4. **Preserve abstention.** `insufficient_evidence` and `insufficient_control_data` are explicit outcomes. Both map to `no_action`; neither becomes a directional recommendation.
+5. **Keep recorded replay offline.** Recorded replay and retraining are command-line/offline jobs. The API does not add scenario-creation, reveal, training or recorded-replay endpoints.
+6. **Package the exact model used by the service.** The champion model and its required preprocessing artifacts are exported from MLflow and copied into the Docker image at build time. The image's model version is returned by `/model/info` and every scoring response.
+7. **Use one deployable runtime.** FastAPI and Streamlit run from the same image in the same container. No separate dashboard runtime or model-serving endpoint is part of this semester's topology.
+8. **Keep scoring persistence distinct from experiment tracking.** T60's SQLAlchemy/SQLite scoring log is an application database; the local MLflow SQLite backend remains the experiment-tracking store.
+9. **Preserve the T36/T45 API contract.** The serving integration must reuse the frozen `ScoringResponse` and `Driver` types and the six existing endpoint paths. It must not create a second scoring schema.
 
 ## 4. Layered architecture
 
-| Layer | Responsibility | Main technologies / modules |
+| Layer | Responsibility | Technology / implementation status |
 |---|---|---|
-| Presentation | Campaign planner, policy comparison, model evidence and monitoring views | Streamlit; charts using the project's visualization stack |
-| API / transport | HTTP boundary, request validation, response serialization and OpenAPI | FastAPI, Pydantic, Uvicorn; `src/netlift/api/` |
-| Application / decision | Score orchestration, cost/margin policy, budget allocation, abstention and suppression | `src/netlift/decision/`; policy/replay services |
-| ML / evaluation | Data contracts, feature preparation, baselines, uplift estimators, metrics, bootstrap and explanations | `src/netlift/data/`, `features/`, `models/`, `evaluation/`; scikit-learn, LightGBM, XGBoost, scikit-uplift, causalml, SHAP |
-| Experiment / model lifecycle | Reproducible runs, artifacts, evaluation metadata and model registry | MLflow; Optuna |
-| Persistence | Campaign metadata, assignments, scoring records and outcomes; datasets and model artifacts | PostgreSQL; Azure Blob Storage (target) |
-| Runtime / operations | CI, image build and distribution, cloud hosting, telemetry and rollback | GitHub Actions, Docker, Azure Container Registry, Azure services, Application Insights |
+| Presentation | Campaign planner, policy comparison, model evidence and monitoring views | Streamlit; planned M5 work, not present in the supplied snapshot. |
+| API / transport | HTTP boundary, request validation, response serialization and OpenAPI | FastAPI, Pydantic and Uvicorn; T45 skeleton and contract exist. |
+| Application / decision | Score orchestration, cost/margin policy, budget allocation, suppression and abstention | Shared `src/netlift/decision/` package and API service integration; production model-backed behavior is planned. |
+| ML / evaluation | Feature preparation, baselines, uplift estimators, metrics, bootstrap and model evaluation | pandas, NumPy, PyArrow, scikit-learn, LightGBM, scikit-uplift, causalml, SciPy and statsmodels; use only the model families retained in the revised M5 plan. |
+| Experiment / model lifecycle | Reproducible runs, trial metrics, artifacts and champion registration | MLflow and Optuna. The selected champion is exported from MLflow during image build; the running container does not fetch a model dynamically. |
+| Scoring persistence | Application scoring records | SQLite accessed through SQLAlchemy; planned for T60. |
+| Runtime / delivery | API and dashboard process packaging, quality checks and hosting | One Docker image, one container, one Azure host (service undecided); existing GitHub Actions CI remains unchanged. |
 
-The API is a transport/application boundary, not a second implementation of the model or evaluation logic. It should call shared package services and preserve the T36 scoring response schema.
+The API is a transport/application boundary, not a second implementation of model or evaluation logic. It calls shared package services and preserves the T36 scoring response schema.
 
 ## 5. Technology stack
 
-The table distinguishes the project specification's target stack from the packages and capabilities visible in the supplied repository snapshot.
+The table lists technologies used by the supplied code/environment or explicitly added by the M5 implementation plan. A package being pinned in `requirements.txt` does not by itself make it part of the shipped architecture if no project code or scheduled task uses it.
 
 | Area | Technology | Role and status |
 |---|---|---|
-| Language/runtime | Python 3.12 | Required project runtime; enforced by `pyproject.toml` and environment verification. |
-| Tabular data | pandas, NumPy, PyArrow / Parquet | Data loading, transformations and storage for the large Criteo dataset; pinned in `requirements.txt`. |
-| Classical ML | scikit-learn, LightGBM, XGBoost | Baselines and gradient-boosted outcome models; pinned in the environment. |
-| Uplift modelling | scikit-uplift, causalml | Uplift estimators and the shared metric conventions; choices documented in ADR 0001. |
-| Deep learning | PyTorch | Advanced shared-representation CATE challenger; deferred to the later implementation milestone. |
-| Explainability | SHAP | Feature contribution analysis for model evidence. |
-| Hyperparameter search | Optuna | Search against an uplift objective such as validation Qini. |
-| Statistics | SciPy, statsmodels | Bootstrap intervals and statistical checks. |
-| Experiment tracking | MLflow | Run parameters, metrics, artifacts and model registry. Local development uses the SQLite tracking backend `sqlite:///mlflow.db`. |
-| API | FastAPI, Pydantic, Uvicorn | Typed HTTP service and generated OpenAPI contract; pinned as T45 API dependencies. |
-| Dashboard | Streamlit | Four analytical dashboard tabs; planned for the implementation milestone. |
-| Visualisation | Matplotlib, Plotly | Static analysis/report figures and interactive dashboard charts. The supplied requirements currently pin Matplotlib and Seaborn; Plotly remains a specification-level choice, not a pinned dependency in that snapshot. |
-| Relational persistence | PostgreSQL | Campaign, treatment-assignment, holdout-membership, scoring-run, score and outcome records; target architecture, not present as a deployed database. |
-| Object storage | Azure Blob Storage | Datasets, preprocessing/model artifacts and reports; target Azure service. |
-| Container | Docker | Reproducible API runtime; planned. No Dockerfile was present in the supplied snapshot. |
-| Container registry | Azure Container Registry (ACR) | Store immutable, versioned service images; target Azure service. |
-| Model/cloud integration | Azure Machine Learning | Managed endpoint and registry integration identified in the specification. The revised project plan makes a managed endpoint conditional on M5 schedule; final compute choice remains open. |
-| Observability | Azure Application Insights | Target location for request logs, service errors and latency telemetry. |
-| CI/CD | GitHub Actions | Existing CI runs lint, format, mypy, pytest and environment verification on pull requests and pushes to `main`; image build/push/deploy stages are future work. |
-| Documentation | Markdown and Mermaid | Architecture and engineering decisions live beside the code; diagrams for this task are embedded as Mermaid in this file. |
+| Language/runtime | Python 3.12 | Project runtime; `pyproject.toml` requires `>=3.12,<3.13`. |
+| Tabular data | pandas, NumPy, PyArrow / Parquet | Dataset loading, transformations and tabular artifacts; present in the pinned runtime set. |
+| Classical ML and uplift | scikit-learn, LightGBM, scikit-uplift, causalml | Baselines, tree-based learners, uplift estimators and uplift metrics; present in the project dependency set and model code. |
+| Statistics | SciPy, statsmodels | Bootstrap intervals and statistical checks; pinned runtime dependencies. |
+| Hyperparameter search | Optuna | Tuning uplift estimators with the training-split OOF Qini objective described in §5.2; trials are tracked in MLflow. |
+| Experiment tracking / registry | MLflow | Run parameters, metrics, artifacts and champion registration. Local development uses `sqlite:///mlflow.db`; the deployed container receives an exported champion artifact rather than a live MLflow service dependency. |
+| Visualization | Matplotlib, Seaborn | Existing analysis/report visualization dependencies. The dashboard can use Streamlit's supported display/chart components; Plotly is not part of the selected stack. |
+| API | FastAPI, Pydantic, Uvicorn | T45 HTTP service, typed request/response validation and OpenAPI contract; pinned in the supplied environment. |
+| Dashboard | Streamlit | Planned M5 frontend; not installed and no dashboard implementation is present in the supplied snapshot. |
+| Scoring log | SQLAlchemy with SQLite | Planned T60 application persistence. SQLAlchemy must be added and pinned when implemented. SQLite is the database engine; it is not PostgreSQL. |
+| Container | Docker | One image containing FastAPI, Streamlit and the versioned champion model bundle; planned, with no Dockerfile in the supplied snapshot. |
+| Azure runtime | One Azure application host | The single host that runs the container. The Azure service/provider is intentionally **not selected here** and requires a team decision. |
+| CI | GitHub Actions | Existing PR and `main` checks remain unchanged: Ruff, formatting, mypy, pytest and environment verification. No new cloud services or deployment environments are introduced by this architecture. |
 
 ### 5.1 Runtime and environment conventions
 
-- **Local development:** Python 3.12 in `.venv`; install the pinned dependencies from `requirements-dev.txt` and `requirements.txt`.
-- **Local experiment tracking:** MLflow uses `sqlite:///mlflow.db`; the database and artifact directory are ignored by Git.
-- **Continuous integration:** GitHub Actions uses `ubuntu-24.04` and Python 3.12, creates a clean virtual environment, installs the development dependencies, and runs Ruff, formatting checks, mypy, pytest and `scripts/verify_environment.py`.
-- **Cloud target:** a containerized API and dashboard with environment-specific configuration and secrets. Exact Azure hosting resources and environment names have not yet been selected or provisioned.
+- **Local development:** Python 3.12 in `.venv`; install from `requirements-dev.txt`, which includes `requirements.txt`.
+- **Local experiment tracking:** MLflow uses `MLFLOW_TRACKING_URI=sqlite:///mlflow.db`. `mlflow.db` and `mlartifacts/` are local experiment-tracking files and are not copied into the application image.
+- **CI:** the existing GitHub Actions workflow uses Ubuntu 24.04 and Python 3.12. It runs dependency installation, `ruff check .`, `ruff format --check .`, `mypy src scripts`, `pytest -q` and `scripts/verify_environment.py`. This workflow is retained unchanged.
+- **Application scoring log:** T60 adds SQLAlchemy and a separate SQLite database for scoring records. It is not the MLflow tracking database.
+- **Runtime image:** one Docker image contains the API, dashboard, their runtime dependencies, and the versioned champion model/preprocessing bundle. Training datasets, the MLflow tracking database and the full MLflow artifact store are not included.
+- **Cloud:** one Azure host runs the one container. The exact Azure host service and its ingress/storage configuration are deliberately open.
+
+### 5.2 Uplift-model tuning and validation boundary
+
+For uplift-estimator hyperparameter tuning, the Optuna objective is the **Qini coefficient computed from out-of-fold predictions inside the training split**.
+
+- Create the folds from the training split only.
+- Stratify the folds on the joint `(treatment, outcome)` key so each fold preserves the treatment/outcome strata.
+- Compute each trial's Qini objective from the out-of-fold predictions for those training rows. Validation rows must not be passed to the Optuna objective or used to rank Optuna trials.
+- Use the validation split for post-tuning reporting and comparison only.
+- Keep the locked test split sealed until the one-time T70 procedure. It may only be opened through `LockedTestSplit.open(reason)` with the required reason and audit trail.
+- Log Optuna trials, parameters and objective values to MLflow; report the number of trials for each model family.
+
+**Do not conflate this uplift-estimator objective with the response-model baseline protocol.** ADR 0005 (`docs/decisions/0005-response-model-tuning.md`) defines the response-model baseline's primary tuning objective as treated-row OOF log loss, with OOF Qini as a sensitivity objective. That is a separate baseline protocol, not a reason to tune uplift estimators on validation data.
 
 ## 6. Component architecture
 
-The component view shows responsibilities and the principal dependencies. The offline training/replay paths are separate from request-time scoring. The data and model stores shown on the right are target persistence services; local development currently uses local files and a local MLflow SQLite backend.
+The component view separates offline model development from request-time inference. The dashboard is a planned client; the T45 API skeleton exists but currently uses deterministic mocks.
 
 ```mermaid
-flowchart LR
-    Analyst["CRM / Marketing Analyst"]
-    Scientist["Data Scientist"]
+flowchart TB
+    Analyst["Analyst / dashboard user"]
 
-    subgraph Presentation["Presentation layer"]
-        UI["Streamlit dashboard<br/>Planner · Comparison · Evidence · Monitoring"]
+    subgraph Offline["Offline training and evaluation"]
+        Data["Randomized experiment data"]
+        Train["Training pipeline<br/>validation · randomization checks · leakage audit<br/>joint (treatment, outcome) split"]
+        Tune["Uplift tuning<br/>Optuna · training-only OOF Qini"]
+        Evaluate["Validation reporting<br/>Qini · AUUC · uplift@k · intervals"]
+        MLflow["MLflow tracking and Model Registry"]
+        Data --> Train --> Tune --> Evaluate --> MLflow
     end
 
-    subgraph API["API layer — FastAPI"]
-        HTTP["Six HTTP endpoints<br/>score · batch · simulate<br/>model info · drift · health"]
-        Validate["Pydantic request validation<br/>and response serialization"]
+    subgraph Image["One application image / one container"]
+        UI["Streamlit dashboard<br/>planned; not implemented yet"]
+        subgraph API["FastAPI service — T45 contract"]
+            Endpoints["POST /score<br/>POST /score/batch<br/>POST /policy/simulate<br/>GET /model/info<br/>GET /monitor/drift<br/>GET /health"]
+            Validate["Pydantic validation<br/>T36 response serialization"]
+        end
+        Decision["Application and decision layer<br/>policy · budget · cost · margin · abstention"]
+        Scorer["Scoring adapter"]
+        Model["Bundled champion model<br/>+ fitted preprocessing<br/>version embedded in image"]
+        Log["SQLAlchemy"]
+        SQLite[("SQLite scoring log<br/>T60")]
+        UI -->|"API client"| Endpoints
+        Endpoints --> Validate --> Decision --> Scorer --> Model
+        Decision --> Log --> SQLite
     end
 
-    subgraph Application["Application and decision layer"]
-        Orchestrate["Scoring / simulation orchestration"]
-        Policy["Decision layer<br/>budget · cost · margin"]
-        Abstain["Suppression and abstention<br/>contact · suppress · no_action"]
-    end
-
-    subgraph ML["ML and evaluation layer"]
-        Prep["Feature preprocessing<br/>fitted on training data only"]
-        Scorer["Scoring engine<br/>champion model"]
-        Eval["Evaluation harness<br/>Qini · AUUC · uplift@k<br/>bootstrap confidence intervals"]
-        Monitor["Monitoring calculations<br/>feature and score drift"]
-    end
-
-    subgraph Offline["Offline jobs"]
-        Train["Training pipeline<br/>data validation · leakage audit<br/>split · baselines · uplift models"]
-        Replay["Recorded replay CLI job<br/>score · allocate · reveal · measure"]
-    end
-
-    subgraph Stores["Persistence and model lifecycle"]
-        Registry["MLflow Model Registry<br/>versioned model"]
-        Tracking["MLflow tracking<br/>runs · metrics · artifacts"]
-        DB[("PostgreSQL<br/>campaign and scoring records")]
-        Blob[("Azure Blob Storage<br/>datasets · artifacts · reports")]
-    end
-
+    MLflow -->|"export selected champion + version at image build"| Model
     Analyst --> UI
-    Scientist --> UI
-    UI -->|"HTTPS / JSON or batch file"| HTTP
-    HTTP --> Validate --> Orchestrate
-    Orchestrate --> Prep --> Scorer
-    Scorer --> Policy --> Abstain
-    Registry --> Scorer
-    Policy --> DB
-    Orchestrate --> DB
-    Monitor --> DB
-    Monitor --> Blob
-    Blob --> Train
-    Train --> Prep
-    Train --> Eval
-    Eval --> Tracking
-    Train --> Registry
-    Replay --> Orchestrate
-    Replay --> Tracking
-    Replay --> DB
-    Tracking --> Registry
 ```
 
 ### 6.1 Request-time responsibilities
 
-1. The client sends a single-customer or batch request to FastAPI over HTTPS.
-2. The API validates the request and rejects malformed input or forbidden treatment/outcome/exposure fields.
-3. The application layer obtains the selected model version and its preprocessing artifacts.
-4. The scoring engine returns uplift and a 95% confidence interval.
-5. The decision layer combines the score with campaign cost and margin, then applies the policy, suppression and abstention rules.
-6. The API serializes the frozen T36 scoring response. The service records operational and scoring metadata in the persistence layer when that integration is implemented.
+1. The dashboard or API client sends a single-customer, batch or policy-simulation request to FastAPI over HTTPS.
+2. Pydantic validates the fixed request fields; the feature contract rejects forbidden treatment, outcome and post-treatment columns.
+3. The service loads the champion model and fitted preprocessing artifacts bundled in the image. It does not query MLflow on every request.
+4. The scoring engine estimates uplift and uncertainty.
+5. The decision layer applies campaign cost, conversion margin, budget and eligibility rules, including suppression and abstention.
+6. The service returns the frozen T36 `ScoringResponse`. Its `model_version` is the version bundled in the running image.
+7. T60 persists the scoring record through SQLAlchemy into the application's SQLite database.
 
-### 6.2 Offline training and replay responsibilities
+The API must retain the two abstention verdicts, `insufficient_evidence` and `insufficient_control_data`; both return `recommendation = "no_action"`. A non-confident result must not be converted into `contact` or `suppress`.
 
-The training pipeline validates the source data, tests randomization integrity, audits leakage, creates the joint stratified split, fits preprocessing on training data, trains baselines before uplift estimators, evaluates candidates and registers the selected model.
+### 6.2 API contract and replay boundary
 
-A recorded replay is an offline command-line job logged to MLflow. It uses the same replay logic as `POST /policy/simulate`, but the interactive simulation endpoint does not create a recorded replay run. Until the locked-test procedure is authorized, replay is restricted to the validation split; access to the locked test split is governed by `LockedTestSplit.open(reason)` and the T70 procedure.
+The service exposes exactly the six T45 / Specification §35 endpoints:
+
+| Method | Path | Responsibility |
+|---|---|---|
+| `POST` | `/score` | Score one customer and return one T36 `ScoringResponse`. |
+| `POST` | `/score/batch` | Score a JSON or CSV batch and return the score archive and summary. |
+| `POST` | `/policy/simulate` | Return the four-policy what-if comparison under the frozen T45 request contract. |
+| `GET` | `/model/info` | Return metadata and evaluation information for the champion bundled in the image. |
+| `GET` | `/monitor/drift` | Return the latest drift report or the contract's explicit empty state. |
+| `GET` | `/health` | Return service liveness/readiness. |
+
+T45 reuses `netlift.api.schema.ScoringResponse` and `Driver`; it does not define a second scoring schema. `ScoringResponse` already contains `model_version`, so no new response field is required. The same bundled version must appear in `/model/info`, every `/score` response, every row returned by `/score/batch`, and the batch summary.
+
+`POST /policy/simulate` accepts `data_slice="validation"` only while Q1 remains open. Requests for `train`, `test` or `locked_test` are rejected. The endpoint does not open the locked test split. The locked test split is opened once through `LockedTestSplit.open(reason)` under the T70 procedure.
+
+Recorded replay and retraining remain offline jobs, logged to MLflow. The API does not add a recorded-replay endpoint or start a recorded run from the dashboard. The dashboard can display prepared replay results, but it does not own or initiate the offline replay process.
+
+### 6.3 Offline training and model packaging
+
+The offline pipeline validates source data, checks randomization integrity, audits leakage, creates the joint stratified split, fits preprocessing on training data, trains the retained baselines and uplift estimators, evaluates candidates, and registers the selected champion in MLflow.
+
+At application-image build time:
+
+1. The release build identifies the approved champion model version in MLflow.
+2. The model and its required fitted preprocessing artifacts are exported as one versioned bundle.
+3. The bundle and its version metadata are copied into the Docker image.
+4. `/model/info` and scoring responses report that exact packaged version.
+5. The running application does not download or silently upgrade a model after startup.
+
+Do not copy `mlflow.db`, `mlartifacts/`, full experiment runs or training datasets into the image. Only the selected deployable model bundle and required inference assets belong in it.
 
 ## 7. Deployment architecture
 
-### 7.1 Deployment status
+### 7.1 Semester deployment boundary
 
-The Azure services below are named in the project specification, but the team has not yet selected or provisioned the Azure deployment. The revised project plan states container deployment to Azure as the baseline and makes an Azure ML managed endpoint conditional on M5 being ahead of schedule.
+The semester target is **one Docker image, one container and one Azure host**:
 
-Accordingly, the diagram is a **proposed target topology**, not a record of deployed infrastructure. The exact Azure compute host for the API, dashboard hosting service, PostgreSQL hosting option, networking and secrets arrangement remain to be decided.
+- The image contains the FastAPI service, the Streamlit dashboard, the shared Python runtime and the versioned champion model/preprocessing bundle.
+- FastAPI and Streamlit run as two application processes inside the same container. They are not deployed as separate runtimes.
+- The selected Azure host provides the HTTPS entry point for the container. Its service name, port/ingress mapping and storage configuration are left for the team to decide.
+- The application scoring log is a SQLite database accessed through SQLAlchemy inside the container.
+- The existing GitHub Actions CI workflow remains unchanged.
 
-### 7.2 Proposed Azure topology
+The dashboard is not implemented in the supplied snapshot. This is the target packaging boundary for the T59/T60/T62/T64 implementation work, not a claim about the current repository state.
+
+### 7.2 Single-container deployment path
 
 ```mermaid
 flowchart TB
-    Dev["Developer"]
-    Repo["GitHub repository<br/>main + pull requests"]
-    CI["GitHub Actions<br/>lint · type check · tests<br/>environment verification"]
-    Build["Container build<br/>pinned base image"]
-    ACR[("Azure Container Registry<br/>immutable image tags")]
+    Repo["GitHub repository<br/>reviewed commit"]
+    CI["Existing GitHub Actions CI<br/>unchanged quality gate"]
+    Registry["MLflow Model Registry<br/>approved champion + version"]
+    Build["Build one Docker image<br/>FastAPI + Streamlit + model bundle"]
 
-    subgraph Azure["Azure subscription — proposed target, not yet deployed"]
-        subgraph AppRuntime["Application runtime — hosting choice TBD"]
-            Dashboard["Streamlit dashboard<br/>container / web app"]
-            API["FastAPI service<br/>container deployment"]
+    subgraph Azure["One Azure host — service selection intentionally open"]
+        subgraph Container["One running container"]
+            UI["Streamlit dashboard<br/>planned"]
+            API["FastAPI service<br/>six T45 endpoints"]
+            Model["Champion model + preprocessing<br/>packaged at build time"]
+            SQLAlchemy["SQLAlchemy"]
+            DB[("SQLite scoring log")]
+            UI -->|"internal API client"| API
+            API --> Model
+            API --> SQLAlchemy --> DB
         end
-
-        AML["Azure Machine Learning<br/>model registry integration<br/>managed endpoint only if selected"]
-        Blob[("Azure Blob Storage<br/>datasets · models · preprocessing<br/>reports")]
-        PG[("PostgreSQL<br/>campaign and scoring metadata<br/>hosting option TBD")]
-        Insights["Application Insights<br/>logs · exceptions · latency"]
+        HTTPS["HTTPS ingress / host routing"]
+        HTTPS --> UI
+        HTTPS --> API
     end
 
-    Analyst["Dashboard user / API client"]
-
-    Dev --> Repo --> CI --> Build --> ACR
-    ACR -->|"pull approved image digest"| Dashboard
-    ACR -->|"pull approved image digest"| API
-    Analyst -->|"HTTPS"| Dashboard
-    Dashboard -->|"HTTPS / API contract"| API
-    API --> AML
-    AML --> Blob
-    API --> PG
-    API --> Insights
-    Dashboard --> Insights
-    CI -. "deployment workflow after approval" .-> ACR
+    Repo --> CI
+    Repo --> Build
+    CI -. "successful existing checks are required" .-> Build
+    Registry -->|"export model and version during build"| Build
+    Build -->|"deploy the image tag"| Container
+    User["Analyst / API client"] -->|"HTTPS"| HTTPS
 ```
 
-**Service mapping**
+The build/release path is shown separately from the existing quality-check workflow: the current CI continues to run its existing checks and is not silently expanded into a cloud deployment pipeline. The image build consumes a reviewed repository commit and the approved MLflow champion artifact. The host service must be selected before the final ingress, port and persistent-storage settings can be implemented.
 
-| Concern | Specification-aligned target | Selection/status |
-|---|---|---|
-| API runtime | Containerized FastAPI service | Container deployment is the plan; exact Azure compute host is TBD. Azure ML managed endpoint is conditional. |
-| Dashboard runtime | Streamlit | Hosting service TBD. |
-| Container images | Azure Container Registry | Named by the specification; not provisioned in the supplied snapshot. |
-| Model registry / serving integration | MLflow Model Registry with Azure ML integration | Target design; cloud integration not implemented in the supplied snapshot. |
-| Datasets and artifacts | Azure Blob Storage | Named by the specification; not provisioned. |
-| Relational records | PostgreSQL | Named by the specification; managed hosting choice TBD. |
-| Telemetry | Azure Application Insights | Named by the specification; not provisioned. |
-| Build and release automation | GitHub Actions | CI exists; container publishing and Azure deployment stages remain future work. |
+### 7.3 Hosting decision
 
-The architecture intentionally avoids naming Azure App Service, Container Apps, AKS or another compute host as a team decision. The project documents have not selected one.
+This architecture deliberately does **not** recommend or name an Azure hosting product. The team will select one Azure host before deployment implementation is finalized. The selection must support the one-container deployment, HTTPS ingress to the dashboard and API, and the storage behavior required by the SQLite scoring log.
 
-## 8. Deployment strategy
+No second runtime, managed model endpoint, database service, object store, telemetry service or container registry is included in the semester topology.
 
-The deployment process below is the proposed operating practice for the target container deployment. It does not claim that the cloud pipeline has already been implemented.
+## 8. Build, release and rollback
 
-### 8.1 Environments
+### 8.1 Existing CI
 
-| Environment | Purpose | Configuration and data |
-|---|---|---|
-| Local development | Implement features, run tests and experiment locally | Python 3.12 `.venv`; pinned dependencies; local SQLite-backed MLflow; synthetic or approved development data. |
-| CI | Reproduce checks on every pull request and on pushes to `main` | Clean Ubuntu 24.04 runner, Python 3.12, dependencies installed from the pinned requirements files, no production credentials. |
-| Azure development / test (proposed) | Validate a built image and its configuration against non-production services | Isolated resources and non-production data; no access to the locked test split except through the approved procedure. |
-| Azure production/demo (proposed) | Host the approved API and dashboard image for the demonstration or future users | Explicit model version, approved configuration and protected secrets; live campaign delivery and permanent holdout remain outside current-semester scope. |
+The current `.github/workflows/ci.yml` remains unchanged. On pull requests and pushes to `main`, it uses Python 3.12 on Ubuntu 24.04 and runs:
 
-Separate Azure development, staging and production environments are a recommendation. The team has not yet approved names, subscriptions, resource groups or promotion gates.
+1. Install `requirements-dev.txt` and the editable package.
+2. `ruff check .`
+3. `ruff format --check .`
+4. `mypy src scripts`
+5. `pytest -q`
+6. `python scripts/verify_environment.py`
 
-### 8.2 Container image versioning
+This workflow is a quality gate. The supplied workflow does not currently build or deploy the Docker image; any image-release step is separate implementation work and must not be described as an existing CI capability.
 
-1. Build the image only from a reviewed, tested commit.
-2. Tag each build with an immutable Git commit identifier, for example `netlift-api:git-<short-sha>`. A human release tag may be added for a milestone, but it must point to the same image digest.
-3. Do not use `latest` as the deployment identity. Record the immutable image digest used by each environment.
-4. Promote the same image digest through environments; do not rebuild different images for test and production.
-5. Record, alongside each deployment, the Git commit, image digest, model version, configuration revision and deployment timestamp.
-6. Keep model versioning separate from application image versioning. An API image can remain unchanged while the loaded champion model version changes.
+### 8.2 Image and model versioning
 
-These tag and promotion conventions are proposed practices for T47; the repository snapshot does not yet contain a container build or release workflow.
+1. Build from a reviewed commit that has passed the existing CI checks.
+2. Export the approved champion from the MLflow Model Registry during the image build.
+3. Copy the champion model and fitted preprocessing artifacts into the image.
+4. Tag the image immutably with both the source commit and model version, for example `netlift:git-<short-sha>-model-<version>`.
+5. Do not use `latest` as the deployment identity.
+6. Ensure `/model/info`, `/score`, and `/score/batch` report the exact model version packaged in that image.
+7. Keep the previous known-good image tag available for rollback.
 
-### 8.3 Release sequence
+The model is not fetched dynamically at request time. A new champion requires a new image build and deployment, which keeps the code, inference assets and model version tied to one release artifact.
 
-1. A pull request runs the existing CI checks.
-2. After review and merge to `main`, a release workflow builds the Docker image from the merged commit.
-3. The workflow tags the image with the commit SHA and pushes it to ACR.
-4. The image is deployed to the selected non-production Azure runtime.
-5. Smoke tests check `/health`, OpenAPI availability and a mocked or approved scoring request.
-6. A reviewer approves promotion to the demo/production environment.
-7. The deployment record stores the image digest and model/configuration versions. Application Insights is used for request errors and latency once connected.
+### 8.3 Deployment
 
-The image build, ACR push, deployment automation and cloud smoke tests are future CI/CD work; they are not part of the existing CI workflow in the supplied snapshot.
+1. Confirm the repository commit has passed the existing CI workflow.
+2. Build the single Docker image with the approved champion artifact.
+3. Deploy that image to the one Azure host selected by the team.
+4. Configure HTTPS ingress and the container's application ports according to the selected host.
+5. Configure the SQLite database path and verify the persistence behavior described in §8.4.
+6. Run smoke tests for `/health`, `/model/info`, one `/score` request, a batch request and the Streamlit landing page.
+7. Record the deployed image tag, Git commit and model version.
 
-### 8.4 Rollback strategy
+The exact hosting commands and ingress configuration are intentionally not specified until the host is selected. No separate development, test, staging or production Azure environments are assumed.
 
-Rollback must restore a compatible **application image, model version and configuration**, not merely restart the newest container.
+### 8.4 SQLite scoring-log persistence
 
-1. Retain the last known-good image digest and the model version used with it.
-2. If a release fails health checks, produces API contract errors, or breaches operational thresholds, stop promotion.
-3. Redeploy the previous known-good image digest.
-4. Restore the previously approved model version and configuration revision.
-5. Run health and scoring smoke tests before returning traffic.
-6. Preserve logs and the failed deployment metadata for diagnosis; do not delete the failed image or model record during investigation.
+T60 adds SQLAlchemy and writes application scoring records to a SQLite database located at a configured path inside the container. This database is separate from the local MLflow tracking database (`mlflow.db`).
 
-Model candidates should be registered with their evaluation artifacts while the previous model version remains available. Model promotion must follow the team's evaluation and locked-test rules; it must not be inferred from a successful container deployment.
+A container's writable layer may not survive replacement of the container. Therefore, before deployment is accepted, the selected host must provide a durable mounted storage path for the SQLite file, or the team must explicitly accept that scoring records are ephemeral and document the export/retention behavior. This is a host capability requirement, not a reason to add PostgreSQL or another managed database to this architecture.
 
-The exact traffic-switching method (for example, slot swap, blue/green or rolling replacement) depends on the Azure compute host and is intentionally left open until that service is selected.
+### 8.5 Rollback
 
-## 9. Observability, reliability and security considerations
+Rollback is intentionally simple:
 
-- **Service health:** `/health` exposes liveness/readiness. The production readiness signal must reflect whether the required model and dependencies are available; the T45 mock readiness response is not production readiness.
-- **API contract:** `/openapi.json` and `/docs` expose the generated API contract. API changes remain subject to the T36 scoring schema and T45 contract tests.
-- **Model traceability:** every scoring response carries `model_version`; deployment metadata should make the image digest and loaded model version jointly traceable.
-- **Statistical monitoring:** feature drift and score drift can be computed from current inputs and scores. Effect drift needs outcome feedback and a valid control comparison; with historical data the project demonstrates it through replay rather than claiming live effect monitoring.
-- **Logging:** application errors and request latency are intended for Application Insights. Scoring/campaign records belong in PostgreSQL; experiment runs and model artifacts belong in MLflow/Blob storage according to their respective lifecycles.
-- **Secrets:** credentials and connection strings must be supplied through environment-specific secret configuration, not committed to Git. The precise Azure secret-management service and network boundaries remain to be selected.
-- **Cost:** shut down idle compute, set an Azure budget alert below the available credit, and train locally where practical. The specification explicitly recommends using cloud credits for the managed endpoint, storage, monitoring and registry rather than unnecessary GPU training.
+1. Keep the previous known-good immutable image tag.
+2. When a release fails a health/scoring smoke test or causes an API contract regression, stop using the new image.
+3. Redeploy the previous image tag.
+4. Verify `/health`, `/model/info` and a scoring smoke test.
+5. Confirm the returned `model_version` matches the model bundled in the restored image.
 
-Authentication, authorization, network isolation, encryption/key management, retention periods and disaster-recovery objectives are not fully defined in the current project documents. They must be specified before any real customer or campaign data is served in production.
+Because the model artifact is included in the image, redeploying the previous image restores the corresponding application code, preprocessing artifacts and champion model version together. Rollback does not require a separate live model-registry switch.
 
-## 10. Open deployment decisions
+## 9. Reliability, observability and security
 
-The following are intentionally not represented as approved architecture decisions:
+- **Health:** `/health` provides the T45 liveness/readiness contract. Production readiness must reflect whether the packaged model and required local dependencies are available; the current mock readiness response is not proof of production readiness.
+- **API compatibility:** `/openapi.json` and `/docs` expose the FastAPI contract. The T36 schema and T45 endpoint tests remain compatibility gates.
+- **Model traceability:** `/model/info` and every score identify the model version loaded from the image. The image tag identifies the matching Git commit and model version.
+- **Scoring persistence:** SQLAlchemy writes to the SQLite scoring log. Its file path, mounted-storage durability, backup and retention behavior must be verified with the chosen host.
+- **Statistical monitoring:** `/monitor/drift` is part of the API contract. The supplied T45 implementation is mocked; do not describe its mock response as calculated drift. Effect drift requires outcome feedback and a valid control comparison, which the historical-data demo does not provide live.
+- **Experiment tracking:** MLflow stores experiment runs and model artifacts in the offline model workflow. Its local SQLite tracking backend is not the application's scoring log and is not a runtime dependency of every scoring request.
+- **Secrets:** credentials and connection settings must be supplied through runtime configuration, not committed to Git. The host-specific secret mechanism remains open.
+- **Data scope:** the semester demo uses approved historical/synthetic data. Live customer/campaign data, permanent holdout operations and live campaign delivery are outside this deployment.
+- **Security boundary:** authentication, authorization, network restrictions, encryption/key management and data-retention periods must be specified before serving real customer or campaign data.
 
-| Decision | Current position | Required next step |
-|---|---|---|
-| API compute host | Container deployment to Azure is the baseline plan; Azure ML managed endpoint is conditional | Select the Azure compute service with the team and confirm cost/operational fit. |
-| Dashboard host | Streamlit is the specified frontend; hosting is undecided | Select whether it shares the API runtime boundary or has a separate web host. |
-| PostgreSQL hosting | PostgreSQL is specified; cloud-managed service is not selected | Choose hosting, access boundary, backup and retention policy. |
-| Model registry integration | MLflow Registry is the application contract; Azure ML integration is named in the specification | Confirm the concrete registry/serving integration and model-loading identity. |
-| CI/CD promotion | GitHub Actions CI exists; image publishing/deployment do not appear in the supplied snapshot | Add build, scan, publish, deploy, smoke-test and approval stages in the implementation task. |
-| Environment topology | Local and CI environments exist; Azure environments are proposed | Agree resource groups/subscriptions, configuration separation and secrets handling. |
+## 10. Not built this semester
 
-Any decision that changes an interface, infrastructure dependency, deployment boundary or protected-data rule should be recorded in `docs/decisions/` through the team's pull-request process.
+The following technologies and deployment components are not part of the semester release architecture. They must not appear as active components in the deployment diagram or be presented as deployed services.
 
-## 11. Source alignment
+| Excluded item | Reason / status |
+|---|---|
+| PyTorch, TARNet and Dragonnet neural estimator | The neural estimator was cut from the revised M5 scope (T63). |
+| XGBoost | It is pinned in the supplied `requirements.txt`, but no import is present in the supplied `src/` files and it is not part of the retained M5 stack. The dependency pin should be cleaned up separately if no remaining task requires it. |
+| Plotly | Not pinned in the supplied environment and not selected for the dashboard. |
+| SHAP | It is pinned in the supplied requirements, but use is not visible in the supplied source snapshot; retain it only if an active task confirms an implementation need. |
+| Azure Machine Learning managed endpoint / `azure-ai-ml` | Not part of the one-container serving path. |
+| Azure Blob Storage | Not part of the semester deployment; the champion artifact is copied into the image. |
+| Azure Application Insights | Not part of the semester deployment. |
+| PostgreSQL / managed PostgreSQL | Replaced for this semester's scoring log by SQLite through SQLAlchemy. |
+| Azure Container Registry (ACR) | Not included in the chosen semester topology. The image delivery mechanism is finalized after the single host is selected. |
+| Separate Azure development, test, staging and production environments | The semester uses local development, existing CI and one Azure deployment target only. |
+| A second dashboard runtime or separate API runtime | FastAPI and Streamlit are packaged in the same image and run in one container. |
+| Permanent randomized live holdout, delayed outcome ingestion and live campaign integration | Production-only capabilities; the current project demonstrates replay on historical randomized data. |
 
-This design is based on the NetLift Project Specification, particularly:
+## 11. Open implementation constraints
+
+These items must be resolved by the implementation tasks without expanding the architecture into additional services:
+
+| Constraint | Required resolution |
+|---|---|
+| Azure host | The team selects one Azure host. This document does not recommend a product. |
+| Ingress / application ports | Confirm the selected host can expose the Streamlit UI and FastAPI endpoints from the same container and document the route/port configuration. |
+| SQLite durability | Confirm a durable mounted path is available for the scoring-log file, or explicitly accept/document ephemeral storage and export behavior. |
+| Model export | T59/build implementation records the MLflow registered model name/version and copies the matching inference bundle into the image. |
+| Streamlit implementation | T62 implements the dashboard as an API client; no dashboard code exists in the supplied snapshot. |
+| SQLAlchemy dependency and schema | T60 adds and pins SQLAlchemy and defines the scoring-log persistence behavior. |
+
+Any change to the frozen scoring interface, replay boundary, deployment boundary or protected-data rules must be recorded through the team's decision/PR process.
+
+## 12. Source alignment
+
+This design follows the NetLift Project Specification, particularly:
 
 - §4 — Complete System Workflow.
 - §10–§15 — Decision policy, abstention, output schema, simulator, replay and production-only requirements.
 - §18–§20 — Leakage, splitting and randomization integrity.
+- §26 — Hyperparameter tuning under an uplift objective.
 - §27–§34 — Evaluation, statistical significance, monitoring, experiment tracking and testing.
-- §35 — Deployment Architecture and API endpoints.
-- §36 — Technology Stack.
-- §37 — Repository Structure.
-- §57 — Final Architecture Diagram.
+- §35 — Deployment architecture and six API endpoints.
+- §36 — Technology stack.
+- §37 — Repository structure.
+- §57 — Final architecture diagram.
 
-It also follows the repository's working agreement, the revised project plan, ADR 0001 (uplift-library selection), ADR 0002 (recorded replay and retraining as offline jobs), ADR 0003 (split design), `docs/design/interfaces.md` and the T45 API contract.
+It also follows:
 
-The Azure topology, environment separation, immutable image tags, promotion sequence and rollback procedure in Sections 7–9 are proposed engineering practices where the project documents do not yet specify a final service-level choice. They require review by the task partner before being treated as team decisions.
+- `docs/design/interfaces.md` — frozen feature/fold, metric and scoring interfaces, including `ScoringResponse`.
+- `docs/design/api-contract.md` — T45 six-endpoint contract and validation/replay boundary.
+- `docs/decisions/0002-replay-runs-as-offline-jobs.md` — recorded replay and retraining remain offline jobs.
+- `docs/decisions/0003-split-design.md` — split integrity and the joint treatment/outcome split.
+- `docs/decisions/0005-response-model-tuning.md` — separate response-model baseline tuning protocol.
+- `docs/environment.md` — Python 3.12, pinned local dependencies and MLflow's local SQLite tracking backend.
+- The existing GitHub Actions workflow — retained without changes.
+
+**Tuning-source note:** the supplied Project Specification §26 contains a sentence saying “select on validation” after describing the training-split OOF Qini objective. This architecture follows the explicit reviewer instruction for T47/T57: validation is reporting-only for uplift-model tuning and is not used to optimize or rank Optuna trials. The project specification should be reconciled separately so that its wording does not contradict this implementation decision.
+
+**Deployment status note:** the single-container topology is the planned semester target. The Azure host remains intentionally undecided; no Azure service, registry, database, telemetry product or separate cloud environment is selected by this document.
