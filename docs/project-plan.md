@@ -12,7 +12,7 @@ day is in [`working-agreement.md`](working-agreement.md).
 
 **Revised 13 October 2026.** The first version planned in programme weeks, with seven milestones
 and a final presentation in Week 21. DEPI has since published fixed deadlines: six phases, final
-submission on **4 December 2026**. This revision plans against those dates.
+submission on **4 December 2026**. This revision plans against those dates. **Updated 28 November:** the final discussion is **Tue 8 December 2026**; the M6 documents stay due Thu 3 December until DEPI confirms otherwise.
 
 ---
 
@@ -29,7 +29,7 @@ before**, so the deadline day itself is for review, merging and uploading only.
 | M3 - Requirements Gathering | Requirements Gathering | Fri 16 Oct 2026 | Thu 15 Oct |
 | M4 - System Analysis and Design | System Analysis & Design | Fri 6 Nov 2026 | Thu 5 Nov |
 | M5 - Implementation | Implementation (Source Code & Execution) | Mon 30 Nov 2026 | Sat 28 Nov (feature freeze) |
-| M6 - Testing, Final Presentation and Reports | Final Presentation & Testing & Reports | Fri 4 Dec 2026 | Thu 3 Dec |
+| M6 - Testing, Final Presentation and Reports | Final Presentation & Testing & Reports | Infographic Tue 1 Dec 2026 (done); documents Thu 3 Dec 2026, until DEPI confirms otherwise; final discussion Tue 8 Dec 2026 | Wed 2 Dec for the documents |
 
 The instructor confirmed on 13 October that the Literature Review phase is a feedback session with
 him on 16 October, not a graded deliverable. The written literature review therefore moves to M4,
@@ -87,7 +87,7 @@ gantt
     Simulator and SHAP                        :d6, 2026-11-14, 7d
     Streamlit dashboard                       :d7, 2026-11-14, 14d
     Neural estimator (time-boxed)             :d8, 2026-11-21, 7d
-    Azure, drift monitors, CI/CD              :d9, 2026-11-21, 7d
+    Docker Compose, drift script, CI          :d9, 2026-11-21, 7d
     Error analysis and behavioural tests      :d10, 2026-11-21, 7d
     Feature freeze                            :milestone, crit, 2026-11-27, 0d
     Fixes, README, API documentation          :d11, 2026-11-28, 3d
@@ -99,7 +99,8 @@ gantt
     Test cases, bug log, manual, demo video   :e3, 2026-12-01, 2d
     Presentation, infographic, rehearsals     :e4, 2026-12-01, 3d
     Final upload                              :e5, 2026-12-04, 1d
-    Deadline M6                               :milestone, crit, 2026-12-04, 0d
+    M6 documents                              :milestone, crit, 2026-12-03, 0d
+    Final discussion                          :milestone, crit, 2026-12-08, 0d
 ```
 
 The M5 bars are the plan of 7 November. The due dates in section 5, set by the M5 replan of
@@ -140,8 +141,11 @@ is due at its end.
 |---|---|
 | Every MUST HAVE in the specification | Kept, unchanged |
 | Confidence intervals, negative control, locked test split, response-model baseline | Never cut, at any level of pressure |
-| Uplift Random Forest, Optuna under a Qini objective, SHAP, drift monitors | Kept (SHOULD HAVE) |
-| Azure deployment | Container deployment to Azure. A managed endpoint only if M5 is ahead |
+| Uplift Random Forest, Optuna under a Qini objective, drift monitors | Kept (SHOULD HAVE) |
+| SHAP, the replay simulator (T61) and the scoring log (T60) | **Cut from M5 (28 Nov).** Future work in the final report. The dashboard keeps the mock `/policy/simulate`, labelled as a mock |
+| Azure deployment | **Out of scope this semester (28 Nov).** M5 and the final presentation run on Docker Compose (#131). Azure is future work in the final report |
+| Web front-end on the API | **Added (28 Nov)** for the final presentation, after the M5 upload: version 1 Wed 2 Dec, polish until the discussion. The Streamlit dashboard (#127) stays the M5 dashboard |
+| Choosing the offer for each customer; the cheapest offer that still converts | **Not this semester (28 Nov).** Both need randomized data with several offers or discount levels; Criteo has one treatment and Hillstrom two e-mail versions, and multi-treatment uplift is cut. Future work |
 | Neural estimator (shared-representation CATE) | **Cut (20 Nov):** there is no time left, and it was the first item to cut (T63) |
 | Class-transformation trap figure | Kept: small, and it is Mohammed's demonstration |
 | Causal forest, multi-treatment uplift, revenue uplift | Cut. Recorded as future work in the final report |
@@ -167,7 +171,7 @@ agreement carries the rule (section 3).
 | M3 Requirements | 13–16 Oct | Stakeholder analysis; user stories and use cases; functional requirements each traceable to a use case; non-functional requirements each with a stated way of measuring it |
 | M4 Analysis and design | 17 Oct – 6 Nov | Full DEPI design set; literature review with every source verified; split, harness and baselines built and tested; randomization report; central comparison reported with an interval |
 | M5 Implementation | 7 – 30 Nov | A clean checkout plus one documented command reproduces the headline result; the deployed endpoint answers a real request; the dashboard runs against it |
-| M6 Testing and final | 1 – 4 Dec | Champion confirmed on the locked test split, opened once; test cases and bug log; final report, user manual, presentation, infographic; rehearsed demo; final upload |
+| M6 Testing and final | 1 – 8 Dec | Champion confirmed on the locked test split, opened once; test cases and bug log; final report, user manual, presentation, infographic; rehearsed demo; final upload |
 
 M2 is the instructor feedback session only, because the written literature review moved to M4
 (T25–T28; T29 is out of scope, section 3).
@@ -247,29 +251,30 @@ documentation only.
 | T57 | Uplift Random Forest and Optuna under a Qini objective: forest and champion registration in MLflow | Mahmoud | Mohammed | Fri 27 Nov |
 | T58 | Production data pipeline (configuration, logging, errors) and the leakage audit enforced in CI | Aliaa | Mazen | Sat 28 Nov |
 | T59 | FastAPI service against the registered model, Docker image | Mahmoud | Ali | Sat 28 Nov |
-| T60 | Scoring log implementing the M4 schema through SQLAlchemy, on SQLite locally and in the Azure demo. Moving to PostgreSQL stays a connection-string change | Aliaa | Mazen | Sat 28 Nov |
-| T61 | Campaign policy simulator with incremental-profit output, and SHAP | Ali | Mohammed | Sat 28 Nov |
+| T60 | Scoring log implementing the M4 schema through SQLAlchemy. **Cut (28 Nov):** future work | Aliaa | Mazen | — |
+| T61 | Campaign policy simulator with incremental-profit output, and SHAP. **Cut (28 Nov):** future work | Ali | Mohammed | — |
 | T62 | Streamlit dashboard: four tabs against the API | Mohammed | Mazen | Sat 28 Nov |
 | T63 | Neural CATE estimator. **Cut (20 Nov):** there is no time left, and it was the first item to cut | Mahmoud | Ali | — |
-| T64 | One container on Azure, the existing GitHub Actions CI, and one drift script (PSI on the input features). No automated retraining | Mazen | Mahmoud | Sat 28 Nov |
-| T65 | Error analysis report and behavioural and invariance tests | Ali | Aliaa | Sat 28 Nov |
-| T66 | Data validation tests, dataset cards, data dictionary | Aliaa | Mohammed | Sat 28 Nov |
-| T67 | README, API documentation, one command that reproduces the headline result | Mazen | Aliaa | Mon 30 Nov |
+| T64 | Docker Compose deployment (#131), the existing GitHub Actions CI, and one drift script (PSI on the input features). No automated retraining. Azure is out of scope this semester (28 Nov) | Mazen | Mahmoud | Sat 28 Nov |
+| T67 | README, API documentation, one command that reproduces the headline result. Moved to Mahmoud (28 Nov): DEPI requires it for M5 | Mahmoud | Aliaa | Mon 30 Nov |
 | T68 | Weekly end-to-end integration run on `main` (13, 20, 27 Nov); upload on 30 Nov | Mahmoud | Mazen | each Friday; upload Mon 30 Nov |
 
-### M6 – Testing, Final Presentation and Reports (1 – 4 December)
+### M6 – Testing, Final Presentation and Reports (1 – 8 December)
 
 Report drafts start in the last week of M5, so the final week is for assembly, not writing.
 
 | ID | Task | Owner | Partner | Due |
 |---|---|---|---|---|
+| T65 | Error analysis report and behavioural and invariance tests. Moved from M5 (28 Nov) | Ali | Aliaa | Thu 3 Dec |
+| T66 | Data validation tests, dataset cards, data dictionary. Moved from M5 (28 Nov) | Aliaa | Mohammed | Thu 3 Dec |
 | T69 | Final report: each member drafts their component section by Fri 27 Nov; assembly | Mahmoud | all | Thu 3 Dec |
 | T70 | Champion confirmed on the locked test split, opened once, procedure written down first; K1–K3 confirmed here | Ali | Mahmoud | Tue 1 Dec |
 | T71 | Test-case document and bug log | Mazen | all | Wed 2 Dec |
 | T72 | User manual and recorded demo video (fallback for the live demo) | Mohammed | Mazen | Wed 2 Dec |
 | T73 | Technical documentation: architecture, schema, API | Mazen | Aliaa | Thu 3 Dec |
-| T74 | Presentation, project infographic (DEPI template), per-member contribution slide | Mahmoud | Aliaa | Thu 3 Dec |
-| T75 | Two full demo rehearsals on the deployed system | Mahmoud | all | Wed 2 and Thu 3 Dec |
+| T74 | Presentation and per-member contribution slide. The infographic (DEPI template) was due Tue 1 Dec and is done (Mohammed) | Mahmoud | Aliaa | Thu 3 Dec |
+| T77 | Web front-end served by the API at `/`: campaign planner, model evidence, how it works, team. Includes input checks for uploaded files and `/score/batch`, and cost accounting (contact and offer costs) in the decision layer and the planner, both from Mohammed | Mahmoud | Mohammed | v1 Wed 2 Dec; polish until Tue 8 Dec |
+| T75 | Two full demo rehearsals on the Docker Compose deployment | Mahmoud | all | before Tue 8 Dec |
 | T76 | Final upload to the company repository | Mahmoud | — | Fri 4 Dec |
 
 ---
