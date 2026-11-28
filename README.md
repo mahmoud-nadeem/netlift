@@ -10,7 +10,7 @@ A conventional campaign model asks *who is likely to buy?* NetLift asks *who buy
 
 Every reported uplift number carries a 95% bootstrap interval, resampled within treatment arms. Accuracy, F1 and ROC-AUC are not uplift measures; NetLift reports Qini, AUUC and uplift@k.
 
-**Data:** [Criteo Uplift v2.1](https://huggingface.co/datasets/criteo/criteo-uplift) (13.98M rows, the primary dataset) and [Hillstrom's MineThatData e-mail challenge](http://www.minethatdata.com/) (the sensitivity leg).
+**Data:** [Criteo Uplift v2.1](https://huggingface.co/datasets/criteo/criteo-uplift) (13,979,592 rows, the primary dataset) and [Hillstrom's MineThatData e-mail challenge](http://www.minethatdata.com/) (the sensitivity leg).
 
 **The system:**
 
@@ -27,7 +27,7 @@ data/raw  →  load_splits (stratified on treatment × outcome; test split locke
 
 - **Python 3.12**, not 3.11 or 3.13: `causalml` ships Windows wheels for 3.12. See [docs/environment.md](docs/environment.md).
 - **About 16 GB of RAM** for the Criteo steps: the uplift forest refit, the search, and the champion–challenger table. Hillstrom runs on any laptop.
-- About 4 GB of disk for the raw data and its Parquet copy.
+- About 0.5 GB of disk for the data: the Criteo download is 311 MB, Hillstrom 4 MB, and the Criteo Parquet copy 125 MB. MLflow runs and artifacts come on top.
 - **Docker Desktop** (optional), for `docker compose`.
 
 The commands below are for Windows PowerShell. On macOS or Linux, replace `.venv\Scripts\python` with `.venv/bin/python`.
@@ -52,7 +52,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python scripts\criteo_to_parquet.py
 ```
 
-The first command downloads both datasets into `data/raw/` and verifies each file's SHA-256 against [docs/data-sources.md](docs/data-sources.md). The second writes a typed `criteo.parquet`, and keeps it only if the row count matches ADR 0003. `data/` is git-ignored: data never goes into the repository.
+The first command downloads both datasets into `data/raw/` and verifies each file's SHA-256 against [docs/data-sources.md](docs/data-sources.md). The second writes a typed `data/interim/criteo.parquet`, and keeps it only if the row count matches ADR 0003. `data/` is git-ignored: data never goes into the repository.
 
 ## Configuration
 
@@ -83,8 +83,8 @@ There is no separate preprocessing step. Every script builds the same splits thr
 
 | Step | Command |
 |---|---|
-| Randomization integrity report | `.venv\Scripts\python scripts\randomization_integrity.py --hillstrom data\raw\hillstrom.csv --criteo data\raw\criteo.parquet` |
-| Baselines, S- and T-learner (Hillstrom) | `.venv\Scripts\python scripts\run_baselines.py --contact-cost 0.10` |
+| Randomization integrity report | `.venv\Scripts\python scripts\randomization_integrity.py --hillstrom data\raw\hillstrom.csv --criteo data\interim\criteo.parquet` |
+| Baselines, S- and T-learner (Hillstrom) | `.venv\Scripts\python scripts\run_baselines.py --target both --contact-cost 1` |
 | Meta-learners (Criteo conversion) | `.venv\Scripts\python scripts\run_meta_learners.py --model all` |
 | Response-model baseline, tuned inside train folds | `.venv\Scripts\python scripts\tune_response_model.py --dataset criteo --target conversion` |
 | T57 search: T-learner, X-learner, uplift forest, Optuna on out-of-fold Qini | `.venv\Scripts\python scripts\run_uplift_search.py --dataset criteo --target conversion` |
@@ -115,7 +115,7 @@ It writes `reports/t57-champion-challenger.md` and `.json`, with the commit that
   - `POST /score` and `POST /score/batch`;
   - `POST /policy/simulate`;
   - `GET /model/info`;
-  - `GET /monitoring/drift`;
+  - `GET /monitor/drift`;
   - `GET /health`.
 - **Without a model** the API serves deterministic mock responses, and says so in every response.
 - **To serve the champion,** export it (above) and point the API at the folder:
