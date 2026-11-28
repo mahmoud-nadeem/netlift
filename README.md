@@ -10,7 +10,7 @@ A conventional campaign model asks *who is likely to buy?* NetLift asks *who buy
 
 Every reported uplift number carries a 95% bootstrap interval, resampled within treatment arms. Accuracy, F1 and ROC-AUC are not uplift measures; NetLift reports Qini, AUUC and uplift@k.
 
-**Data:** [Criteo Uplift v2.1](https://huggingface.co/datasets/criteo/criteo-uplift) (13,979,592 rows, the primary dataset) and [Hillstrom's MineThatData e-mail challenge](http://www.minethatdata.com/) (the sensitivity leg).
+**Data:** the [Criteo Uplift Prediction Dataset v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) (13,979,592 rows, the primary dataset) and [Hillstrom's MineThatData e-mail challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) (the sensitivity leg). Their licences are in [Data and licences](#data-and-licences).
 
 **The system:**
 
@@ -53,6 +53,17 @@ py -3.12 -m venv .venv
 ```
 
 The first command downloads both datasets into `data/raw/` and verifies each file's SHA-256 against [docs/data-sources.md](docs/data-sources.md). The second writes a typed `data/interim/criteo.parquet`, and keeps it only if the row count matches ADR 0003. `data/` is git-ignored: data never goes into the repository.
+
+### Data and licences
+
+| Dataset | Source | Licence | How we use it |
+|---|---|---|---|
+| Criteo Uplift Prediction Dataset **v2.1** | [Criteo AI Lab](https://ailab.criteo.com/criteo-uplift-prediction-dataset/). `download.py` fetches `criteo-research-uplift-v2.1.csv.gz` from [Criteo's Hugging Face repository](https://huggingface.co/datasets/criteo/criteo-uplift) | **CC BY-NC-SA 4.0**: non-commercial use, attribution, share-alike | The primary dataset, 13,979,592 rows |
+| Kevin Hillstrom's MineThatData e-mail analytics challenge (2008) | [The challenge announcement](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html). `download.py` fetches the CSV from minethatdata.com | No licence is stated in the announcement; see the source | The sensitivity leg |
+
+- **We use Criteo v2.1, as Criteo recommends.** The first version (25,309,483 rows) had a leak: the incrementality level varied across advertisers, so a model could inflate uplift by telling advertisers apart from their features. v2.1 is the corrected release with the same fields.
+- **Citation for Criteo:** Eustache Diemert, Artem Betlei, Christophe Renaudin and Massih-Reza Amini, "A Large Scale Benchmark for Uplift Modeling", Proceedings of the AdKDD and TargetAd Workshop, KDD 2018, ACM.
+- **The MIT licence of this repository covers our code only,** not the datasets. The champion model and its decile table are adapted from the Criteo data, so they are shared under CC BY-NC-SA 4.0 (see [Getting the exported champion](#getting-the-exported-champion)).
 
 ## Configuration
 
@@ -130,11 +141,16 @@ The trained model is not in git. The champion is registered in the MLflow Model 
 
 - `model/`: the MLflow `pyfunc` files;
 - `decile_table.json`: the validation decile intervals behind every verdict;
-- `manifest.json`: the registry version and run ID, the feature columns, the abstention threshold, and the SHA-256 of every file.
+- `manifest.json`: the registry version and run ID, the feature columns, the abstention threshold, and the SHA-256 of every file;
+- `LICENSE-MODEL.md`: the licence and the dataset's citation.
+
+The folder holds no data rows, scores or outcomes: the export removes the input example that MLflow saves inside the model.
+
+**Licence:** the champion model and its decile table are derived from the Criteo Uplift Prediction Dataset v2.1, so they are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), **for non-commercial use only**. Cite the dataset as in [Data and licences](#data-and-licences).
 
 To get it without retraining:
 
-1. **Download `netlift-champion.zip`.** Its link and SHA-256 are posted on issue #71.
+1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file, and the release notes give its SHA-256.
 2. **Check the zip and unpack it:**
 
    ```powershell
@@ -142,7 +158,7 @@ To get it without retraining:
    Expand-Archive netlift-champion.zip -DestinationPath artifacts
    ```
 
-   The hash must match the one on #71. Afterwards, `artifacts\champion\manifest.json` must exist.
+   The hash must match the one in the release notes. Afterwards, `artifacts\champion\manifest.json` must exist.
 3. **Run it,** either with uvicorn and `NETLIFT_MODEL_DIR` (above), or with Docker Compose and `NETLIFT_CHAMPION=1` (below).
 
 If the folder is missing, the API serves the mock and `GET /health` says so. If `NETLIFT_MODEL_DIR` points at a folder without `manifest.json`, the API refuses to start, with a message naming the folder.
@@ -202,4 +218,4 @@ The tests use synthetic data and need no download. The test plan, keyed to the r
 | Ali Alaa | Evaluation, statistics and the decision layer |
 | Mazen Mahmoud | MLOps, backend and deployment |
 
-[MIT License](LICENSE).
+Code: [MIT License](LICENSE). Data and the champion model: see [Data and licences](#data-and-licences).
