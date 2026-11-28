@@ -15,7 +15,7 @@ The model arrives as a folder exported by ``scripts/export_champion.py``:
 The container needs no MLflow server: ``mlflow.pyfunc.load_model`` reads the folder.
 
 Still mock in this adapter: ``/policy/simulate`` (T61's replay simulator),
-``/monitoring/drift`` (T64) and ``top_drivers`` (empty until T61's SHAP).
+``/monitor/drift`` (T64) and ``top_drivers`` (empty until T61's SHAP).
 """
 
 from __future__ import annotations
