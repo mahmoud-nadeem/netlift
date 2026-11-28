@@ -47,4 +47,4 @@ The specification (Uncertainty and Abstention) adds a verdict `insufficient_cont
 - **The dashboard (T62) gets real verdicts** from `POST /score` once the champion folder is loaded (`NETLIFT_MODEL_DIR`). Without it the API keeps the T45 mock.
 - **Most deciles are not directional on Criteo conversion.** That is the expected outcome of thin control data, which the specification itself warns about. It is reported, not tuned away.
 - **The decile intervals are preliminary,** like every validation number, until T70.
-- **`/policy/simulate` stays mock** until T61's replay simulator. **`top_drivers` stays empty** until T61's SHAP.
+- **`/policy/simulate` stays mock, labelled as mock.** T61 (the replay simulator and SHAP) was cut from M5 on 28 Nov and is future work, so **`top_drivers` stays empty**.

@@ -14,8 +14,9 @@ The model arrives as a folder exported by ``scripts/export_champion.py``:
 
 The container needs no MLflow server: ``mlflow.pyfunc.load_model`` reads the folder.
 
-Still mock in this adapter: ``/policy/simulate`` (T61's replay simulator),
-``/monitor/drift`` (T64) and ``top_drivers`` (empty until T61's SHAP).
+Still mock in this adapter, and labelled as mock: ``/policy/simulate`` (the replay
+simulator, T61, is future work after M5), ``/monitor/drift`` (T64), and
+``top_drivers``, which stays empty (SHAP was part of T61).
 """
 
 from __future__ import annotations
@@ -189,7 +190,7 @@ class ChampionNetLiftService:
         return self._mock.drift_report()
 
     def simulate(self, request: PolicySimulationRequest) -> PolicySimulationResponse:
-        """Still the mock: the replay simulator is T61's."""
+        """Still the mock: the replay simulator (T61) is future work after M5."""
         return self._mock.simulate(request)
 
 
