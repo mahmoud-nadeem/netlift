@@ -1,6 +1,6 @@
 # ADR 0009: The decision layer (T55): decile intervals, verdict rules and policy modes
 
-Status: proposed; accepted when its pull request merges. Owner: @mahmoud-nadeem (T55 moved from Ali on 26 Nov, #121). Reviewer: @Ali-Alaa-Salah.
+Status: accepted on 28 Nov 2026 for the threshold; the rest is accepted when its pull request merges. Owner: @mahmoud-nadeem (T55 moved from Ali on 26 Nov, #121). Reviewer: @Ali-Alaa-Salah.
 
 The specification asks for this record before T55 starts: how the policy modes reconcile with the sleeping-dog rule, and the defended abstention threshold.
 
@@ -30,10 +30,10 @@ The specification (Uncertainty and Abstention) adds a verdict `insufficient_cont
 
    `sure_thing` and `lost_cause` need a predicted control response, which an uplift model does not give, so they are not emitted.
 
-3. **The abstention threshold is `min_control_events_per_decile: 10`** (`config/decision.yaml`), and it is logged with every response.
-   - **Why 10:** it is the usual condition for a binomial proportion's normal and percentile approximations (n·p ≥ 10), and the same number as `min_control_events_per_fold` in `config/data.yaml`.
-   - **What it does on the champion:** its validation deciles hold these control-arm conversions (measured on 26 Nov from `data/processed/t57-champion/`; the export re-measures them): 686, 52, 9, 7, 12, 6, 11, 18, 7 and 4. So deciles 3, 4, 6, 9 and 10 return `insufficient_control_data`.
-   - **This is the M5 proposal.** The owner confirms the number before merge.
+3. **The abstention threshold is `min_control_events_per_decile: 10`** (`config/decision.yaml`), decided by Mahmoud on 28 Nov. It is logged with every response.
+   - **Where 10 comes from:** `min_control_events_per_fold: 10` in `config/data.yaml`, and the usual rule for a binomial proportion's normal approximation (n·p ≥ 10). It does not come from the counts below.
+   - **The counts were seen before the threshold was set.** On 26 Nov, while planning T55, we measured the control-arm conversions in the champion's validation deciles (`data/processed/t57-champion/`): 686, 52, 9, 7, 12, 6, 11, 18, 7 and 4. The threshold was fixed two days later. This is recorded so that nobody can read 10 as chosen to make a particular decile pass or fail.
+   - **What it does on the champion:** deciles 3, 4, 6, 9 and 10 return `insufficient_control_data`. The export re-measures the counts.
 
 4. **Policy modes** (`netlift.decision.policy`). M5 implements three of the specification's four:
    - **Fixed budget:** contacts the top k = ⌊budget / cost⌋ by uplift among customers recommended `contact`. Equal scores keep their input order. It leaves budget unspent rather than contact anyone else.

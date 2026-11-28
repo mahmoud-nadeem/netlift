@@ -2,9 +2,9 @@
 #
 # min_control_events_per_decile: a decile whose validation control arm holds fewer
 # conversions than this returns verdict "insufficient_control_data" (Specification,
-# Uncertainty and Abstention). Proposed value 10: the usual condition for a binomial
-# proportion's approximation (n * p >= 10), and the same number as data.yaml's
-# per-fold check. It is logged with every scoring response.
+# Uncertainty and Abstention). 10, decided on 28 Nov: the same number as data.yaml's
+# per-fold check and the usual rule for a binomial proportion's normal approximation
+# (n * p >= 10), not the decile counts (ADR 0009). Logged with every scoring response.
 min_control_events_per_decile: 10
 n_deciles: 10
 n_resamples: 1000
