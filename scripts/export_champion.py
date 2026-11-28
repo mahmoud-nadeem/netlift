@@ -8,7 +8,17 @@ Run on the machine that holds the MLflow registry. Writes ``artifacts/champion/`
 - ``decile_table.json``: decile edges and within-arm bootstrap intervals from the
   champion's validation scores (T55, ADR 0009);
 - ``manifest.json``: registry name, version and run ID, the model's feature columns,
-  the abstention threshold, the validation metrics, and the SHA-256 of every file.
+  the abstention threshold, the validation metrics, and the SHA-256 of every file;
+- ``LICENSE-MODEL.md``: the model is adapted material of the Criteo Uplift Prediction
+  Dataset v2.1, so it is shared under CC BY-NC-SA 4.0, with the dataset's citation.
+
+The folder holds no data rows, scores or outcomes. MLflow saves the model's input
+example (five validation rows) inside the model folder, so the export deletes
+``input_example.json`` and ``serving_input_example.json`` and their entry in
+``MLmodel``; the signature keeps only the column names and types.
+
+``--zip`` also writes ``artifacts/netlift-champion.zip`` (with ``champion/`` at its
+root, so unpacking it into ``artifacts`` recreates the folder) and its SHA-256.
 
 The validation scores and outcomes come from the champion refit
 (``data/processed/t57-champion/``). The locked test split is not read. The image
@@ -24,10 +34,12 @@ import argparse
 import json
 import logging
 import shutil
+import zipfile
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
 from netlift.decision.config import CONFIG_PATH, load_decision_settings
 from netlift.decision.deciles import fit_decile_table
@@ -61,7 +73,66 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "the /model metrics.",
     )
     parser.add_argument("--out", type=Path, default=ROOT / "artifacts" / "champion")
+    parser.add_argument(
+        "--zip",
+        action="store_true",
+        help="Also write <out's parent>/netlift-champion.zip and its SHA-256.",
+    )
     return parser.parse_args(argv)
+
+
+INPUT_EXAMPLE_FILES = ("input_example.json", "serving_input_example.json")
+MODEL_LICENSE = """# Licence of the NetLift champion model
+
+The champion model (`model/`) and its decile table (`decile_table.json`) were trained
+and computed on the **Criteo Uplift Prediction Dataset v2.1** (13,979,592 rows), which
+Criteo releases under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International licence (CC BY-NC-SA 4.0):
+https://ailab.criteo.com/criteo-uplift-prediction-dataset/
+
+A model trained on the dataset may count as adapted material. This folder is therefore
+shared under **CC BY-NC-SA 4.0, for non-commercial use only**:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+It contains no data rows, scores or outcomes: the model, aggregate decile counts and
+rates, and a manifest. Criteo does not endorse this project.
+
+Cite the dataset as:
+
+Eustache Diemert, Artem Betlei, Christophe Renaudin and Massih-Reza Amini.
+"A Large Scale Benchmark for Uplift Modeling". Proceedings of the AdKDD and TargetAd
+Workshop, KDD, London, United Kingdom, 2018. ACM.
+"""
+
+
+def strip_input_example(model_dir: Path) -> list[str]:
+    """Delete the saved input example (real rows) and its MLmodel entry."""
+    removed = []
+    for name in INPUT_EXAMPLE_FILES:
+        path = model_dir / name
+        if path.exists():
+            path.unlink()
+            removed.append(name)
+    mlmodel = model_dir / "MLmodel"
+    data = yaml.safe_load(mlmodel.read_text(encoding="utf-8"))
+    if data.pop("saved_input_example_info", None) is not None:
+        removed.append("MLmodel: saved_input_example_info")
+        mlmodel.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return removed
+
+
+def write_zip(folder: Path) -> Path:
+    """Zip the folder with its own name at the root, and write the SHA-256 beside it."""
+    target = folder.parent / "netlift-champion.zip"
+    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                archive.write(path, Path(folder.name) / path.relative_to(folder))
+    digest = file_sha256(target)
+    (folder.parent / "netlift-champion.zip.sha256").write_text(
+        f"{digest}  netlift-champion.zip\n", encoding="utf-8"
+    )
+    return target
 
 
 def champion_metrics(path: Path | None, model: str) -> list[dict[str, Any]]:
@@ -107,6 +178,9 @@ def main(argv: list[str] | None = None) -> None:
     mlflow.artifacts.download_artifacts(
         artifact_uri=uri, dst_path=str(args.out / "model")
     )
+    removed = strip_input_example(args.out / "model")
+    logger.info("removed the saved input example: %s", removed or "none was saved")
+    (args.out / "LICENSE-MODEL.md").write_text(MODEL_LICENSE, encoding="utf-8")
 
     scores = pd.read_parquet(args.scores)
     outcomes = pd.read_parquet(args.outcomes)
@@ -143,6 +217,8 @@ def main(argv: list[str] | None = None) -> None:
         "exported_by_commit": git_commit(),
         "exported_from_dirty_tree": git_dirty(),
         "test_split_opened": False,
+        "licence": "CC BY-NC-SA 4.0 (adapted from the Criteo Uplift Prediction Dataset v2.1)",
+        "contains_data_rows": False,
         "files_sha256": files,
     }
     (args.out / "manifest.json").write_text(
@@ -158,6 +234,9 @@ def main(argv: list[str] | None = None) -> None:
             row.control_events,
         )
     logger.info("exported %s version %s to %s", args.name, version.version, args.out)
+    if args.zip:
+        target = write_zip(args.out)
+        logger.info("zip: %s, SHA-256 %s", target, file_sha256(target))
 
 
 if __name__ == "__main__":

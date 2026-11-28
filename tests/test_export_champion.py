@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import zipfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -90,6 +91,7 @@ def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
             str(tmp_path / "outcomes.parquet"),
             "--out",
             str(out),
+            "--zip",
         ]
     )
 
@@ -98,6 +100,23 @@ def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
     assert manifest["model_version"] == f"test-champion/{version.version}"
     assert manifest["family"] == "forest"
     assert manifest["test_split_opened"] is False
+    assert manifest["contains_data_rows"] is False
+    # MLflow saved the input example (rows of data); the export must remove it.
+    for name in ("input_example.json", "serving_input_example.json"):
+        assert not (out / "model" / name).exists()
+    mlmodel = (out / "model" / "MLmodel").read_text(encoding="utf-8")
+    assert "saved_input_example_info" not in mlmodel
+    assert "signature" in mlmodel
+    licence = (out / "LICENSE-MODEL.md").read_text(encoding="utf-8")
+    assert "CC BY-NC-SA 4.0" in licence and "A Large Scale Benchmark" in licence
+    archive_path = out.parent / "netlift-champion.zip"
+    with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+    assert all(name.startswith("champion/") for name in names)
+    assert "champion/manifest.json" in names
+    assert not any("input_example" in name for name in names)
+    recorded = (out.parent / "netlift-champion.zip.sha256").read_text(encoding="utf-8")
+    assert recorded.split()[0] == file_sha256(archive_path)
     for name, digest in manifest["files_sha256"].items():
         assert file_sha256(out / name) == digest
     table = json.loads((out / "decile_table.json").read_text(encoding="utf-8"))
