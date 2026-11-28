@@ -232,3 +232,46 @@ def test_an_exported_folder_with_a_real_pyfunc_model_loads_and_scores(
     info = api.get("/model/info").json()
     assert info["training_date"] == "2026-11-22"
     assert info["metrics"][0]["value"] == pytest.approx(0.158)
+
+
+def test_champion_scores_are_not_labelled_as_mock() -> None:
+    import io
+    import zipfile
+
+    api = client()
+    body = {
+        "customer_id": "c_1",
+        "features": {"f0": 0.06, "f1": 0.0},
+        "contact_cost": 0.1,
+        "conversion_margin": 50.0,
+    }
+    single = api.post("/score", json=body)
+    assert single.headers["X-NetLift-Mock"] == "false"
+    rows = [
+        {
+            "customer_id": f"c_{i}",
+            "f0": 0.01 * i,
+            "f1": 0.0,
+            "contact_cost": 0.1,
+            "conversion_margin": 50.0,
+        }
+        for i in range(3)
+    ]
+    batch = api.post("/score/batch", json=rows)
+    assert batch.status_code == 200, batch.text
+    assert batch.headers["X-NetLift-Mock"] == "false"
+    with zipfile.ZipFile(io.BytesIO(batch.content)) as archive:
+        summary = json.loads(archive.read("summary.json"))
+    assert summary["is_mock"] is False
+    assert "mock" not in summary["message"].lower()
+
+
+def test_mock_scores_are_still_labelled_as_mock() -> None:
+    api = TestClient(create_app(MockNetLiftService()))
+    body = {
+        "customer_id": "c_1",
+        "features": {"f0": 0.06},
+        "contact_cost": 0.1,
+        "conversion_margin": 50.0,
+    }
+    assert api.post("/score", json=body).headers["X-NetLift-Mock"] == "true"

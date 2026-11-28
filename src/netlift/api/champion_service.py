@@ -88,6 +88,7 @@ class ChampionNetLiftService:
         self.metrics = list(metrics)
         self._mock = MockNetLiftService()
         self.ready = True
+        self.is_mock = False
 
     @classmethod
     def from_bundle(cls, folder: Path) -> ChampionNetLiftService:
