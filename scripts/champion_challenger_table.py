@@ -25,7 +25,8 @@ Outputs:
 Every column records the commit that computed it and whether the tree was dirty.
 ``--metrics uplift_at_10 uplift_at_20 uplift_at_30 --keep-other-metrics`` recomputes
 only those columns and reuses the others from the results file, after checking that
-it holds the same inputs (by SHA-256) and the same bootstrap settings.
+it holds the same inputs (the score files and the outcomes file, by SHA-256) and the
+same bootstrap settings. A results file without the outcomes' SHA-256 is refused.
 
 Example:
     python scripts/champion_challenger_table.py
@@ -238,6 +239,18 @@ def kept_metrics(
 ) -> tuple[dict[str, dict[str, MetricResult]], dict[str, dict[str, Any]]]:
     """The saved metrics not recomputed now, after checking they fit this run."""
     saved = json.loads(path.read_text(encoding="utf-8"))
+    saved_outcomes = (saved.get("inputs") or {}).get("outcomes")
+    if not saved_outcomes or "sha256" not in saved_outcomes:
+        raise ContractError(
+            f"{path} records no SHA-256 for the outcomes file, so its metrics may come "
+            "from other outcomes; recompute every metric instead of keeping any."
+        )
+    if saved_outcomes["sha256"] != inputs["outcomes"]["sha256"]:
+        raise ContractError(
+            f"{path} was computed from another outcomes file (SHA-256 "
+            f"{saved_outcomes['sha256']}, now {inputs['outcomes']['sha256']}); "
+            "recompute every metric instead of keeping any."
+        )
     if saved.get("inputs") != inputs or saved.get("bootstrap") != bootstrap:
         raise ContractError(
             f"{path} was computed from other inputs or bootstrap settings; "
@@ -293,9 +306,12 @@ def main(argv: list[str] | None = None) -> None:
         if path is not None
     }
     inputs = {
-        name: {"path": str(path), "sha256": file_sha256(path)}
-        for name, path in sources.items()
-        if path is not None
+        "outcomes": {"path": str(args.outcomes), "sha256": file_sha256(args.outcomes)},
+        **{
+            name: {"path": str(path), "sha256": file_sha256(path)}
+            for name, path in sources.items()
+            if path is not None
+        },
     }
     table = metric_table()
     bootstrap = {

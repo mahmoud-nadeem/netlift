@@ -304,6 +304,45 @@ def test_keeping_metrics_from_other_settings_is_refused(
         module.main(changed)
 
 
+def test_keeping_metrics_after_only_the_outcomes_changed_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (#122 review): new outcomes with the same score files kept a stale Qini."""
+    module = table_script(tmp_path, monkeypatch)
+    args = table_inputs(tmp_path)
+    module.main(args)
+    outcomes = pd.read_parquet(tmp_path / "outcomes.parquet")
+    outcomes["y"] = 1 - outcomes["y"]
+    outcomes.to_parquet(tmp_path / "outcomes.parquet", index=False)
+    keep = [*args, "--metrics", "uplift_at_20", "--keep-other-metrics"]
+    with pytest.raises(ContractError, match="another outcomes file"):
+        module.main(keep)
+
+
+def test_keeping_metrics_without_an_outcomes_fingerprint_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = table_script(tmp_path, monkeypatch)
+    args = table_inputs(tmp_path)
+    module.main(args)
+    saved = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    del saved["inputs"]["outcomes"]
+    (tmp_path / "results.json").write_text(json.dumps(saved), encoding="utf-8")
+    keep = [*args, "--metrics", "uplift_at_20", "--keep-other-metrics"]
+    with pytest.raises(ContractError, match="no SHA-256 for the outcomes file"):
+        module.main(keep)
+
+
+def test_the_outcomes_fingerprint_is_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = table_script(tmp_path, monkeypatch)
+    module.main(table_inputs(tmp_path))
+    report = json.loads((tmp_path / "table.json").read_text(encoding="utf-8"))
+    expected = tracking.file_sha256(tmp_path / "outcomes.parquet")
+    assert report["inputs"]["outcomes"]["sha256"] == expected
+
+
 def test_the_response_bundle_fills_the_fourth_row(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
