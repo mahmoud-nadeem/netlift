@@ -2,19 +2,15 @@
 
 import csv
 import hashlib
-import io
-import json
-import zipfile
 
 import pandas as pd
 import streamlit as st
 
-from dashboard.api_client import post
+from dashboard.batch import BatchSummary, make_batch_csv, score_batch
 from dashboard.model_evidence import model_evidence
 from dashboard.monitoring import monitoring
 from dashboard.policy_comparison import policy_comparison
 
-ECONOMICS_FIELDS = ("contact_cost", "conversion_margin")
 DEMO_CSV = b"""customer_id,f0,f3
 customer-001,0.2,1.5
 mock-insufficient-evidence:002,0.4,0.5
@@ -29,75 +25,14 @@ VERDICTS = {
 ACTIONS = {"contact": "Contact", "suppress": "Suppress", "no_action": "No action"}
 
 
-def make_batch_csv(upload: bytes, cost: float, margin: float) -> bytes:
-    """Validate CSV structure and apply one set of economics to every row."""
-    reader = csv.reader(
-        io.StringIO(upload.decode("utf-8-sig"), newline=""), strict=True
-    )
-    headers = [field.strip() for field in next(reader, [])]
-    if not all(headers) or len(headers) != len({field.casefold() for field in headers}):
-        raise ValueError("Use unique, non-empty CSV column names.")
-
-    features = [
-        name for name in headers if name not in ("customer_id", *ECONOMICS_FIELDS)
-    ]
-    if "customer_id" not in headers or not features:
-        raise ValueError("Include customer_id and at least one numeric feature column.")
-
-    non_economic_columns = [
-        index for index, name in enumerate(headers) if name not in ECONOMICS_FIELDS
-    ]
-    customer_id_index = headers.index("customer_id")
-    output = io.StringIO(newline="")
-    writer = csv.writer(output)
-    writer.writerow(
-        [headers[index] for index in non_economic_columns] + list(ECONOMICS_FIELDS)
-    )
-    row_count = 0
-    for row in reader:
-        if not row:
-            continue
-        if len(row) != len(headers):
-            raise ValueError(
-                f"CSV line {reader.line_num} has the wrong number of fields."
-            )
-        if not row[customer_id_index].strip():
-            raise ValueError(f"CSV line {reader.line_num} is missing a customer ID.")
-        writer.writerow([row[index] for index in non_economic_columns] + [cost, margin])
-        row_count += 1
-    if row_count == 0:
-        raise ValueError("Add at least one customer row.")
-    return output.getvalue().encode("utf-8")
-
-
-def score_batch(payload: bytes) -> tuple[pd.DataFrame, dict]:
-    """Submit the batch and load the two in-memory API response files."""
-    response = post(
-        "/score/batch", payload, content_type="text/csv", accept="application/zip"
-    )
-    try:
-        with zipfile.ZipFile(io.BytesIO(response)) as archive:
-            scores = pd.read_csv(
-                io.BytesIO(archive.read("scores.csv")),
-                dtype={"customer_id": str},
-                keep_default_na=False,
-            )
-            summary = json.loads(archive.read("summary.json"))
-    except (zipfile.BadZipFile, KeyError, ValueError) as exc:
-        raise RuntimeError(
-            "The scoring API returned an invalid batch archive."
-        ) from exc
-    return scores, summary
-
-
-def show_results(scores: pd.DataFrame, summary: dict) -> None:
+def show_results(scores: pd.DataFrame, summary: BatchSummary) -> None:
     """Show scores, abstention verdicts and per-customer evidence."""
-    if summary["is_mock"]:
+    if summary.is_mock:
         st.info("Mock data · illustrative scores")
-    st.caption(f"Model version: {summary['model_version']}")
+    st.caption(f"Model version: {summary.model_version}")
     row_count, evidence, controls = st.columns(3)
-    counts = summary["verdict_counts"]
-    row_count.metric("Customers scored", summary["row_count"])
+    counts = summary.verdict_counts
+    row_count.metric("Customers scored", summary.row_count)
     evidence.metric("Insufficient evidence", counts.get("insufficient_evidence", 0))
     controls.metric(
         "Insufficient control data", counts.get("insufficient_control_data", 0)
@@ -130,7 +65,7 @@ def show_results(scores: pd.DataFrame, summary: dict) -> None:
         st.warning(
             "Insufficient control data · the segment has too few control events."
         )
-    low, high = json.loads(row["uplift_ci_95"])
+    low, high = row["uplift_ci_95"]
     st.write(
         f"**{ACTIONS[row['recommendation']]}** · "
         f"{row['uplift_score'] * 100:+.2f} pp uplift · "
@@ -144,13 +79,13 @@ def show_results(scores: pd.DataFrame, summary: dict) -> None:
         "Expected incremental profit per contact",
         f"{row['expected_incremental_profit']:,.2f}",
     )
-    drivers = json.loads(row["top_drivers"])
+    drivers = row["top_drivers"]
     if drivers:
         st.dataframe(drivers, hide_index=True, width="stretch")
 
 
 def show_fixed_budget_plan(
-    scores: pd.DataFrame, summary: dict, cost: float, margin: float
+    scores: pd.DataFrame, summary: BatchSummary, cost: float, margin: float
 ) -> None:
     """Create a target list from this batch with T55's shared fixed-budget policy."""
     st.subheader("Fixed-budget target list")
@@ -160,11 +95,6 @@ def show_fixed_budget_plan(
         if exc.name not in {"netlift", "netlift.decision", "netlift.decision.policy"}:
             raise
         st.info("Budget planning needs the T55 decision layer in this environment.")
-        return
-
-    ids = scores["customer_id"].str.strip()
-    if ids.eq("").any() or ids.duplicated().any():
-        st.error("Use one unique customer ID per row before creating a target list.")
         return
 
     budget = st.number_input(
@@ -192,11 +122,11 @@ def show_fixed_budget_plan(
         return
 
     targets = targets.assign(
-        model_version=summary["model_version"],
-        is_mock=summary["is_mock"],
+        model_version=summary.model_version,
+        is_mock=summary.is_mock,
     )
     st.dataframe(targets, hide_index=True, width="stretch")
-    filename = "mock-target-list.csv" if summary["is_mock"] else "target-list.csv"
+    filename = "mock-target-list.csv" if summary.is_mock else "target-list.csv"
     st.download_button(
         "Download target list",
         data=targets.to_csv(index=False).encode("utf-8-sig"),
@@ -233,12 +163,15 @@ def campaign_planner() -> None:
     run_key = (
         (hashlib.sha256(data).hexdigest(), cost, margin) if data is not None else None
     )
-    if st.button("Score customers", type="primary", disabled=data is None):
+    if (
+        st.button("Score customers", type="primary", disabled=data is None)
+        and data is not None
+    ):
         st.session_state.pop("scored_batch", None)
         try:
-            payload = make_batch_csv(data or b"", cost, margin)
+            payload, customer_ids = make_batch_csv(data, cost, margin)
             with st.spinner("Scoring customers…"):
-                scores, summary = score_batch(payload)
+                scores, summary = score_batch(payload, customer_ids)
         except (csv.Error, ValueError, RuntimeError) as exc:
             st.error(str(exc))
         else:
