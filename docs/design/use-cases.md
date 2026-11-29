@@ -144,7 +144,7 @@ flowchart LR
     SCH -.- D1
     SCH -.- D4
     CES -.- D2
-    CES -.- D3
+    D2 -.->|"outcomes ingested (UC-04, step 4)"| D3
 
     classDef actor fill:#e8eaf6,stroke:#3949ab,color:#1a1a1a
     classDef built fill:#e6f4ea,stroke:#2e7d32,color:#1a1a1a
@@ -156,7 +156,7 @@ flowchart LR
     class UC04,UC09,UC10 partly
     class D1,D2,D3,D4,SCH,CES dep
 ```
-
+![Use case diagram](use-cases-diagram.svg)
 Reading the diagram:
 
 - Every use case inside the boundary is built this semester, fully or partly. Nothing inside the
@@ -164,21 +164,27 @@ Reading the diagram:
 - The four use cases marked "partly" are the ones that have a deployment-only extension: UC-04
   (delivery to a campaign system), UC-09 (effect drift, scheduled reports) and UC-10 (scheduled
   trigger). UC-02 is built in full; only its scheduled trigger (A6) is deployment-only.
+- The Campaign Execution System is associated with **UC-04 only** (as in Section 7.1). Effect drift
+  (UC-09) is shown downstream of UC-04 step 4, because it can only be computed from outcomes that
+  step ingests; the Campaign Execution System has no direct association with UC-09.
 - Secondary links not drawn, to keep the picture readable: Data Scientist is a secondary actor in
   UC-08, and Marketing Analyst in UC-07. They are listed in Section 4.
 
 ### 3.1 Dependencies between use cases
 
 How the use cases hand over to each other. In a recorded run, UC-01, UC-02, UC-05 and UC-06 are
-steps of **one offline replay job** (ADR 0002, decision 1), which is why the API has no endpoint for
-them. The scenario state after each step is on the arrow.
+steps of **one offline replay job** (ADR 0002, decision 1). **The replay job itself has no API
+endpoint**: nobody starts, allocates or reveals a replay through the API. This does not remove the
+scoring endpoints. UC-02 is also exposed on its own as `POST /score` and `POST /score/batch` for
+interactive and batch scoring outside a replay; inside the replay job the same scoring code is called
+in-process, not through those endpoints. The scenario state after each step is on the arrow.
 
 ```mermaid
 flowchart TB
-    subgraph JOB["Offline replay job: one recorded run, logged to MLflow, no API endpoint (ADR 0002)"]
+    subgraph JOB["Offline replay job: one recorded run, logged to MLflow, the job has no API endpoint (ADR 0002)"]
         direction TB
         UC01(["UC-01 Define a replay scenario"])
-        UC02(["UC-02 Score a batch of customers"])
+        UC02(["UC-02 Score a batch of customers<br/>(in-process here; also POST /score, POST /score/batch)"])
         UC05(["UC-05 Allocate under budget"])
         BND{{"Outcome reveal boundary:<br/>no outcome column before this point"}}
         UC06(["UC-06 Reveal outcomes and measure"])
