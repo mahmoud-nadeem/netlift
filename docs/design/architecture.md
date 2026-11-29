@@ -22,8 +22,9 @@ The project uses historical randomized datasets and simulated replay. It does no
 - Report Qini, AUUC and uplift@k with bootstrap confidence intervals and negative-control results.
 - Export the selected champion model from the MLflow Model Registry and include that versioned model artifact in the application image.
 - Serve the six API endpoints in Specification §35 using the frozen T36 scoring response.
-- Provide a Streamlit dashboard as a client of the FastAPI service. The dashboard implementation does not exist in the supplied repository snapshot; it is planned work.
-- Persist application scoring records in SQLite through SQLAlchemy (T60).
+- Provide a Streamlit dashboard as a client of the FastAPI service. The dashboard implementation does not exist in the supplied repository snapshot; it is planned work (T62).
+- Provide SHAP-based explainability as part of the campaign-policy simulator work (T61). SHAP is planned, not implemented in the supplied source snapshot.
+- Persist application scoring records in SQLite through SQLAlchemy (T60), following the reviewer-directed semester replan.
 - Run FastAPI and Streamlit from one Docker image in one container on one Azure host. The host service remains a team decision.
 
 ### 1.2 Outside the current semester scope
@@ -39,11 +40,13 @@ A simulated replay over historical data is not a live campaign. The original ran
 
 ### 1.3 Current implementation snapshot
 
-The supplied repository/task pack contains the Python 3.12 dependency set, GitHub Actions CI, data and evaluation contracts, MLflow tracking conventions, the T36 scoring schema, and the T45 FastAPI skeleton and API contract.
+The supplied PR #132 source-branch archive contains the Python 3.12 dependency set, GitHub Actions CI, data and evaluation contracts, MLflow tracking conventions, and the frozen T36 scoring schema. It contains `src/netlift/api/schema.py`, but it does **not** contain the T45 FastAPI route/service implementation, `docs/design/api-contract.md`, or the T45 transport dependency pins.
 
-The T45 API implementation uses deterministic mocked responses. It does not yet load the MLflow champion model, execute the production replay implementation, persist real scoring records, or calculate real drift. The mock is for contract and frontend integration testing only; it is not a model result.
+Those transport components are supplied separately by T45 PR [#112](https://github.com/mahmoud-nadeem/netlift/pull/112). This architecture describes the intended combined target state after #112 is merged and the T47 branch is synchronized with `main`; it does not claim that the T45 implementation is present in the supplied PR #132 archive.
 
-The supplied snapshot does not contain a Streamlit application, `Dockerfile`, container startup script, SQLAlchemy scoring-log implementation, or Azure deployment manifests. Those are planned implementation tasks, not current capabilities. The local MLflow SQLite tracking database described in `environment.md` is experiment-tracking storage; it is separate from the application scoring log planned for T60.
+In the T45 implementation supplied separately, API responses are deterministic mocks. They do not yet load the MLflow champion model, execute the production replay implementation, persist real scoring records, or calculate real drift. The mock is for contract and integration testing only; it is not a model result.
+
+The supplied PR #132 archive does not contain a Streamlit application, `Dockerfile`, container startup script, SQLAlchemy scoring-log implementation, or Azure deployment manifests. Those are planned implementation tasks, not current capabilities. The local MLflow SQLite tracking database described in `environment.md` is experiment-tracking storage; it is separate from the application scoring log planned for T60.
 
 ## 2. Problem-to-architecture overview
 
@@ -78,9 +81,9 @@ The system must answer: *whose outcome changes because the campaign contacts the
 | Layer | Responsibility | Technology / implementation status |
 |---|---|---|
 | Presentation | Campaign planner, policy comparison, model evidence and monitoring views | Streamlit; planned M5 work, not present in the supplied snapshot. |
-| API / transport | HTTP boundary, request validation, response serialization and OpenAPI | FastAPI, Pydantic and Uvicorn; T45 skeleton and contract exist. |
-| Application / decision | Score orchestration, cost/margin policy, budget allocation, suppression and abstention | Shared `src/netlift/decision/` package and API service integration; production model-backed behavior is planned. |
-| ML / evaluation | Feature preparation, baselines, uplift estimators, metrics, bootstrap and model evaluation | pandas, NumPy, PyArrow, scikit-learn, LightGBM, scikit-uplift, causalml, SciPy and statsmodels; use only the model families retained in the revised M5 plan. |
+| API / transport | HTTP boundary, request validation, response serialization and OpenAPI | FastAPI, Pydantic and Uvicorn; supplied separately by T45 PR #112, not present in the PR #132 source archive. |
+| Application / decision | Score orchestration, cost/margin policy, budget allocation, suppression and abstention | Shared `src/netlift/decision/` package and T45 API service integration; production model-backed behavior is planned. |
+| ML / evaluation | Feature preparation, retained baselines and uplift estimators, metrics, bootstrap and model evaluation | pandas, NumPy, PyArrow, scikit-learn, LightGBM, scikit-uplift, SciPy, statsmodels and planned SHAP (T61). `causalml` is limited to the Qini comparison utility described in §5. |
 | Experiment / model lifecycle | Reproducible runs, trial metrics, artifacts and champion registration | MLflow and Optuna. The selected champion is exported from MLflow during image build; the running container does not fetch a model dynamically. |
 | Scoring persistence | Application scoring records | SQLite accessed through SQLAlchemy; planned for T60. |
 | Runtime / delivery | API and dashboard process packaging, quality checks and hosting | One Docker image, one container, one Azure host (service undecided); existing GitHub Actions CI remains unchanged. |
@@ -95,12 +98,14 @@ The table lists technologies used by the supplied code/environment or explicitly
 |---|---|---|
 | Language/runtime | Python 3.12 | Project runtime; `pyproject.toml` requires `>=3.12,<3.13`. |
 | Tabular data | pandas, NumPy, PyArrow / Parquet | Dataset loading, transformations and tabular artifacts; present in the pinned runtime set. |
-| Classical ML and uplift | scikit-learn, LightGBM, scikit-uplift, causalml | Baselines, tree-based learners, uplift estimators and uplift metrics; present in the project dependency set and model code. |
+| Classical ML and uplift | scikit-learn, LightGBM, scikit-uplift | Retained baselines, tree-based learners and uplift estimators used by the project model code. |
+| Qini comparison utility | causalml | Used by `scripts/qini_library_comparison.py` to compare Qini implementations against scikit-uplift; evaluation-contract tests also use its library identifier as provenance data. It is not imported by `src/netlift/models/` and is not part of the deployed estimator path. |
+| Explainability | SHAP | Planned T61 capability for the campaign-policy simulator; pinned in the supplied requirements, but implementation is not present in the supplied PR #132 source archive. |
 | Statistics | SciPy, statsmodels | Bootstrap intervals and statistical checks; pinned runtime dependencies. |
 | Hyperparameter search | Optuna | Tuning uplift estimators with the training-split OOF Qini objective described in §5.2; trials are tracked in MLflow. |
 | Experiment tracking / registry | MLflow | Run parameters, metrics, artifacts and champion registration. Local development uses `sqlite:///mlflow.db`; the deployed container receives an exported champion artifact rather than a live MLflow service dependency. |
 | Visualization | Matplotlib, Seaborn | Existing analysis/report visualization dependencies. The dashboard can use Streamlit's supported display/chart components; Plotly is not part of the selected stack. |
-| API | FastAPI, Pydantic, Uvicorn | T45 HTTP service, typed request/response validation and OpenAPI contract; pinned in the supplied environment. |
+| API | FastAPI, Pydantic, Uvicorn | T45 HTTP service, typed request/response validation and OpenAPI contract; supplied by PR #112 and expected in the combined T47 target branch, not pinned in the PR #132 source archive. |
 | Dashboard | Streamlit | Planned M5 frontend; not installed and no dashboard implementation is present in the supplied snapshot. |
 | Scoring log | SQLAlchemy with SQLite | Planned T60 application persistence. SQLAlchemy must be added and pinned when implemented. SQLite is the database engine; it is not PostgreSQL. |
 | Container | Docker | One image containing FastAPI, Streamlit and the versioned champion model bundle; planned, with no Dockerfile in the supplied snapshot. |
@@ -201,15 +206,25 @@ Recorded replay and retraining remain offline jobs, logged to MLflow. The API do
 
 The offline pipeline validates source data, checks randomization integrity, audits leakage, creates the joint stratified split, fits preprocessing on training data, trains the retained baselines and uplift estimators, evaluates candidates, and registers the selected champion in MLflow.
 
-At application-image build time:
+At application-image build time, the release process must make the approved champion artifact available to the image builder. The local development default `MLFLOW_TRACKING_URI=sqlite:///mlflow.db` and local `mlartifacts/` directory are ignored workspace files; they are not committed and must not be assumed to exist on a clean remote builder.
 
-1. The release build identifies the approved champion model version in MLflow.
-2. The model and its required fitted preprocessing artifacts are exported as one versioned bundle.
-3. The bundle and its version metadata are copied into the Docker image.
-4. `/model/info` and scoring responses report that exact packaged version.
-5. The running application does not download or silently upgrade a model after startup.
+The release/build environment must therefore use one of these explicit hand-off patterns:
 
-Do not copy `mlflow.db`, `mlartifacts/`, full experiment runs or training datasets into the image. Only the selected deployable model bundle and required inference assets belong in it.
+- Run the export in an authorized environment that can read the configured MLflow tracking store **and** the artifact location recorded by the model version; or
+- Export the approved model bundle in an authorized environment and provide that bundle as an explicit, versioned input to the image build.
+
+The architecture does not select a shared MLflow hosting service or artifact-storage product. Whichever hand-off is implemented must provide read access to the registered model metadata and its actual artifact files; a tracking database connection without artifact access is insufficient. Any credentials are supplied securely to the build/export process and are not copied into the image.
+
+The release hand-off must:
+
+1. Identify the approved registered model name and exact model version selected by T57.
+2. Export the model and all required fitted preprocessing/inference assets as one versioned bundle.
+3. Include a manifest identifying the registered model name/version, source MLflow run ID, and checksums for the exported bundle (or its constituent artifacts).
+4. Verify that the bundle is complete and that its manifest version matches the selected release version before the Docker build proceeds.
+5. Copy the verified bundle and version metadata into the image.
+6. Ensure `/model/info` and every scoring response report that exact packaged version.
+
+The running application does not query MLflow or download/upgrade a model at request time. Do not copy `mlflow.db`, the full `mlartifacts/` directory, full experiment runs or training datasets into the image; only the selected deployable model bundle and required inference assets belong in it.
 
 ## 7. Deployment architecture
 
@@ -232,6 +247,7 @@ flowchart TB
     Repo["GitHub repository<br/>reviewed commit"]
     CI["Existing GitHub Actions CI<br/>unchanged quality gate"]
     Registry["MLflow Model Registry<br/>approved champion + version"]
+    Export["Release export<br/>model + preprocessing + manifest"]
     Build["Build one Docker image<br/>FastAPI + Streamlit + model bundle"]
 
     subgraph Azure["One Azure host — service selection intentionally open"]
@@ -253,12 +269,13 @@ flowchart TB
     Repo --> CI
     Repo --> Build
     CI -. "successful existing checks are required" .-> Build
-    Registry -->|"export model and version during build"| Build
+    Registry -->|"read approved version and artifacts"| Export
+    Export -->|"verified versioned bundle"| Build
     Build -->|"deploy the image tag"| Container
     User["Analyst / API client"] -->|"HTTPS"| HTTPS
 ```
 
-The build/release path is shown separately from the existing quality-check workflow: the current CI continues to run its existing checks and is not silently expanded into a cloud deployment pipeline. The image build consumes a reviewed repository commit and the approved MLflow champion artifact. The host service must be selected before the final ingress, port and persistent-storage settings can be implemented.
+The build/release path is shown separately from the existing quality-check workflow: the current CI continues to run its existing checks and is not silently expanded into a cloud deployment pipeline. The image build consumes a reviewed repository commit and a verified champion bundle exported from MLflow. The release builder must have access to the selected model version's artifact files, either through a configured MLflow tracking/artifact location or through an explicit pre-exported bundle. The default local `mlflow.db` and `mlartifacts/` are not automatically available to a clean remote builder. The host service must be selected before the final ingress, port and persistent-storage settings can be implemented.
 
 ### 7.3 Hosting decision
 
@@ -284,12 +301,14 @@ This workflow is a quality gate. The supplied workflow does not currently build 
 ### 8.2 Image and model versioning
 
 1. Build from a reviewed commit that has passed the existing CI checks.
-2. Export the approved champion from the MLflow Model Registry during the image build.
-3. Copy the champion model and fitted preprocessing artifacts into the image.
-4. Tag the image immutably with both the source commit and model version, for example `netlift:git-<short-sha>-model-<version>`.
-5. Do not use `latest` as the deployment identity.
-6. Ensure `/model/info`, `/score`, and `/score/batch` report the exact model version packaged in that image.
-7. Keep the previous known-good image tag available for rollback.
+2. Make the approved champion's model metadata and artifact files available to the release builder, using an authorized MLflow export environment or an explicit pre-exported bundle. Do not assume a clean builder can read a developer's ignored local `mlflow.db` or `mlartifacts/` directory.
+3. Export the selected model and fitted preprocessing artifacts into one versioned bundle with a manifest containing the registered model name/version, source run ID and artifact checksums.
+4. Verify the bundle and confirm that the manifest version is the version approved for this release.
+5. Copy the verified bundle into the Docker image. Do not include MLflow tracking databases, the full artifact store, or training datasets.
+6. Tag the image immutably with both the source commit and model version, for example `netlift:git-<short-sha>-model-<version>`.
+7. Do not use `latest` as the deployment identity.
+8. Ensure `/model/info`, `/score`, and `/score/batch` report the exact model version packaged in that image.
+9. Keep the previous known-good image tag available for rollback.
 
 The model is not fetched dynamically at request time. A new champion requires a new image build and deployment, which keeps the code, inference assets and model version tied to one release artifact.
 
@@ -344,7 +363,6 @@ The following technologies and deployment components are not part of the semeste
 | PyTorch, TARNet and Dragonnet neural estimator | The neural estimator was cut from the revised M5 scope (T63). |
 | XGBoost | It is pinned in the supplied `requirements.txt`, but no import is present in the supplied `src/` files and it is not part of the retained M5 stack. The dependency pin should be cleaned up separately if no remaining task requires it. |
 | Plotly | Not pinned in the supplied environment and not selected for the dashboard. |
-| SHAP | It is pinned in the supplied requirements, but use is not visible in the supplied source snapshot; retain it only if an active task confirms an implementation need. |
 | Azure Machine Learning managed endpoint / `azure-ai-ml` | Not part of the one-container serving path. |
 | Azure Blob Storage | Not part of the semester deployment; the champion artifact is copied into the image. |
 | Azure Application Insights | Not part of the semester deployment. |
@@ -363,8 +381,9 @@ These items must be resolved by the implementation tasks without expanding the a
 | Azure host | The team selects one Azure host. This document does not recommend a product. |
 | Ingress / application ports | Confirm the selected host can expose the Streamlit UI and FastAPI endpoints from the same container and document the route/port configuration. |
 | SQLite durability | Confirm a durable mounted path is available for the scoring-log file, or explicitly accept/document ephemeral storage and export behavior. |
-| Model export | T59/build implementation records the MLflow registered model name/version and copies the matching inference bundle into the image. |
-| Streamlit implementation | T62 implements the dashboard as an API client; no dashboard code exists in the supplied snapshot. |
+| Model export and artifact access | T57/T59 define the registered champion name/version and ensure the release builder can access its model and preprocessing artifacts, or receives a verified pre-exported bundle. Keep credentials out of the image and do not depend on ignored local MLflow files being present on a clean builder. |
+| Image distribution | After host selection, define how the single image is imported or pulled by that host. No container registry product is selected by this architecture. |
+| Streamlit implementation | T62 implements the dashboard as an API client; no dashboard code exists in the supplied PR #132 source archive. |
 | SQLAlchemy dependency and schema | T60 adds and pins SQLAlchemy and defines the scoring-log persistence behavior. |
 
 Any change to the frozen scoring interface, replay boundary, deployment boundary or protected-data rules must be recorded through the team's decision/PR process.
@@ -385,6 +404,7 @@ This design follows the NetLift Project Specification, particularly:
 
 It also follows:
 
+- T45 PR [#112](https://github.com/mahmoud-nadeem/netlift/pull/112) as the separate source of the FastAPI transport implementation, six-endpoint API contract and transport dependency pins; these are expected in the combined target branch after the required merge sequence.
 - `docs/design/interfaces.md` — frozen feature/fold, metric and scoring interfaces, including `ScoringResponse`.
 - `docs/design/api-contract.md` — T45 six-endpoint contract and validation/replay boundary.
 - `docs/decisions/0002-replay-runs-as-offline-jobs.md` — recorded replay and retraining remain offline jobs.
@@ -394,5 +414,7 @@ It also follows:
 - The existing GitHub Actions workflow — retained without changes.
 
 **Tuning-source note:** the supplied Project Specification §26 contains a sentence saying “select on validation” after describing the training-split OOF Qini objective. This architecture follows the explicit reviewer instruction for T47/T57: validation is reporting-only for uplift-model tuning and is not used to optimize or rank Optuna trials. The project specification should be reconciled separately so that its wording does not contradict this implementation decision.
+
+**Source-snapshot and scope note:** the supplied PR #132 archive's `docs/project-plan.md` still lists PostgreSQL for T60 and describes the T63 neural estimator as time-boxed with a cut condition. This architecture follows the later reviewer-directed T47 semester scope: SQLite through SQLAlchemy for the scoring log, the neural estimator cut, and SHAP retained as planned T61 work. The older planning rows should be reconciled separately rather than treated as evidence that these components are already implemented.
 
 **Deployment status note:** the single-container topology is the planned semester target. The Azure host remains intentionally undecided; no Azure service, registry, database, telemetry product or separate cloud environment is selected by this document.
