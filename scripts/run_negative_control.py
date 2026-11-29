@@ -197,7 +197,7 @@ def format_result(result: NegativeControlResult) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     """Load the splits, run the control, print it, and assert the interval contains zero."""
-    from netlift.data import load_splits
+    from netlift.data.pipeline import load_splits
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])  # type: ignore[union-attr]
     parser.add_argument(
@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     dataset: DatasetName = args.dataset
     target: TargetOutcome = args.target
 
-    splits = load_splits(dataset, target, args.seed)
+    splits = load_splits(dataset=dataset, target=target)
     result = run_negative_control(
         splits,
         seed=args.seed,
