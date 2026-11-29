@@ -60,9 +60,31 @@ random permutations.
    within each arm, with n = `int(n_arm * k)`.
 
    The weight is the probability that a tied row is picked when the places left at the cut are
-   filled at random from the tied block. So the value is what a campaign gets when it contacts
-   randomly chosen customers among those the model cannot rank. It does not depend on the row
-   order.
+   filled at random from the tied block. So each arm's rate is a ratio of expected counts: the
+   expected conversions among its selected rows over the expected number of its selected rows.
+   The value does not depend on the row order.
+
+   **It is not the mean of uplift@k over random tie orders** (corrected 29 Nov, after Mohammed's
+   review of #130). That mean is the expected difference of the two rates, and a ratio of
+   expectations is not an expectation of ratios. The two differ when the tied block at the cut
+   mixes the arms. In four rows, two above the cut (control y=0, treated y=1) and two tied at it
+   (control y=1, treated y=0) with one place left (k = 0.75), both tie orders give 1/2, while the
+   tie-aware value is 1/3 (`tests/unit/test_metrics.py`).
+
+   On the K1 validation scores the gap is negligible. `scripts/uplift_at_k_random_ties.py`
+   (output `reports/uplift-at-k-random-ties.json`) computes scikit-uplift's uplift@k in 200
+   random row orders (seed 42):
+
+   | Model | k | Tie-aware | Mean of 200 orders (SD) | Mean − tie-aware |
+   |---|---|---|---|---|
+   | T-learner | 20% | 0.004802484 | 0.004802629 (0.000002615) | +0.000000145 |
+   | T-learner | 30% | 0.003389252 | 0.003389215 (0.000004282) | −0.000000037 |
+   | X-learner | 20% | 0.004991464 | 0.004991943 (0.000006791) | +0.000000478 |
+   | X-learner | 30% | 0.003537993 | 0.003538656 (0.000006034) | +0.000000663 |
+
+   Every gap is within 1.6 standard errors of the 200-order mean (SD / √200), and the largest,
+   0.000000663, is under 0.6 incremental conversions on the 838,775 rows of the 30% cut. The
+   tie-aware value is kept because it is exact and needs no random draws.
 
 2. **Without a tie across the cut, the value is exactly scikit-uplift's.** Every weight is then 0
    or 1, and the rates are the same means. `tests/unit/test_metrics.py` checks equality (`==`)
