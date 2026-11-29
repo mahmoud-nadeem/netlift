@@ -151,7 +151,7 @@ The folder holds no data rows, scores or outcomes: the export removes the input 
 To get it without retraining:
 
 1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file. Its SHA-256 is
-   `f8cd8ee56af9f8afdb9644351abb8387cc6421e3ef37ed68987317ed7027f899`.
+   `8f7976721324b8a9629b09db2417de2aa88ed1de490d0be48c82050cb4469858`.
 2. **Check the zip and unpack it:**
 
    ```powershell
