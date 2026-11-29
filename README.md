@@ -113,7 +113,7 @@ The table compares the champion forest, the T-learner, the X-learner and the res
 $env:MLFLOW_DISABLE_AGENT_HINT = "1"; .venv\Scripts\python scripts\champion_challenger_table.py
 ```
 
-It writes `reports/t57-champion-challenger.md` and `.json`, with the commit that computed each column. It takes about 4 hours on the full validation split. `--n-resamples 20` gives a quick, non-reportable check.
+It writes `reports/t57-champion-challenger.md` and `.json`, with the commit that computed each column. On the full validation split, the 29 Nov run spent 9,144 seconds (about 2.5 hours) on the metrics (the `seconds` field of the JSON). `--n-resamples 20` gives a quick, non-reportable check.
 
 ## The API
 
@@ -150,7 +150,8 @@ The folder holds no data rows, scores or outcomes: the export removes the input 
 
 To get it without retraining:
 
-1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file, and the release notes give its SHA-256.
+1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file. Its SHA-256 is
+   `f8cd8ee56af9f8afdb9644351abb8387cc6421e3ef37ed68987317ed7027f899`.
 2. **Check the zip and unpack it:**
 
    ```powershell
@@ -158,7 +159,7 @@ To get it without retraining:
    Expand-Archive netlift-champion.zip -DestinationPath artifacts
    ```
 
-   The hash must match the one in the release notes. Afterwards, `artifacts\champion\manifest.json` must exist.
+   The hash must match the one above. Afterwards, `artifacts\champion\manifest.json` must exist.
 3. **Run it,** either with uvicorn and `NETLIFT_MODEL_DIR` (above), or with Docker Compose and `NETLIFT_CHAMPION=1` (below).
 
 If the folder is missing, the API serves the mock and `GET /health` says so. If `NETLIFT_MODEL_DIR` points at a folder without `manifest.json`, the API refuses to start, with a message naming the folder.
@@ -176,9 +177,8 @@ Start the API first. The dashboard opens on http://localhost:8501.
 ## Docker Compose
 
 ```powershell
-docker compose up --build                       # the API on :8000
-docker compose --profile dashboard up --build   # plus the dashboard on :8501
-$env:NETLIFT_CHAMPION = "1"; docker compose up --build   # serve the exported champion
+docker compose up --build                                # the API on :8000, the dashboard on :8501
+$env:NETLIFT_CHAMPION = "1"; docker compose up --build   # the same, serving the exported champion
 ```
 
 **To serve the champion,** put the exported folder in `artifacts\champion\` first ([Getting the exported champion](#getting-the-exported-champion)). With `NETLIFT_CHAMPION=1`, Compose mounts it read-only at `/app/champion` and points `NETLIFT_MODEL_DIR` at it. Without the variable, the API serves the mock even if the folder is there.
