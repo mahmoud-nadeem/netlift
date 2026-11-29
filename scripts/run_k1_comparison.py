@@ -489,7 +489,7 @@ def main(argv: list[str] | None = None) -> int:
         "target": TARGET,
         "split_name": SPLIT_NAME,
         "k": K,
-        "n_rows": int(len(uplift.y)),
+        "n_rows": len(uplift.y),
         "n_contacts": n_contacts(len(uplift.y), K),
         "n_resamples": N_RESAMPLES,
         "seed": SEED,
