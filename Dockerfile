@@ -31,10 +31,8 @@ COPY src ./src
 COPY config ./config
 RUN pip install --no-deps -e .
 
-# The dashboard's code, once #127 has merged; harmless while the folder is absent.
-COPY . /tmp/context
-RUN if [ -d /tmp/context/dashboard ]; then cp -r /tmp/context/dashboard ./dashboard; fi \
-    && rm -rf /tmp/context
+# The T62 Streamlit dashboard (#127).
+COPY dashboard ./dashboard
 
 RUN useradd --create-home netlift
 USER netlift

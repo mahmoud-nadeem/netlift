@@ -33,9 +33,11 @@ def test_the_champion_is_mounted_read_only_and_switched_on_explicitly() -> None:
     )
 
 
-def test_the_dashboard_stays_off_by_default() -> None:
+def test_the_dashboard_starts_with_the_api() -> None:
+    """The dashboard has no profile, so "docker compose up" starts it with the API."""
     dashboard = compose()["services"]["dashboard"]  # type: ignore[index]
-    assert dashboard["profiles"] == ["dashboard"]
+    assert "profiles" not in dashboard
+    assert dashboard["depends_on"]["api"]["condition"] == "service_healthy"
     assert dashboard["environment"]["NETLIFT_API_URL"] == "http://api:8000"
 
 
