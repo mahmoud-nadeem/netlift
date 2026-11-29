@@ -14,8 +14,8 @@ The protocol is fixed in ADR 0006 before the first trial:
 
 The T- and X-learners here follow the definitions in #117 (T56) exactly: two
 outcome classifiers for the T-learner; for the X-learner, imputed effects regressed
-within each arm and combined with the treated share as the weight. They are
-replaced by #117's classes once it merges (ADR 0006).
+within each arm and combined with the treated share as the weight. Swapping them
+for #117's classes is deferred to future work (ADR 0006).
 """
 
 from __future__ import annotations

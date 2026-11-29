@@ -38,9 +38,10 @@ whose split is not `train`.
 
 - T-learner and X-learner with LightGBM base learners, searched over ADR 0005's LightGBM space so
   the response model and the meta-learners share one template. The X-learner's outcome and effect
-  models share one parameter set. The definitions follow #117 (T56) exactly. The study uses #117's
-  classes once #117 merges; until then `uplift_search.py` carries the same two definitions, and a
-  follow-up commit swaps them for the import.
+  models share one parameter set. The definitions follow #117 (T56) exactly, and `uplift_search.py`
+  carries its own copy of them. Swapping that copy for #117's classes is deferred to future work
+  (29 Nov): every T57 number, the registered champion and the K1 inputs were produced with this
+  copy, and changing the code behind them before T70 would need a re-run to show nothing moved.
 - causalml's `UpliftRandomForestClassifier`, with the split criterion (KL, ED, Chi) as a
   categorical hyperparameter, and `n_estimators`, `max_depth`, `min_samples_leaf`,
   `min_samples_treatment`, `n_reg` and `max_features` searched. The ranges are in
