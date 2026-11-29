@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -18,6 +19,7 @@ from netlift.api.models import ScoreRequest
 from netlift.utils.tracking import file_sha256
 
 ROOT = Path(__file__).resolve().parents[1]
+N = 20_000
 
 
 def load_script() -> ModuleType:
@@ -30,26 +32,26 @@ def load_script() -> ModuleType:
     return module
 
 
-def test_the_registered_champion_exports_and_scores(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """MLflow pointed at a temporary sqlite registry; the tracking URI is restored after."""
     import mlflow
-    import mlflow.pyfunc
 
     original = mlflow.get_tracking_uri()
     monkeypatch.setenv("MLFLOW_TRACKING_URI", f"sqlite:///{tmp_path / 'mlflow.db'}")
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
+    mlflow.set_experiment("export-test")
     try:
-        _export_and_score(tmp_path, mlflow)
+        yield mlflow
     finally:
         mlflow.set_tracking_uri(original)
 
 
-def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
-    """Register a small pyfunc model, export it and score through the service."""
+def register(
+    tmp_path: Path, mlflow: Any, seed: int, *, log_scores: bool = True
+) -> tuple[Any, Path]:
+    """Register one version whose run logs its own validation scores and outcomes."""
     import mlflow.pyfunc
-
-    mlflow.set_experiment("export-test")
 
     class Half(mlflow.pyfunc.PythonModel):
         def predict(
@@ -57,7 +59,23 @@ def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
         ) -> np.ndarray:
             return (model_input["f0"] * 0.5).to_numpy()
 
+    folder = tmp_path / f"refit-{seed}"
+    folder.mkdir()
+    rng = np.random.default_rng(seed)
+    score = rng.normal(size=N)
+    t = rng.integers(0, 2, N)
+    y = (rng.random(N) < 0.1 + 0.1 * t * (score > 1.0)).astype(int)
+    row_id = np.arange(N, dtype=np.int64)
+    pd.DataFrame({"row_id": row_id, "score": score}).to_parquet(
+        folder / "validation_scores.parquet", index=False
+    )
+    pd.DataFrame({"row_id": row_id[::-1], "y": y[::-1], "t": t[::-1]}).to_parquet(
+        folder / "validation_outcomes.parquet", index=False
+    )
     with mlflow.start_run():
+        if log_scores:
+            for name in ("validation_scores.parquet", "validation_outcomes.parquet"):
+                mlflow.log_artifact(str(folder / name))
         info = mlflow.pyfunc.log_model(
             name="model",
             python_model=Half(),
@@ -67,37 +85,38 @@ def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
     client = mlflow.MlflowClient()
     client.set_model_version_tag("test-champion", version.version, "family", "forest")
     client.set_registered_model_alias("test-champion", "champion", version.version)
+    return version, folder
 
-    rng = np.random.default_rng(0)
-    n = 20_000
-    score = rng.normal(size=n)
-    t = rng.integers(0, 2, n)
-    y = (rng.random(n) < 0.1 + 0.1 * t * (score > 1.0)).astype(int)
-    row_id = np.arange(n, dtype=np.int64)
-    pd.DataFrame({"row_id": row_id, "score": score}).to_parquet(
-        tmp_path / "scores.parquet", index=False
-    )
-    pd.DataFrame({"row_id": row_id[::-1], "y": y[::-1], "t": t[::-1]}).to_parquet(
-        tmp_path / "outcomes.parquet", index=False
-    )
-    out = tmp_path / "champion"
+
+def export(folder: Path, out: Path) -> None:
+    """Run the export of @champion with the scores and outcomes in ``folder``."""
     load_script().main(
         [
             "--name",
             "test-champion",
             "--scores",
-            str(tmp_path / "scores.parquet"),
+            str(folder / "validation_scores.parquet"),
             "--outcomes",
-            str(tmp_path / "outcomes.parquet"),
+            str(folder / "validation_outcomes.parquet"),
             "--out",
             str(out),
             "--zip",
         ]
     )
 
+
+def test_the_registered_champion_exports_and_scores(
+    tmp_path: Path, registry: Any
+) -> None:
+    version, folder = register(tmp_path, registry, 0)
+    out = tmp_path / "champion"
+    export(folder, out)
+    n = N
+
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["feature_columns"] == ["f0", "f1"]
     assert manifest["model_version"] == f"test-champion/{version.version}"
+    assert manifest["decile_source_run_id"] == version.run_id
     assert manifest["family"] == "forest"
     assert manifest["test_split_opened"] is False
     assert manifest["contains_data_rows"] is False
@@ -132,3 +151,32 @@ def _export_and_score(tmp_path: Path, mlflow: Any) -> None:
     response = service.score(request)
     assert response.uplift_score == pytest.approx(5.0)
     assert response.decile == 1
+
+
+def test_scores_from_an_older_version_are_refused(
+    tmp_path: Path, registry: Any
+) -> None:
+    """Regression (#131 review): @champion on version 2, scores from version 1."""
+    from netlift.utils.errors import ContractError
+
+    _, old = register(tmp_path, registry, 0)
+    newer, new = register(tmp_path, registry, 1)
+    assert str(newer.version) == "2"
+    with pytest.raises(ContractError, match="not the validation_scores.parquet logged"):
+        export(old, tmp_path / "stale")
+    export(new, tmp_path / "champion")
+    manifest = json.loads(
+        (tmp_path / "champion" / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["version"] == "2"
+    assert manifest["decile_source_run_id"] == newer.run_id
+
+
+def test_a_run_without_its_validation_scores_is_refused(
+    tmp_path: Path, registry: Any
+) -> None:
+    from netlift.utils.errors import ContractError
+
+    _, folder = register(tmp_path, registry, 0, log_scores=False)
+    with pytest.raises(ContractError, match="has no validation_scores.parquet"):
+        export(folder, tmp_path / "champion")

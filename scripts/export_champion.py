@@ -20,8 +20,12 @@ example (five validation rows) inside the model folder, so the export deletes
 ``--zip`` also writes ``artifacts/netlift-champion.zip`` (with ``champion/`` at its
 root, so unpacking it into ``artifacts`` recreates the folder) and its SHA-256.
 
-The validation scores and outcomes come from the champion refit
-(``data/processed/t57-champion/``). The locked test split is not read. The image
+The ``@champion`` alias is resolved once to a version, and that exact version is
+exported (``models:/<name>/<version>``), so an alias moved during the export cannot mix
+two versions. The validation scores and outcomes come from the champion refit
+(``data/processed/t57-champion/``), and the export refuses them unless their SHA-256
+match the files logged in that version's run: a decile table fitted on another
+version's scores would give the served model the wrong intervals and verdicts. The locked test split is not read. The image
 copies the folder and sets ``NETLIFT_MODEL_DIR`` to it; no MLflow server is needed.
 
 Example:
@@ -34,6 +38,7 @@ import argparse
 import json
 import logging
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -152,6 +157,28 @@ def champion_metrics(path: Path | None, model: str) -> list[dict[str, Any]]:
     ]
 
 
+def check_run_artifacts(client: Any, run_id: str, files: dict[str, Path]) -> None:
+    """Refuse local files that are not byte-identical to the ones logged in ``run_id``."""
+    import mlflow
+
+    logged = {item.path for item in client.list_artifacts(run_id)}
+    with tempfile.TemporaryDirectory() as folder:
+        for name, path in files.items():
+            if name not in logged:
+                raise ContractError(
+                    f"Run {run_id} has no {name} artifact, so {path} cannot be traced "
+                    "to the exported model version."
+                )
+            copy = mlflow.artifacts.download_artifacts(
+                run_id=run_id, artifact_path=name, dst_path=folder
+            )
+            if file_sha256(Path(copy)) != file_sha256(path):
+                raise ContractError(
+                    f"{path} is not the {name} logged in run {run_id}, the run of the "
+                    "exported model version; refit or pass that version's files."
+                )
+
+
 def main(argv: list[str] | None = None) -> None:
     """Download the registered model, fit the decile table and write the manifest."""
     import mlflow
@@ -164,7 +191,23 @@ def main(argv: list[str] | None = None) -> None:
     settings = load_decision_settings(args.config)
     client = mlflow.MlflowClient()
     version = client.get_model_version_by_alias(args.name, args.alias)
-    uri = f"models:/{args.name}@{args.alias}"
+    if not version.run_id:
+        raise ContractError(f"{args.name} version {version.version} has no run ID.")
+    uri = f"models:/{args.name}/{version.version}"
+    logger.info(
+        "@%s resolves to version %s (run %s)",
+        args.alias,
+        version.version,
+        version.run_id,
+    )
+    check_run_artifacts(
+        client,
+        version.run_id,
+        {
+            "validation_scores.parquet": args.scores,
+            "validation_outcomes.parquet": args.outcomes,
+        },
+    )
     info = get_model_info(uri)
     if info.signature is None:
         raise ContractError(
@@ -213,6 +256,9 @@ def main(argv: list[str] | None = None) -> None:
         "feature_columns": columns,
         "min_control_events_per_decile": settings.min_control_events_per_decile,
         "decile_split": table.split_name,
+        "decile_source_run_id": version.run_id,
+        "validation_scores_sha256": file_sha256(args.scores),
+        "validation_outcomes_sha256": file_sha256(args.outcomes),
         "metrics": champion_metrics(args.metrics, family),
         "exported_by_commit": git_commit(),
         "exported_from_dirty_tree": git_dirty(),
