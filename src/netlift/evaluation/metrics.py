@@ -4,8 +4,11 @@ The Qini coefficient and AUUC are computed by scikit-uplift (ADR 0001, decision 
 uplift@k is computed here, tie-aware (ADR 0007): scikit-uplift takes the first n rows
 after a stable sort, so when the cut falls inside a block of tied scores its value
 depends on the row order. Here the tied block at the cut shares the remaining places
-by fractional weight, which is the expected result when tied rows are picked at
-random. When the cut does not fall inside a tie, the value is exactly scikit-uplift's.
+by fractional weight: each tied row weighs its probability of being picked at random,
+so each arm's rate is a ratio of expected counts. That value does not depend on the
+order. It is not the mean of scikit-uplift's uplift@k over random tie orders, which
+can differ when the tied block mixes the arms (ADR 0007). When the cut does not fall
+inside a tie, the value is exactly scikit-uplift's.
 This module also adds what neither library provides (ADR 0001, decision 5): the
 percentile bootstrap resampled within treatment arms, using the frozen
 ``within_arm_bootstrap_indices`` of ``contracts.py``.
@@ -279,8 +282,13 @@ def point_uplift_at_k(
     ``by_group`` takes the top ``int(n_arm * k)`` rows of each arm. The tied block at
     a cut gets fractional weight (:func:`top_weights`, ADR 0007), so the value does
     not depend on the row order. Without a tie at the cut it equals scikit-uplift's
-    ``uplift_at_k``. ``k`` must already be a float strictly between 0 and 1.
+    ``uplift_at_k``. ``k`` must already be a float strictly between 0 and 1; any
+    other ``strategy`` raises ``ContractError``.
     """
+    if strategy not in UPLIFT_AT_K_STRATEGIES:
+        raise ContractError(
+            f"strategy must be one of {sorted(UPLIFT_AT_K_STRATEGIES)}, got {strategy!r}."
+        )
     treated = t == 1
     if strategy == "overall":
         weights = top_weights(uplift, int(len(y) * k))

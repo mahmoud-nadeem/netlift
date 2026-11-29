@@ -566,3 +566,35 @@ def test_top_weights_fill_exactly_n_places() -> None:
 
 def test_uplift_at_k_records_fractional_ties() -> None:
     assert _run(uplift_at_k, k=0.2).settings["ties"] == "fractional"
+
+
+@pytest.mark.parametrize("strategy", ["group", "Overall", ""])
+def test_point_uplift_at_k_refuses_an_unknown_strategy(strategy: str) -> None:
+    """Regression (#130 review): a direct call must not fall back to by_group."""
+    y = np.array([1, 0, 0, 1])
+    t = np.array([0, 1, 0, 1])
+    score = np.array([0.1, 0.2, 0.3, 0.4])
+    with pytest.raises(ContractError, match="strategy must be one of"):
+        point_uplift_at_k(y, score, t, k=0.5, strategy=strategy)
+
+
+def test_tie_aware_value_is_not_the_mean_over_random_tie_orders() -> None:
+    """Mohammed's case (#130 review): a mixed-arm tie at the cut gives 1/3 against 1/2.
+
+    Rows 2 (control, y=0) and 3 (treated, y=1) are above the cut; rows 0 (control,
+    y=1) and 1 (treated, y=0) tie at it, and k = 0.75 leaves one place for them.
+    Either tie order gives 1/2: picking row 0 gives 1 - 1/2, picking row 1 gives
+    1/2 - 0. The tie-aware value weighs each tied row 1/2, so the treated rate is
+    (1 + 0) / 1.5 = 2/3 and the control rate (0 + 0.5) / 1.5 = 1/3: their
+    difference is 1/3, a ratio of expected counts, not the mean of the two orders.
+    """
+    y = np.array([1, 0, 0, 1])
+    t = np.array([0, 1, 0, 1])
+    score = np.array([0.0, 0.0, 1.0, 1.0])
+    by_order = [
+        sk_metrics.uplift_at_k(y[o], score[o], t[o], strategy="overall", k=0.75)
+        for o in (np.array([0, 1, 2, 3]), np.array([1, 0, 2, 3]))
+    ]
+    assert by_order == [pytest.approx(0.5), pytest.approx(0.5)]
+    tie_aware = point_uplift_at_k(y, score, t, k=0.75, strategy="overall")
+    assert tie_aware == pytest.approx(1 / 3)
