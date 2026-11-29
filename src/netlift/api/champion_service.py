@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
@@ -71,6 +71,7 @@ class ChampionNetLiftService:
         model_version: str,
         training_date: date | None = None,
         metrics: Sequence[MetricEstimate] = (),
+        feature_dtypes: Mapping[str, Any] | None = None,
     ) -> None:
         if not feature_columns:
             raise ContractError("The champion needs at least one feature column.")
@@ -86,6 +87,7 @@ class ChampionNetLiftService:
         self.model_version = model_version
         self.training_date = training_date
         self.metrics = list(metrics)
+        self.feature_dtypes = dict(feature_dtypes or {})
         self._mock = MockNetLiftService()
         self.ready = True
         self.is_mock = False
@@ -100,14 +102,16 @@ class ChampionNetLiftService:
             json.loads((folder / "decile_table.json").read_text(encoding="utf-8"))
         )
         trained = manifest.get("training_date")
+        model = mlflow.pyfunc.load_model(str(folder / "model"))
         return cls(
-            model=mlflow.pyfunc.load_model(str(folder / "model")),
+            model=model,
             feature_columns=manifest["feature_columns"],
             decile_table=table,
             min_control_events=int(manifest["min_control_events_per_decile"]),
             model_version=str(manifest["model_version"]),
             training_date=date.fromisoformat(trained) if trained else None,
             metrics=[MetricEstimate(**item) for item in manifest.get("metrics", [])],
+            feature_dtypes=signature_dtypes(model),
         )
 
     def health(self) -> HealthResponse:
@@ -131,7 +135,8 @@ class ChampionNetLiftService:
                 f"not expected: {extra}."
             )
         row = {name: [float(request.features[name])] for name in self.feature_columns}
-        return pd.DataFrame(row, columns=list(self.feature_columns))
+        frame = pd.DataFrame(row, columns=list(self.feature_columns))
+        return frame.astype(self.feature_dtypes) if self.feature_dtypes else frame
 
     def score(self, request: ScoreRequest) -> ScoringResponse:
         """Uplift, decile, held-out interval and Interface 3's verdict for one customer."""
@@ -193,6 +198,22 @@ class ChampionNetLiftService:
     def simulate(self, request: PolicySimulationRequest) -> PolicySimulationResponse:
         """Still the mock: the replay simulator (T61) is future work after M5."""
         return self._mock.simulate(request)
+
+
+def signature_dtypes(model: Any) -> dict[str, Any]:
+    """Column dtypes from the model's input signature (empty when it has none).
+
+    The Criteo Parquet stores the features as float32, so the champion's signature
+    says float32, and MLflow refuses a float64 frame because the cast loses precision.
+    """
+    schema = model.metadata.get_input_schema()
+    if schema is None:
+        return {}
+    return {
+        spec.name: spec.type.to_numpy()
+        for spec in schema.inputs
+        if spec.name is not None and hasattr(spec.type, "to_numpy")
+    }
 
 
 def service_from_environment() -> ChampionNetLiftService | MockNetLiftService:

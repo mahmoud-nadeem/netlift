@@ -180,9 +180,11 @@ def test_a_model_folder_without_a_manifest_is_refused(
         service_from_environment()
 
 
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
 def test_an_exported_folder_with_a_real_pyfunc_model_loads_and_scores(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dtype: str
 ) -> None:
+    """float32 is the real champion's case: the Criteo Parquet stores float32 features."""
     import mlflow.pyfunc
 
     class SumModel(mlflow.pyfunc.PythonModel):
@@ -195,7 +197,7 @@ def test_an_exported_folder_with_a_real_pyfunc_model_loads_and_scores(
     mlflow.pyfunc.save_model(
         str(folder / "model"),
         python_model=SumModel(),
-        input_example=pd.DataFrame({"f0": [0.1], "f1": [0.2]}),
+        input_example=pd.DataFrame({"f0": [0.1], "f1": [0.2]}).astype(dtype),
     )
     (folder / "decile_table.json").write_text(
         json.dumps(TABLE.to_dict()), encoding="utf-8"
