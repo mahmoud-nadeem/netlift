@@ -1,0 +1,56 @@
+{
+  "task": "T57",
+  "search_report": "C:\\Me\\DEPI\\final project\\netlift\\reports\\t57-criteo-conversion-search.json",
+  "choice_rule": "higher out-of-fold Qini (ADR 0006); a tie goes to the T-learner",
+  "test_split_opened": false,
+  "runs": {
+    "k1_uplift_model": {
+      "run_id": "b2a649d9dc764345813be16ef7276dfb",
+      "family": "t_learner",
+      "oof_qini": 0.18254698337794237,
+      "local_bundle": "C:\\Me\\DEPI\\final project\\netlift\\data\\processed\\t57-k1\\t_learner",
+      "searched": {
+        "family": "t_learner",
+        "oof_qini": 0.18254698337794237,
+        "params": {
+          "n_jobs": 8,
+          "deterministic": true,
+          "force_col_wise": true,
+          "verbosity": -1,
+          "num_leaves": 9,
+          "min_child_samples": 226,
+          "learning_rate": 0.011881363151944825,
+          "n_estimators": 114,
+          "reg_lambda": 83.0301317786657,
+          "colsample_bytree": 0.9171011351484397
+        },
+        "best_trial": 24,
+        "n_trials_completed": 30
+      }
+    },
+    "k1_sensitivity": {
+      "run_id": "2bd8bff3202f4d31aa33c98855f8acd5",
+      "family": "x_learner",
+      "oof_qini": 0.17338851821498125,
+      "local_bundle": "C:\\Me\\DEPI\\final project\\netlift\\data\\processed\\t57-k1\\x_learner",
+      "searched": {
+        "family": "x_learner",
+        "oof_qini": 0.17338851821498125,
+        "params": {
+          "n_jobs": 8,
+          "deterministic": true,
+          "force_col_wise": true,
+          "verbosity": -1,
+          "num_leaves": 4,
+          "min_child_samples": 354,
+          "learning_rate": 0.04340719723739928,
+          "n_estimators": 294,
+          "reg_lambda": 0.014404558510009496,
+          "colsample_bytree": 0.8254303323496248
+        },
+        "best_trial": 17,
+        "n_trials_completed": 30
+      }
+    }
+  }
+}

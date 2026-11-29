@@ -1,0 +1,89 @@
+{
+  "info": {
+    "artifact_uri": "file:C:/netlift proj/netlift/mlruns/3/63e214a596574d16a67b467d8b272ebd/artifacts",
+    "end_time": 1793833091246,
+    "experiment_id": "3",
+    "lifecycle_stage": "active",
+    "run_id": "63e214a596574d16a67b467d8b272ebd",
+    "run_name": "T38-response-model-tuned",
+    "start_time": 1793832099803,
+    "status": "FINISHED",
+    "user_id": "Mohamed"
+  },
+  "data": {
+    "metrics": {
+      "preliminary_qini_coefficient": 0.1829119470467302,
+      "preliminary_auuc": 0.005923732066738768,
+      "preliminary_uplift_at_10pct_overall": 0.007985341095197152,
+      "preliminary_uplift_at_20pct_overall": 0.0048857530040199906,
+      "preliminary_uplift_at_30pct_overall": 0.0034817349710882586,
+      "preliminary_treated_rows": 2376531.0,
+      "preliminary_treated_positives": 7342.0,
+      "preliminary_base_rate": 0.0030893769111364424,
+      "preliminary_constant_log_loss": 0.02094053683702205,
+      "preliminary_model_log_loss": 0.012363154949759774,
+      "preliminary_log_loss_diff": -0.008577381887262274,
+      "preliminary_log_loss_diff_ci_low": -0.008815097064310676,
+      "preliminary_log_loss_diff_ci_high": -0.008344809849140718,
+      "preliminary_auc": 0.9585674830951096,
+      "preliminary_auc_ci_low": 0.9562785846285397,
+      "preliminary_auc_ci_high": 0.9608563815616794,
+      "preliminary_constant_auc": 0.5,
+      "preliminary_constant_auc_ci_low": 0.5,
+      "preliminary_constant_auc_ci_high": 0.5,
+      "preliminary_auc_null_se": 0.0033742259905651566,
+      "preliminary_auc_z": 135.9030143141963,
+      "preliminary_treated_roc_auc": 0.9585674830951096,
+      "preliminary_treated_log_loss": 0.012363154949759774,
+      "tuning_best_oof_log_loss": 0.012348882061309307,
+      "tuning_best_oof_qini": 0.18943596572015697,
+      "tuning_seconds": 778.8485661000013
+    },
+    "params": {
+      "baseline": "response-model-tuned",
+      "dataset": "criteo",
+      "target": "conversion",
+      "objective": "log_loss",
+      "n_trials": "30",
+      "subsample_frac": "0.1",
+      "metric_library": "scikit-uplift",
+      "negative_effect": "True",
+      "uplift_at_k_strategy": "overall",
+      "n_resamples": "0",
+      "best_num_leaves": "9",
+      "best_min_child_samples": "262",
+      "best_learning_rate": "0.013627175278777857",
+      "best_n_estimators": "557",
+      "best_reg_lambda": "5.455788423801318",
+      "best_colsample_bytree": "0.8258363341135613"
+    },
+    "tags": {
+      "mlflow.user": "Mohamed",
+      "mlflow.source.name": "scripts\\tune_response_model.py",
+      "mlflow.source.type": "LOCAL",
+      "mlflow.source.git.commit": "e92b90b6f58bced4def2812a7f66beb94ab86c05",
+      "mlflow.source.git.branch": "t107-tune-response-model",
+      "mlflow.source.git.repoURL": "https://github.com/mahmoud-nadeem/netlift.git",
+      "mlflow.runName": "T38-response-model-tuned",
+      "git_commit": "e92b90b6f58bced4def2812a7f66beb94ab86c05",
+      "git_dirty": "false",
+      "seed": "42",
+      "dataset_file": "criteo.parquet",
+      "dataset_sha256": "8e75030990567c8dddb8b80c38b5d42f9d55a5b05b76666f9571a186c5942369",
+      "task": "T38",
+      "result_status": "preliminary",
+      "split_name": "validation",
+      "tuned": "true",
+      "n_trials": "30",
+      "test_split_opened": "false",
+      "tuning_objective": "log_loss"
+    }
+  },
+  "inputs": {
+    "model_inputs": [],
+    "dataset_inputs": []
+  },
+  "outputs": {
+    "model_outputs": []
+  }
+}
