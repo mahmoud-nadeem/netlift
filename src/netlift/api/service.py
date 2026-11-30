@@ -115,8 +115,8 @@ class MockNetLiftService:
             },
         }
         default_scenario: MockScoreScenario = {
-            "uplift": 0.0041,
-            "interval": (0.0009, 0.0074),
+            "uplift": 0.03,
+            "interval": (0.02, 0.04),
             "decile": 1,
             "segment": "persuadable",
             "recommendation": "contact",
