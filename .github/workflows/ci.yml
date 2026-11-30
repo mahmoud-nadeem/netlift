@@ -35,10 +35,10 @@ jobs:
         run: .venv/bin/ruff format --check .
 
       - name: Mypy
-        run: .venv/bin/mypy src scripts
+        run: .venv/bin/mypy src scripts dashboard
 
       - name: Pytest
-        run: .venv/bin/pytest -q
+        run: .venv/bin/python -m pytest -q
 
       - name: Verify environment
         run: .venv/bin/python scripts/verify_environment.py
