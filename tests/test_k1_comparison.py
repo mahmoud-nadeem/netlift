@@ -50,7 +50,9 @@ def test_incremental_conversions_hand_computed() -> None:
     t = np.array([1, 1, 0, 0, 1, 0, 1, 0, 1, 0], dtype=np.int64)
     y = np.array([1, 0, 0, 0, 1, 1, 0, 0, 0, 0], dtype=np.int64)
     # treated rate 1/2, control rate 0/2 -> 0.5 * 4 contacts = 2.0
-    assert k1.incremental_conversions_at_k(y, score, t, k=0.4) == pytest.approx(2.0)
+    conversions = k1.incremental_conversions_at_k(y, score, t, k=0.4)
+    assert conversions == pytest.approx(2.0)
+    assert k1.crosscheck_gap(_bundle(score, y, t), conversions, k=0.4) == 0.0
 
 
 def test_single_arm_selection_is_rejected() -> None:
@@ -59,6 +61,31 @@ def test_single_arm_selection_is_rejected() -> None:
     y = np.array([1, 0, 0, 1], dtype=np.int64)
     with pytest.raises(ContractError):
         k1.incremental_conversions_at_k(y, score, t, k=0.5)  # top 2 are both treated
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_cutoff_tie_shares_the_last_contact(swap: bool) -> None:
+    # One of two equally scored treated rows fits. Their combined outcome is 0.5.
+    score = np.array([5.0, 4.0, 3.0, 3.0, 2.0, 1.0])
+    t = np.array([1, 0, 1, 1, 0, 0])
+    y = np.array([1, 0, 1, 0, 0, 1])
+    if swap:
+        y[[2, 3]] = y[[3, 2]]
+    bundle = _bundle(score, y, t)
+    conversions = k1.incremental_conversions_at_k(y, score, t, k=0.5)
+    assert conversions == pytest.approx(2.25)
+    assert k1.crosscheck_gap(bundle, conversions, k=0.5) == pytest.approx(0.0)
+    assert k1.crosscheck_gap(bundle, conversions + 3, k=0.5) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("swap", [False, True])
+def test_cutoff_tie_provides_control_arm(swap: bool) -> None:
+    score = np.array([3.0, 2.0, 2.0, 1.0])
+    t = np.array([1, 0, 1, 0])
+    if swap:
+        t[[1, 2]] = t[[2, 1]]
+    y = t.copy()
+    assert k1.incremental_conversions_at_k(y, score, t, k=0.5) == pytest.approx(2.0)
 
 
 def test_response_manifest_rejects_uplift_bundle() -> None:
