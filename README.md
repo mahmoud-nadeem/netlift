@@ -30,7 +30,7 @@ data/raw  →  load_splits (stratified on treatment × outcome; test split locke
 - About 0.5 GB of disk for the data: the Criteo download is 311 MB, Hillstrom 4 MB, and the Criteo Parquet copy 125 MB. MLflow runs and artifacts come on top.
 - **Docker Desktop** (optional), for `docker compose`.
 
-The commands below are for Windows PowerShell. On macOS or Linux, replace `.venv\Scripts\python` with `.venv/bin/python`.
+The commands below are for Windows PowerShell. On macOS or Linux, paths use `/`, the interpreter is `.venv/bin/python`, and environment variables are set with `export`, for example `export MLFLOW_TRACKING_URI="sqlite:///mlflow.db"`.
 
 ## Installation
 
