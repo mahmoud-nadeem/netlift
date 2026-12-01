@@ -273,6 +273,12 @@ def incremental_conversions_at_k(
     contacts = n_contacts(len(y), k)
     if contacts < 1:
         raise ContractError(f"k={k} selects no rows from {len(y)} rows.")
+    # --- السطور الجديدة اللي هنضيفها ---
+    order = np.argsort(score)[::-1]
+    selected_t = t[order[:contacts]]
+    if len(np.unique(selected_t)) < 2:
+        raise ContractError("The selected top k rows contain only one treatment arm; rate difference is undefined.")
+    # -----------------------------------
     rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
     return float(rate) * contacts
 
