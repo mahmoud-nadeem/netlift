@@ -4,6 +4,7 @@
   "target": "conversion",
   "split_name": "validation",
   "k": 0.2,
+  "ties": "fractional",
   "selection": "int(k * N) contacts; tie-aware point_uplift_at_k (PR #130)",
   "n_rows": 2795918,
   "n_contacts": 559183,
@@ -14,17 +15,17 @@
   "evaluation_fingerprint": "b34c2af09f718c1b826b5ac5a33248a35139532e254cbb6b82fbe43631a8dddf",
   "uplift": {
     "run_id": "b2a649d9dc764345813be16ef7276dfb",
-    "value": 2675.9785650055433,
+    "value": 2685.467434689625,
     "ci": [
-      2261.6418844815057,
-      3056.551760751268
+      2288.8128105629435,
+      3073.704886650803
     ]
   },
   "response": {
-    "value": 2732.0300220469103,
+    "value": 2732.0018127500384,
     "ci": [
-      2337.67771330012,
-      3136.371303824547
+      2337.7614102636853,
+      3136.3731579606306
     ],
     "manifest": {
       "task": "T38",
@@ -163,12 +164,13 @@
     }
   },
   "difference": {
-    "value": -56.05145704136703,
+    "value": -46.534378060413474,
     "ci": [
-      -174.8790106052218,
-      54.710939349473136
+      -150.07058949539527,
+      71.1951887627851
     ]
   },
   "verdict": "INCONCLUSIVE: interval contains zero (reportable finding; K1 not met)",
-  "test_split_opened": false
+  "test_split_opened": false,
+  "code_commit": "234e14f05ed8c9872a4ca4e54de1906fa552e199"
 }
