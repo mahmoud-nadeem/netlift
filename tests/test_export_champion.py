@@ -88,8 +88,9 @@ def register(
     return version, folder
 
 
-def export(folder: Path, out: Path) -> None:
+def export(folder: Path, out: Path, metrics: Path | None = None) -> None:
     """Run the export of @champion with the scores and outcomes in ``folder``."""
+    extra = ["--metrics", str(metrics)] if metrics is not None else []
     load_script().main(
         [
             "--name",
@@ -101,8 +102,32 @@ def export(folder: Path, out: Path) -> None:
             "--out",
             str(out),
             "--zip",
+            *extra,
         ]
     )
+
+
+def write_report(
+    path: Path, folder: Path, qini: float, *, with_outcomes: bool = True
+) -> Path:
+    """A champion-challenger table JSON computed from the files in ``folder``."""
+    inputs = {
+        "forest": {
+            "path": str(folder / "validation_scores.parquet"),
+            "sha256": file_sha256(folder / "validation_scores.parquet"),
+        }
+    }
+    if with_outcomes:
+        inputs["outcomes"] = {
+            "path": str(folder / "validation_outcomes.parquet"),
+            "sha256": file_sha256(folder / "validation_outcomes.parquet"),
+        }
+    row = {"value": qini, "ci_low": qini - 0.01, "ci_high": qini + 0.01}
+    path.write_text(
+        json.dumps({"metrics": {"forest": {"qini": row}}, "inputs": inputs}),
+        encoding="utf-8",
+    )
+    return path
 
 
 def test_the_registered_champion_exports_and_scores(
@@ -180,3 +205,34 @@ def test_a_run_without_its_validation_scores_is_refused(
     _, folder = register(tmp_path, registry, 0, log_scores=False)
     with pytest.raises(ContractError, match="has no validation_scores.parquet"):
         export(folder, tmp_path / "champion")
+
+
+def test_a_report_from_an_older_version_is_refused(
+    tmp_path: Path, registry: Any
+) -> None:
+    """Regression (#131, second review): v2 exported with v1's table report."""
+    from netlift.utils.errors import ContractError
+
+    _, old = register(tmp_path, registry, 0)
+    _, new = register(tmp_path, registry, 1)
+    stale = write_report(tmp_path / "v1-table.json", old, 0.111)
+    with pytest.raises(ContractError, match="belong to another model version"):
+        export(new, tmp_path / "champion", stale)
+    assert not (tmp_path / "champion").exists()
+    current = write_report(tmp_path / "v2-table.json", new, 0.222)
+    export(new, tmp_path / "champion", current)
+    manifest = json.loads(
+        (tmp_path / "champion" / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["metrics"][0]["value"] == pytest.approx(0.222)
+
+
+def test_a_report_without_the_outcomes_fingerprint_is_refused(
+    tmp_path: Path, registry: Any
+) -> None:
+    from netlift.utils.errors import ContractError
+
+    _, folder = register(tmp_path, registry, 0)
+    report = write_report(tmp_path / "table.json", folder, 0.1, with_outcomes=False)
+    with pytest.raises(ContractError, match="no SHA-256 for its outcomes input"):
+        export(folder, tmp_path / "champion", report)

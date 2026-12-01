@@ -140,11 +140,32 @@ def write_zip(folder: Path) -> Path:
     return target
 
 
-def champion_metrics(path: Path | None, model: str) -> list[dict[str, Any]]:
-    """The champion's validation metrics from a champion-challenger table JSON."""
+def champion_metrics(
+    path: Path | None, model: str, scores: Path, outcomes: Path
+) -> list[dict[str, Any]]:
+    """The champion's validation metrics from a champion-challenger table JSON.
+
+    The table must record the SHA-256 of the champion's score file and of the
+    outcomes file it was computed from, and both must match the files of the
+    exported version; otherwise ``/model/info`` would show another version's metrics.
+    """
     if path is None:
         return []
     table = json.loads(path.read_text(encoding="utf-8"))
+    inputs = table.get("inputs") or {}
+    for key, local in ((model, scores), ("outcomes", outcomes)):
+        recorded = (inputs.get(key) or {}).get("sha256")
+        if not recorded:
+            raise ContractError(
+                f"{path} records no SHA-256 for its {key} input, so its metrics "
+                "cannot be traced to the exported version; rerun the table."
+            )
+        if recorded != file_sha256(local):
+            raise ContractError(
+                f"{path} was computed from another {key} file (SHA-256 {recorded}, "
+                f"the exported version's {local.name} is {file_sha256(local)}); "
+                "its metrics belong to another model version."
+            )
     rows = table["metrics"].get(model, {})
     return [
         {
@@ -208,6 +229,8 @@ def main(argv: list[str] | None = None) -> None:
             "validation_outcomes.parquet": args.outcomes,
         },
     )
+    family = version.tags.get("family", "uplift_forest")
+    metrics = champion_metrics(args.metrics, family, args.scores, args.outcomes)
     info = get_model_info(uri)
     if info.signature is None:
         raise ContractError(
@@ -240,7 +263,6 @@ def main(argv: list[str] | None = None) -> None:
         for path in sorted(args.out.rglob("*"))
         if path.is_file()
     }
-    family = version.tags.get("family", "uplift_forest")
     manifest = {
         "registered_model": args.name,
         "alias": args.alias,
@@ -259,7 +281,7 @@ def main(argv: list[str] | None = None) -> None:
         "decile_source_run_id": version.run_id,
         "validation_scores_sha256": file_sha256(args.scores),
         "validation_outcomes_sha256": file_sha256(args.outcomes),
-        "metrics": champion_metrics(args.metrics, family),
+        "metrics": metrics,
         "exported_by_commit": git_commit(),
         "exported_from_dirty_tree": git_dirty(),
         "test_split_opened": False,
