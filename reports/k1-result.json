@@ -1,11 +1,12 @@
 {
-  "protocol": "docs/decisions/0007-k1-comparison-protocol.md",
+  "protocol": "docs/decisions/0008-k1-comparison-protocol.md",
   "dataset": "criteo",
   "target": "conversion",
   "split_name": "validation",
   "k": 0.2,
+  "selection": "int(k * N) contacts; tie-aware point_uplift_at_k (PR #130)",
   "n_rows": 2795918,
-  "n_contacts": 559184,
+  "n_contacts": 559183,
   "n_resamples": 1000,
   "seed": 42,
   "confidence_level": 0.95,
@@ -13,17 +14,17 @@
   "evaluation_fingerprint": "b34c2af09f718c1b826b5ac5a33248a35139532e254cbb6b82fbe43631a8dddf",
   "uplift": {
     "run_id": "b2a649d9dc764345813be16ef7276dfb",
-    "value": 2682.310357520095,
+    "value": 2675.9785650055433,
     "ci": [
-      2288.2679658632055,
-      3074.145782351176
+      2261.6418844815057,
+      3056.551760751268
     ]
   },
   "response": {
-    "value": 2732.0178726550857,
+    "value": 2732.0300220469103,
     "ci": [
-      2337.749067179027,
-      3136.361681425428
+      2337.67771330012,
+      3136.371303824547
     ],
     "manifest": {
       "task": "T38",
@@ -162,10 +163,10 @@
     }
   },
   "difference": {
-    "value": -49.7075151349909,
+    "value": -56.05145704136703,
     "ci": [
-      -151.55538244441962,
-      70.85251261411855
+      -174.8790106052218,
+      54.710939349473136
     ]
   },
   "verdict": "INCONCLUSIVE: interval contains zero (reportable finding; K1 not met)",

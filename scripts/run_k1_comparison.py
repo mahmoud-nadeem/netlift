@@ -1,21 +1,22 @@
 """T44 / KPI K1: uplift policy versus response-model policy at equal budget.
 
-Protocol: docs/decisions/0007-k1-comparison-protocol.md. Criteo, target
+Protocol: docs/decisions/0008-k1-comparison-protocol.md. Criteo, target
 ``conversion``, validation split only (the test split stays locked until T70).
 
 Both policies contact the same top ``k`` fraction of the validation rows, each
 ranked by its own score, with no suppression and no abstention. Incremental
-conversions are ``(treated rate - control rate) * contacts`` inside the
-selection, using each row's recorded arm. The interval is the within-arm
-percentile bootstrap of ``contracts.py``; both policies run on the same
-resamples, and ``paired_difference`` refuses to compare them otherwise.
+conversions are ``point_uplift_at_k(..., strategy="overall") * contacts``
+(tie-aware, ``netlift.evaluation.metrics``, PR #130), with
+``contacts = int(k * N)``, using each row's recorded arm. The interval is the
+within-arm percentile bootstrap of ``contracts.py``; both policies run on the
+same resamples, and ``paired_difference`` refuses to compare them otherwise.
 
 Usage (from the repo root)::
 
     python scripts/run_k1_comparison.py \\
         --uplift-dir data/processed/t57-k1/t_learner \\
         --k1-input data/processed/t57-k1/k1-input.json \\
-        --response-dir <response-model bundle> \\
+        --response-dir <extracted criteo-conversion-log_loss bundle> \\
         --response-scores-sha256 <sha> --response-outcomes-sha256 <sha> \\
         --response-manifest-sha256 <sha>
 """
@@ -25,7 +26,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -49,7 +49,8 @@ from netlift.evaluation.metrics import (
 )
 from netlift.utils.errors import ContractError
 
-# --- Protocol constants: fixed by ADR 0007 before the first run -------------
+# --- Protocol constants: fixed by ADR 0008 ----------------------------------
+PROTOCOL_PATH = "docs/decisions/0008-k1-comparison-protocol.md"
 DATASET: DatasetName = "criteo"
 SPLIT_NAME: SplitName = "validation"
 TARGET = "conversion"
@@ -59,7 +60,7 @@ CONFIDENCE_LEVEL = 0.95
 SEED = 42
 METRIC_NAME = "incremental_conversions_at_k"
 METRIC_LIBRARY = "netlift"
-METRIC_LIBRARY_VERSION = "T44-ADR0007"
+METRIC_LIBRARY_VERSION = "T44-ADR0008"
 # Agreement required between our point estimate and scikit-uplift's uplift@k.
 SKLIFT_CROSSCHECK_TOLERANCE = 1e-4
 
@@ -73,11 +74,11 @@ EXPECTED_UPLIFT_SHA256: dict[str, str] = {
         "acc1fb171ad5d180845a63bedb187be17e74b6e0f5a40a154705e5ee4ff043c0"
     ),
     "manifest.json": (
-        "e7e4e911a74db3b4dc3959b28578499f189f2b30f304d8e53a0f51b4915f4985"
+        "f924113ce50fde02b8b71a10fbb66a35efe144b5c6462eae97da259483b95a02"
     ),
 }
 EXPECTED_K1_INPUT_SHA256 = (
-    "e91d6281d4c18136297f5b13f3133fbfb7891da52f718a935cc37abe6c6ff5c6"
+    "e06c09b282baef926dfa66f0b6e7a40df650832c2cad1d64fd85f36d321dc5ae"
 )
 
 IntArray = npt.NDArray[np.int64]
@@ -255,8 +256,8 @@ def require_same_evaluation_set(first: Bundle, second: Bundle) -> None:
 
 
 def n_contacts(n_rows: int, k: float) -> int:
-    """Rows the policy contacts: ``ceil(k * n_rows)``."""
-    return math.ceil(n_rows * k)
+    """Rows the policy contacts: ``int(k * n_rows)`` (ADR 0008, decision 2)."""
+    return int(k * n_rows)
 
 
 def incremental_conversions_at_k(
@@ -264,25 +265,16 @@ def incremental_conversions_at_k(
 ) -> float:
     """Incremental conversions among the top ``k`` fraction ranked by ``score``.
 
-    ``(sum y / n over treated) - (sum y / n over control)`` inside the
-    selection, times the number of contacts.
+    ``point_uplift_at_k(strategy="overall")`` is the tie-aware treated-minus-
+    control conversion rate inside the selection (PR #130); multiplying by the
+    number of contacts gives incremental conversions. The same function ranks
+    and selects for both policies and for every bootstrap resample.
     """
     contacts = n_contacts(len(y), k)
-    if contacts >= len(y):
-        selected = np.arange(len(y))
-    else:
-        selected = np.argpartition(-score, contacts - 1)[:contacts]
-    y_sel, t_sel = y[selected], t[selected]
-    n_treated = int(t_sel.sum())
-    n_control = contacts - n_treated
-    if n_treated == 0 or n_control == 0:
-        raise ContractError(
-            "The selected rows contain only one arm; incremental conversions "
-            "are undefined."
-        )
-    treated_rate = float(y_sel[t_sel == 1].sum()) / n_treated
-    control_rate = float(y_sel[t_sel == 0].sum()) / n_control
-    return (treated_rate - control_rate) * contacts
+    if contacts < 1:
+        raise ContractError(f"k={k} selects no rows from {len(y)} rows.")
+    rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
+    return float(rate) * contacts
 
 
 def policy_metric(
@@ -342,14 +334,24 @@ def policy_metric(
 
 
 def sklift_crosscheck(bundle: Bundle, result: MetricResult, *, k: float) -> float:
-    """Absolute gap between our rate difference and scikit-uplift's uplift@k (overall).
+    """Absolute gap between our rate difference and scikit-uplift's uplift@k.
 
-    ADR 0001 makes scikit-uplift the source of truth for uplift@k, and
-    incremental conversions divided by contacts is that same quantity.
+    The reference is ``sklift.metrics.uplift_at_k`` (strategy ``overall``)
+    called directly, so the check is independent of ``point_uplift_at_k``
+    (ADR 0001, decision 3). Incremental conversions divided by contacts is the
+    same quantity.
     """
+    from sklift.metrics import uplift_at_k as sklift_uplift_at_k
+
     ours = result.value / n_contacts(len(bundle.y), k)
-    reference = point_uplift_at_k(
-        bundle.y, bundle.score, bundle.t, k=k, strategy="overall"
+    reference = float(
+        sklift_uplift_at_k(
+            y_true=bundle.y,
+            uplift=bundle.score,
+            treatment=bundle.t,
+            strategy="overall",
+            k=k,
+        )
     )
     return abs(ours - reference)
 
@@ -484,11 +486,12 @@ def main(argv: list[str] | None = None) -> int:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "protocol": "docs/decisions/0007-k1-comparison-protocol.md",
+        "protocol": PROTOCOL_PATH,
         "dataset": DATASET,
         "target": TARGET,
         "split_name": SPLIT_NAME,
         "k": K,
+        "selection": "int(k * N) contacts; tie-aware point_uplift_at_k (PR #130)",
         "n_rows": len(uplift.y),
         "n_contacts": n_contacts(len(uplift.y), K),
         "n_resamples": N_RESAMPLES,
