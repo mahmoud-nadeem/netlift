@@ -101,7 +101,6 @@ function render(body) {
       `<p class="note" style="grid-column: 1 / -1">${mock ? "MOCK. " : ""}Your assumptions: ` +
       `cost per contact ${c.contact_cost}, offer cost per redemption ${c.offer_cost}, ` +
       `margin per conversion ${c.conversion_margin}${c.budget !== null ? `, budget ${c.budget}` : ""}. ` +
-      `Each customer is valued with the validation results of their score decile. ` +
       `${plan.interval_method}</p>`,
     );
   } else {

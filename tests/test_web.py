@@ -115,3 +115,13 @@ def test_the_evidence_file_matches_the_report() -> None:
 def test_a_report_without_metrics_is_refused() -> None:
     with pytest.raises(ContractError):
         load_script().evidence({}, "x", "y")
+
+
+def test_the_planner_states_what_its_numbers_are() -> None:
+    """The spec asks the simulator's output to be stated without overclaiming."""
+    page = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    assert (
+        "Estimates: each customer is given the validation results of their score "
+        "decile. Cost, offer cost and margin are your assumptions. This is not "
+        "realised money."
+    ) in " ".join(page.split())
