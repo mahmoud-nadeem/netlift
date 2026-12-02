@@ -52,9 +52,9 @@ def seeded(session):
                 replay_scenario_id=scenario_id,
                 name="demo",
                 dataset="hillstrom",
-                cost_per_contact=Decimal("1"),
-                margin=Decimal("10"),
-                budget=Decimal("1000"),
+                cost_per_contact=Decimal(1),
+                margin=Decimal(10),
+                budget=Decimal(1000),
                 split_seed=42,
             ),
             ModelVersion(

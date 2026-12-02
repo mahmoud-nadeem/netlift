@@ -77,6 +77,14 @@ def _check_inputs(
     return next(iter(labels))
 
 
+def _get_run(session: Session, run_id: uuid.UUID) -> ScoringRun:
+    """Load a scoring run that this module just created."""
+    run = session.get(ScoringRun, run_id)
+    if run is None:
+        raise RuntimeError(f"Scoring run {run_id} disappeared from the database.")
+    return run
+
+
 def log_scoring_run(
     session: Session,
     *,
@@ -120,14 +128,14 @@ def log_scoring_run(
             _to_row(run_id, response, snapshot_ids[response.customer_id])
             for response in responses
         )
-        run = session.get(ScoringRun, run_id)
+        run = _get_run(session, run_id)
         run.status = "succeeded"
         run.n_scored = len(responses)
         run.finished_at = _now()
         session.commit()
     except Exception:
         session.rollback()
-        run = session.get(ScoringRun, run_id)
+        run = _get_run(session, run_id)
         run.status = "failed"
         run.finished_at = _now()
         session.commit()
