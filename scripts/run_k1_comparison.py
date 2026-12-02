@@ -48,6 +48,7 @@ from netlift.evaluation.metrics import (
     prepare_inputs,
 )
 from netlift.utils.errors import ContractError
+from netlift.utils.tracking import git_commit, git_dirty
 
 # --- Protocol constants: fixed by ADR 0008 ----------------------------------
 PROTOCOL_PATH = "docs/decisions/0008-k1-comparison-protocol.md"
@@ -449,6 +450,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Run K1 and print the result."""
     args = parse_args(argv)
+    code_commit = git_commit()
+    working_tree_dirty = git_dirty()
 
     require_sha256(args.k1_input, EXPECTED_K1_INPUT_SHA256)
     check_k1_input(read_json(args.k1_input))
@@ -505,6 +508,8 @@ def main(argv: list[str] | None = None) -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "protocol": PROTOCOL_PATH,
+        "code_commit": code_commit,
+        "git_dirty": working_tree_dirty,
         "dataset": DATASET,
         "target": TARGET,
         "split_name": SPLIT_NAME,
