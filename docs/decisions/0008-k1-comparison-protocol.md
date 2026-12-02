@@ -52,9 +52,11 @@ the git history alone cannot show that `k` preceded the result.
 6. **Metric.** Incremental conversions =
    `point_uplift_at_k(y, score, t, k=k, strategy="overall") × contacts`, with
    `point_uplift_at_k` from `netlift.evaluation.metrics` (tie-aware, PR #130)
-   and `contacts = int(k × N)`. The script cross-checks the rate against
-   `sklift.metrics.uplift_at_k` (strategy `overall`) called directly and stops
-   if they differ by more than 1e-4 (ADR 0001, decision 3).
+   and `contacts = int(k × N)`. The point-estimate cross-check uses an independent
+   weighted count of outcomes and contacts in each treatment arm when a tied
+   score group straddles the cutoff. Otherwise it uses
+   `sklift.metrics.uplift_at_k` with the overall strategy. The run stops if the
+   absolute rate gap is non-finite or exceeds `1e-12`.
 7. **Interval.** Percentile bootstrap resampled within treatment arms, 1,000
    resamples, 95% level, seed 42, using `within_arm_bootstrap_indices`. Each
    resample re-ranks its own rows with the same tie-aware function. Both
@@ -80,6 +82,22 @@ Reviewers (Mahmoud, Mohammed) asked that the selection use the tie-aware
 re-run once with the corrected selection. Nothing else changed: same `k`, models,
 bundles, resamples (same `resample_fingerprint`), seed and success condition.
 The change applies identically to both policies and to every resample.
+
+## Amendment, 2026-12-02 (records the 1 December validation rerun)
+
+The 30 November change still used a row-order-sensitive metric on the PR
+branch. Its arm check also examined the first ranked rows before sharing ties.
+The corrected selection gives every row tied at the boundary the same share
+of the remaining contacts and validates the arm rates after weighting.
+The point estimate and all paired bootstrap draws use this selection.
+
+The 1 December rerun used the same validation bundles, models, budget
+(`k = 0.2`), seed (42), 1,000 paired draws and success criterion. The code
+used for the run was subsequently committed as
+`234e14f05ed8c9872a4ca4e54de1906fa552e199`. The uplift-minus-response
+estimate was -46.5 incremental conversions (95% CI [-150.1, 71.2]).
+The interval includes zero. Full precision is recorded in
+`reports/k1-result.json`. This entry documents the rerun retrospectively.
 
 ## Limitations stated in advance
 
