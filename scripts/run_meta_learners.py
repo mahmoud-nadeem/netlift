@@ -7,11 +7,12 @@ from tempfile import TemporaryDirectory
 import joblib
 import numpy as np
 import pandas as pd
-from sklift.metrics import qini_auc_score, uplift_at_k, uplift_auc_score
+from sklift.metrics import qini_auc_score, uplift_auc_score
 
 from netlift.data.loaders import CRITEO_PARQUET
 from netlift.data.pipeline import load_splits
 from netlift.evaluation.contracts import fingerprint_evaluation_set
+from netlift.evaluation.metrics import point_uplift_at_k
 from netlift.models.meta_learners import (
     SLearner,
     TLearner,
@@ -71,7 +72,8 @@ def main() -> None:
             if splits.test.is_open:
                 raise RuntimeError("The test split must stay locked.")
 
-            y, t = validation.y, validation.t
+            y = validation.y.astype(np.int64, copy=False)
+            t = validation.t.astype(np.int64, copy=False)
             metrics = {
                 "preliminary_qini_coefficient": float(
                     qini_auc_score(y, scores, t, negative_effect=True)
@@ -80,7 +82,7 @@ def main() -> None:
             }
             for percent in (10, 20, 30):
                 metrics[f"preliminary_uplift_at_{percent}pct_overall"] = float(
-                    uplift_at_k(y, scores, t, strategy="overall", k=percent / 100)
+                    point_uplift_at_k(y, scores, t, strategy="overall", k=percent / 100)
                 )
 
             run.log_params(
