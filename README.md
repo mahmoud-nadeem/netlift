@@ -150,8 +150,7 @@ The folder holds no data rows, scores or outcomes: the export removes the input 
 
 To get it without retraining:
 
-1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file. Its SHA-256 is
-   `8f7976721324b8a9629b09db2417de2aa88ed1de490d0be48c82050cb4469858`.
+1. **Download `netlift-champion.zip`** from the [`champion-v1` release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1). It is the release's only file, and the release notes carry its SHA-256.
 2. **Check the zip and unpack it:**
 
    ```powershell
@@ -159,7 +158,7 @@ To get it without retraining:
    Expand-Archive netlift-champion.zip -DestinationPath artifacts
    ```
 
-   The hash must match the one above. Afterwards, `artifacts\champion\manifest.json` must exist.
+   The hash must match the one in the release notes. Afterwards, `artifacts\champion\manifest.json` must exist.
 3. **Run it,** either with uvicorn and `NETLIFT_MODEL_DIR` (above), or with Docker Compose and `NETLIFT_CHAMPION=1` (below).
 
 If the folder is missing, the API serves the mock and `GET /health` says so. If `NETLIFT_MODEL_DIR` points at a folder without `manifest.json`, the API refuses to start, with a message naming the folder.
