@@ -56,8 +56,8 @@ import pandas as pd
 import yaml
 
 from netlift.data.contracts import FeatureMatrix, validate_features
-from netlift.evaluation import lock_marker
 from netlift.evaluation.contracts import MetricResult, paired_difference
+from netlift.evaluation.lock_marker import MARKER_PATH, acquire, marker_on_remote
 from netlift.evaluation.metrics import auuc, qini_coefficient, uplift_at_k
 from netlift.utils.errors import ContractError
 from netlift.utils.tracking import file_sha256, seed_everything
@@ -373,17 +373,17 @@ def preflight(config: Mapping[str, Any]) -> list[tuple[str, bool, str]]:
     checks.append(
         (f"HEAD tagged {FREEZE_TAG}", FREEZE_TAG in tags, " ".join(tags) or "none")
     )
-    marker = ROOT / lock_marker.MARKER_PATH
+    marker = ROOT / MARKER_PATH
     checks.append(("marker absent locally", not marker.exists(), str(marker)))
     ignored = subprocess.run(
-        ["git", "check-ignore", "-q", lock_marker.MARKER_PATH.as_posix()],
+        ["git", "check-ignore", "-q", MARKER_PATH.as_posix()],
         cwd=ROOT,
         check=False,
     )
     checks.append(
         ("marker path is not git-ignored", ignored.returncode != 0, "check-ignore")
     )
-    on_remote = lock_marker.marker_on_remote(ROOT)
+    on_remote = marker_on_remote(ROOT)
     checks.append(
         ("marker absent on origin/main", not on_remote, "checked after git fetch")
     )
@@ -478,8 +478,8 @@ def run(command: str, args: argparse.Namespace) -> int:
             raise ContractError(
                 "The test rows differ from the freeze record; not opened."
             )
-        lock_marker.acquire(
-            ROOT / lock_marker.MARKER_PATH,
+        acquire(
+            ROOT / MARKER_PATH,
             {
                 "dataset": config["dataset"],
                 "seed": int(config["bootstrap"]["seed"]),
