@@ -1,0 +1,44 @@
+# T70: opening the locked test split once (procedure: #136). Frozen at the t70-freeze tag.
+# Nothing here is chosen after the opening.
+
+dataset: criteo
+target: conversion
+
+k1:
+  primary_k: 0.2            # ADR 0008 (#135), fixed for K1 before the test split is opened
+  sensitivity_k: [0.1, 0.3]
+  strategy: overall         # uplift@k with tied scores shared at the cut (ADR 0007)
+
+bootstrap:
+  n_resamples: 1000
+  confidence_level: 0.95
+  seed: 42
+
+models:
+  champion:                 # T57 champion: K2 and the champion-challenger comparison
+    registered_name: netlift-criteo-conversion-champion
+    version: 1
+    run_id: 58df7c9d73614f0dab7f253d23543a7b
+  k1_uplift:                # K1's uplift model, fixed by ADR 0006 before any result: the T-learner
+    family: t_learner
+    run_id: b2a649d9dc764345813be16ef7276dfb
+    validation_scores_sha256: cd71ea42fde9dd193f694e889895415840384c54c153bcacc91dbe03e0f4d24a
+  k1_sensitivity:           # the other learner, reported as sensitivity
+    family: x_learner
+    run_id: 2bd8bff3202f4d31aa33c98855f8acd5
+    validation_scores_sha256: 688d93366cdfdf525710fa58a758f9115c9d80403bed88638e4440eacebb4d52
+  response:                 # the tuned response model (ADR 0005), K1's baseline
+    run_id: 63e214a596574d16a67b467d8b272ebd
+    bundle_sha256: 2b41f120a4e7c6dbd899a4e9e87241ff276c0bdf188460fd639e078710ae3363
+
+search_report: reports/t57-criteo-conversion-search.json
+# SHA-256 of the file as git stores it (LF). The champion's registry tag records
+# d62005f5..., the same content with CRLF line endings, as the Windows checkout had it at
+# the 22 Nov refit; the file has one commit (c6d1a77) and never changed.
+search_report_sha256: 809cf5719bc93375759a315c5f2b5b2ffb2733e5d7f1928520ac66d787475341
+
+# The rehearsal on validation must reproduce K1 as #135 (with #140) reports it.
+rehearsal_expected_k1:
+  uplift_incremental_conversions: 2685.467434689625
+  response_incremental_conversions: 2732.0018127500384
+  difference: -46.534378060413474
