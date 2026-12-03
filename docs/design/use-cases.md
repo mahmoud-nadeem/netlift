@@ -157,6 +157,7 @@ flowchart LR
     class D1,D2,D3,D4,SCH,CES dep
 ```
 ![Use case diagram](use-cases-diagram.svg)
+*Editable source: [Download the .drawio file](use-cases-diagram.drawio)*
 Reading the diagram:
 
 - Every use case inside the boundary is built this semester, fully or partly. Nothing inside the
