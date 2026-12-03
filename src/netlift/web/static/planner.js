@@ -1,59 +1,43 @@
 // Campaign planner: sends the customers to POST /score/batch and shows the plan.
+// The request body and the stale-result guard are in planner-core.js (tested in Node).
 "use strict";
 
 const FEATURES = ["f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11"];
 const SHOWN_ROWS = 200;
-const state = { rows: null, sourceLabel: "", result: null };
+const gate = PlannerCore.createGate();
+const state = { text: null, sourceLabel: "", result: null };
 
 const $ = (id) => document.getElementById(id);
 
 // Synthetic rows only: random numbers in the range of the Criteo features. Not customers.
-function syntheticRows(count) {
+function syntheticCsv(count) {
   const ranges = [
     [12, 27], [10, 16], [8, 9], [3, 5], [10, 11], [3, 5],
     [-9, 0], [3, 5], [3.5, 4], [12, 26], [5, 7], [-1, 0],
   ];
-  const rows = [];
+  const lines = [["customer_id", ...FEATURES].join(",")];
   for (let i = 0; i < count; i += 1) {
-    const row = { customer_id: `synthetic-${String(i + 1).padStart(4, "0")}` };
-    FEATURES.forEach((name, j) => {
-      const [low, high] = ranges[j];
-      row[name] = (low + Math.random() * (high - low)).toFixed(4);
-    });
-    rows.push(row);
+    const values = ranges.map(([low, high]) => (low + Math.random() * (high - low)).toFixed(4));
+    lines.push([`synthetic-${String(i + 1).padStart(4, "0")}`, ...values].join(","));
   }
-  return rows;
-}
-
-// A simple CSV reader: comma-separated, no quoted commas, first line is the header.
-function parseCsv(text) {
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((line) => line.trim() !== "");
-  if (lines.length < 2) throw new Error("The CSV needs a header row and at least one customer.");
-  const header = lines[0].split(",").map((name) => name.trim());
-  return lines.slice(1).map((line, index) => {
-    const cells = line.split(",");
-    const row = {};
-    header.forEach((name, j) => { row[name] = (cells[j] ?? "").trim(); });
-    if (!row.customer_id) row.customer_id = `row-${index + 1}`;
-    return row;
-  });
-}
-
-function toCsv(rows, contactCost, margin) {
-  const reserved = new Set(["customer_id", "contact_cost", "conversion_margin"]);
-  const features = Object.keys(rows[0]).filter((name) => !reserved.has(name));
-  const header = ["customer_id", "contact_cost", "conversion_margin", ...features];
-  const lines = [header.join(",")];
-  rows.forEach((row) => {
-    lines.push([row.customer_id, contactCost, margin, ...features.map((name) => row[name])].join(","));
-  });
   return lines.join("\n") + "\n";
 }
 
-function setRows(rows, label) {
-  state.rows = rows;
+// Any change of input makes the shown result stale: clear it, disable the download,
+// and invalidate a request still in flight (its response will be ignored).
+function invalidate() {
+  gate.next();
+  state.result = null;
+  $("results").hidden = true;
+  $("download").disabled = true;
+}
+
+function setInput(text, label) {
+  invalidate();
+  state.text = text;
   state.sourceLabel = label;
-  $("source").textContent = `${rows.length.toLocaleString("en-US")} customers loaded: ${label}.`;
+  const count = PlannerCore.rowCount(text);
+  $("source").textContent = `${count.toLocaleString("en-US")} customers loaded: ${label}.`;
   $("plan").disabled = false;
   $("error").textContent = "";
 }
@@ -126,10 +110,13 @@ function render(body) {
   $("rows-note").textContent = rows.length > SHOWN_ROWS
     ? `Showing the ${SHOWN_ROWS} highest uplift scores of ${rows.length.toLocaleString("en-US")}. The download has every contacted customer.`
     : "";
+  $("download").disabled = !plan;
 }
 
 async function planCampaign() {
-  if (!state.rows) return;
+  if (!state.text) return;
+  invalidate();
+  const token = gate.next();
   const button = $("plan");
   button.disabled = true;
   $("error").textContent = "";
@@ -139,27 +126,28 @@ async function planCampaign() {
   });
   if ($("mode").value === "fixed_budget") params.set("budget", $("budget").value || "0");
   try {
+    const body = PlannerCore.withEconomics(state.text, $("contact-cost").value, $("margin").value);
     const response = await fetch(`/score/batch?${params}`, {
       method: "POST",
       headers: { "Content-Type": "text/csv", Accept: "application/json" },
-      body: toCsv(state.rows, $("contact-cost").value, $("margin").value),
+      body,
     });
-    const body = await response.json();
+    const payload = await response.json();
+    if (!gate.isCurrent(token)) return; // the input changed while this request was out
     if (!response.ok) {
-      $("results").hidden = true;
-      showError(body, response.status);
+      showError(payload, response.status);
       return;
     }
-    render(body);
+    render(payload);
   } catch (error) {
-    $("error").textContent = `The request failed: ${error.message}`;
+    if (gate.isCurrent(token)) $("error").textContent = error.message;
   } finally {
     button.disabled = false;
   }
 }
 
 function downloadTargets() {
-  if (!state.result) return;
+  if (!state.result || !state.result.plan) return;
   const chosen = state.result.rows.filter((row) => row.selected);
   const header = ["customer_id", "uplift_score", "decile", "recommendation", "verdict", "reason", "model_version"];
   const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
@@ -174,21 +162,23 @@ function downloadTargets() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  $("download").disabled = true;
   $("mode").addEventListener("change", () => {
     $("budget").disabled = $("mode").value !== "fixed_budget";
   });
+  ["mode", "budget", "contact-cost", "offer-cost", "margin"].forEach((id) => {
+    $(id).addEventListener("input", invalidate);
+  });
   $("demo").addEventListener("click", () => {
     const size = Math.max(10, Math.min(5000, Number($("demo-size").value) || 500));
-    setRows(syntheticRows(size), "synthetic demo rows (random feature values, not real customers)");
+    setInput(syntheticCsv(size), "synthetic demo rows (random feature values, not real customers)");
   });
   $("file").addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
-    try {
-      setRows(parseCsv(await file.text()), `uploaded file ${file.name}`);
-    } catch (error) {
-      $("error").textContent = error.message;
-    }
+    invalidate();
+    const text = await file.text();
+    setInput(text, `uploaded file ${file.name}`);
   });
   $("plan").addEventListener("click", planCampaign);
   $("download").addEventListener("click", downloadTargets);

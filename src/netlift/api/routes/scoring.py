@@ -213,11 +213,7 @@ async def score_batch(
     rows, warnings = check_features(
         [nest_features(row) for row in rows], getattr(service, "feature_columns", None)
     )
-    if policy_mode is not None and policy_mode not in POLICY_MODES:
-        raise HTTPException(
-            status_code=422,
-            detail=f"policy_mode must be one of {list(POLICY_MODES)}.",
-        )
+    _check_planning(policy_mode, budget, offer_cost)
     requests = [_validate_row(row, index) for index, row in enumerate(rows)]
     _require_shared_economics(requests)
 
@@ -258,6 +254,33 @@ async def score_batch(
             "X-NetLift-Mock": "true" if service.is_mock else "false",
         },
     )
+
+
+def _check_planning(
+    policy_mode: str | None, budget: float | None, offer_cost: float
+) -> None:
+    """Refuse invalid planner parameters before any row is scored, on every service.
+
+    The checks don't depend on whether the service has a decile table, so the mock
+    and the champion answer an invalid request with the same 422.
+    """
+    if policy_mode is None:
+        return
+    if policy_mode not in POLICY_MODES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"policy_mode must be one of {list(POLICY_MODES)}.",
+        )
+    if not math.isfinite(offer_cost) or offer_cost < 0:
+        raise HTTPException(
+            status_code=422, detail="offer_cost must be a finite number >= 0."
+        )
+    if budget is not None and (not math.isfinite(budget) or budget < 0):
+        raise HTTPException(
+            status_code=422, detail="budget must be a finite number >= 0."
+        )
+    if policy_mode == "fixed_budget" and budget is None:
+        raise HTTPException(status_code=422, detail="fixed_budget needs a budget.")
 
 
 def _json_response(
