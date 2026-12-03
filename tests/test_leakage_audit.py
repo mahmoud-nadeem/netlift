@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -193,3 +194,35 @@ def test_cli_returns_2_when_the_data_is_missing(
 def test_setup_logging_rejects_an_unknown_level() -> None:
     with pytest.raises(ConfigError, match="loud"):
         setup_logging({"logging": {"level": "loud"}})
+
+
+@pytest.mark.parametrize("key", ["tolerance", "max_cell_gap_rows"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_thresholds_are_rejected(key: str, bad: float) -> None:
+    cfg = copy.deepcopy(CFG)
+    cfg[key] = bad
+    with pytest.raises(ConfigError, match=key):
+        validate_data_config(cfg)
+
+
+def test_non_finite_share_is_rejected() -> None:
+    cfg = copy.deepcopy(CFG)
+    cfg["shares"] = [float("nan"), 0.5, 0.5]
+    with pytest.raises(ConfigError, match="shares"):
+        validate_data_config(cfg)
+
+
+def test_malformed_yaml_raises_config_error(tmp_path: Path) -> None:
+    bad = tmp_path / "data.yaml"
+    bad.write_text("seed: [unclosed\n")
+    with pytest.raises(ConfigError, match="data.yaml"):
+        load_config(bad)
+
+
+def test_cli_returns_2_on_malformed_yaml(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quiet_logging: None
+) -> None:
+    bad = tmp_path / "data.yaml"
+    bad.write_text("seed: [unclosed\n")
+    monkeypatch.setattr("netlift.data.leakage.load_config", lambda: load_config(bad))
+    assert main(["--dataset", "criteo"]) == 2

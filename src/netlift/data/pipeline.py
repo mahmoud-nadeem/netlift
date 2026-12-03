@@ -30,7 +30,7 @@ from netlift.data.split import (
     subsample_part,
 )
 from netlift.utils.config import validate_data_config
-from netlift.utils.errors import ContractError
+from netlift.utils.errors import ConfigError, ContractError
 
 logger = logging.getLogger(__name__)
 CONFIG_PATH = BASE_DIR / "config" / "data.yaml"
@@ -39,7 +39,10 @@ CONFIG_PATH = BASE_DIR / "config" / "data.yaml"
 def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     """Read config/data.yaml and validate it."""
     with path.open() as f:
-        cfg: dict[str, Any] = yaml.safe_load(f)
+        try:
+            cfg: dict[str, Any] = yaml.safe_load(f)
+        except yaml.YAMLError as exc:
+            raise ConfigError(f"Invalid YAML in {path}: {exc}") from exc
     return validate_data_config(cfg)
 
 

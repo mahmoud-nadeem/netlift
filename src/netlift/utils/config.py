@@ -24,6 +24,10 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
+def _is_finite_number(value: Any) -> bool:
+    return _is_number(value) and math.isfinite(value)
+
+
 def validate_data_config(cfg: Any) -> dict[str, Any]:
     """Check config/data.yaml and return it. Raise ConfigError with the reason."""
     if not isinstance(cfg, dict):
@@ -39,20 +43,24 @@ def validate_data_config(cfg: Any) -> dict[str, Any]:
     if (
         not isinstance(shares, list | tuple)
         or len(shares) != 3
-        or not all(_is_number(s) and s > 0 for s in shares)
+        or not all(_is_finite_number(s) and s > 0 for s in shares)
         or not math.isclose(sum(shares), 1.0, abs_tol=1e-9)
     ):
         raise ConfigError(
             f"shares must be three positive numbers that sum to 1, got {shares!r}."
         )
-    if not _is_number(cfg["tolerance"]) or cfg["tolerance"] <= 0:
-        raise ConfigError(f"tolerance must be > 0, got {cfg['tolerance']!r}.")
+    if not _is_finite_number(cfg["tolerance"]) or cfg["tolerance"] <= 0:
+        raise ConfigError(
+            f"tolerance must be a finite number > 0, got {cfg['tolerance']!r}."
+        )
     events = cfg["min_control_events_per_fold"]
     if not _is_int(events) or events < 0:
         raise ConfigError(
             f"min_control_events_per_fold must be an int >= 0, got {events!r}."
         )
     gap = cfg.get("max_cell_gap_rows", 0)
-    if not _is_number(gap) or gap < 0:
-        raise ConfigError(f"max_cell_gap_rows must be >= 0, got {gap!r}.")
+    if not _is_finite_number(gap) or gap < 0:
+        raise ConfigError(
+            f"max_cell_gap_rows must be a finite number >= 0, got {gap!r}."
+        )
     return cfg
