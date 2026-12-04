@@ -65,7 +65,12 @@ def test_response_manifest_rejects_uplift_bundle() -> None:
     uplift_like = {**GOOD_MANIFEST, "score_kind": "uplift", "family": "x_learner"}
     with pytest.raises(ContractError, match="uplift bundle"):
         k1.check_response_manifest(uplift_like)
+    
+    # The original test for 'score_kind: response'
     k1.check_response_manifest({**GOOD_MANIFEST, "score_kind": "response"})
+    
+    # New test: accepts a response model identified by 'baseline'
+    k1.check_response_manifest({**GOOD_MANIFEST, "baseline": "response-model-tuned"})
 
 
 def test_manifest_rejects_opened_test_split() -> None:

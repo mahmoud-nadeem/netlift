@@ -281,6 +281,14 @@ def incremental_conversions_at_k(
     contacts = n_contacts(len(y), k)
     if contacts < 1:
         raise ContractError(f"k={k} selects no rows from {len(y)} rows.")
+    # Check that the selected top-k has at least one row from each arm
+    top_k_indices = np.argsort(score)[::-1][:contacts]
+    if len(np.unique(t[top_k_indices])) < 2:
+        raise ContractError(
+            "The top-k selection contains only one treatment arm. "
+            "Uplift cannot be estimated without both arms."
+        )
+        
     rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
     return float(rate) * contacts
 
