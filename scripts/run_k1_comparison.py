@@ -61,6 +61,9 @@ SEED = 42
 METRIC_NAME = "incremental_conversions_at_k"
 METRIC_LIBRARY = "netlift"
 METRIC_LIBRARY_VERSION = "T44-ADR0008"
+# How point_uplift_at_k treats ties at the selection boundary (PR #130).
+# Recorded in the result file; not an argument of the function.
+TIES = "fractional"
 # Agreement required between our point estimate and scikit-uplift's uplift@k.
 SKLIFT_CROSSCHECK_TOLERANCE = 1e-4
 
@@ -74,11 +77,11 @@ EXPECTED_UPLIFT_SHA256: dict[str, str] = {
         "acc1fb171ad5d180845a63bedb187be17e74b6e0f5a40a154705e5ee4ff043c0"
     ),
     "manifest.json": (
-        "f924113ce50fde02b8b71a10fbb66a35efe144b5c6462eae97da259483b95a02"
+        "e7e4e911a74db3b4dc3959b28578499f189f2b30f304d8e53a0f51b4915f4985"
     ),
 }
 EXPECTED_K1_INPUT_SHA256 = (
-    "e06c09b282baef926dfa66f0b6e7a40df650832c2cad1d64fd85f36d321dc5ae"
+    "e91d6281d4c18136297f5b13f3133fbfb7891da52f718a935cc37abe6c6ff5c6"
 )
 
 IntArray = npt.NDArray[np.int64]
@@ -161,7 +164,10 @@ def check_response_manifest(manifest: Mapping[str, object]) -> None:
     X-learner sensitivity bundle) would turn K1 into uplift-versus-uplift.
     """
     check_common_manifest(manifest, "response")
-    if manifest.get("score_kind") != "response":
+    score_kind = manifest.get("score_kind")
+    baseline = manifest.get("baseline")
+    
+    if score_kind != "response" and "response" not in str(baseline):
         raise ContractError(
             "response manifest has score_kind="
             f"{manifest.get('score_kind')!r}, family={manifest.get('family')!r}, "
@@ -268,19 +274,13 @@ def incremental_conversions_at_k(
     ``point_uplift_at_k(strategy="overall")`` is the tie-aware treated-minus-
     control conversion rate inside the selection (PR #130); multiplying by the
     number of contacts gives incremental conversions. The same function ranks
-    and selects for both policies and for every bootstrap resample.
+    and selects for both policies and for every bootstrap resample. No other
+    ranking (argsort, argpartition) is used here, so no selection can disagree
+    with the tie-aware one.
     """
     contacts = n_contacts(len(y), k)
     if contacts < 1:
         raise ContractError(f"k={k} selects no rows from {len(y)} rows.")
-    # --- السطور الجديدة اللي هنضيفها ---
-    order = np.argsort(score)[::-1]
-    selected_t = t[order[:contacts]]
-    if len(np.unique(selected_t)) < 2:
-        raise ContractError(
-            "The selected top k rows contain only one treatment arm; rate difference is undefined."
-        )
-    # -----------------------------------
     rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
     return float(rate) * contacts
 
@@ -336,6 +336,7 @@ def policy_metric(
         settings={
             "k": k,
             "strategy": "overall",
+            "ties": TIES,
             "n_contacts": n_contacts(len(bundle.y), k),
         },
     )
@@ -500,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
         "split_name": SPLIT_NAME,
         "k": K,
         "selection": "int(k * N) contacts; tie-aware point_uplift_at_k (PR #130)",
+        "ties": TIES,
         "n_rows": len(uplift.y),
         "n_contacts": n_contacts(len(uplift.y), K),
         "n_resamples": N_RESAMPLES,

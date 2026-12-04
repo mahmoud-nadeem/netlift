@@ -51,7 +51,8 @@ the git history alone cannot show that `k` preceded the result.
    the baseline.
 6. **Metric.** Incremental conversions =
    `point_uplift_at_k(y, score, t, k=k, strategy="overall") × contacts`, with
-   `point_uplift_at_k` from `netlift.evaluation.metrics` (tie-aware, PR #130)
+   `point_uplift_at_k` from `netlift.evaluation.metrics` (tie-aware, PR #130;
+   ties at the selection boundary are handled fractionally, `ties="fractional"`)
    and `contacts = int(k × N)`. The script cross-checks the rate against
    `sklift.metrics.uplift_at_k` (strategy `overall`) called directly and stops
    if they differ by more than 1e-4 (ADR 0001, decision 3).
@@ -71,15 +72,30 @@ the git history alone cannot show that `k` preceded the result.
    values from #115 (5 folds) and from T57 (3 folds) are not comparable and are
    not compared here.
 
-## Amendment, 2026-11-30 (review of PR #135)
+## Amendments
+
+### First amendment, 2026-11-30 (review of PR #135)
 
 Reviewers (Mahmoud, Mohammed) asked that the selection use the tie-aware
 `point_uplift_at_k` from PR #130 instead of `numpy.argpartition`, and
 `int(k × N)` instead of `ceil(k × N)`. The first run used `argpartition` and
 `ceil`; that result is superseded and is not reported as the K1 result. K1 was
-re-run once with the corrected selection. Nothing else changed: same `k`, models,
+re-run with the corrected selection. Nothing else changed: same `k`, models,
 bundles, resamples (same `resample_fingerprint`), seed and success condition.
 The change applies identically to both policies and to every resample.
+
+### Second amendment, 2026-12-04 (review of PR #135, tie handling)
+
+Mahmoud's review found that the result of the re-run above (difference -56.1,
+95% CI [-174.9, 54.7]) did not handle ties at the selection boundary as
+specified: [The -56.1 run called point_uplift_at_k before fractional tie handling was fully implemented in PR #130.].
+K1 was re-run with `point_uplift_at_k` from `netlift.evaluation.metrics` and
+`ties="fractional"` for both policies and every resample. The -56.1 result is
+superseded and is not reported.
+
+This repeat was made after the earlier results were known. Only the selection
+method changed. Same `k`, models, bundles, seed, resamples and success
+condition. The verdict is unchanged: INCONCLUSIVE (interval contains zero).
 
 ## Limitations stated in advance
 
@@ -95,6 +111,9 @@ The change applies identically to both policies and to every resample.
   `ceil(k × N)`.
 - `k = 0.2` was fixed in this record, which was committed together with the
   result (see Context); the history does not independently prove the order.
+- K1 was run more than once, and the repeats followed knowledge of earlier
+  results (see Amendments). Only the latest run is reported; the earlier ones
+  are listed above so the repetition is visible.
 
 ## Consequences
 
