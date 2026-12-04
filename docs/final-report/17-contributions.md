@@ -1,8 +1,8 @@
 # 17. Individual contributions
 
 Owner: each member, for their own paragraph. Drafted by Mahmoud from the merged pull requests
-(`gh pr list --state merged`, as of 4 Dec 2026), reviewed by each member. Mohammed confirmed his
-paragraph on 4 Dec 2026; the other paragraphs await their owners.
+(`gh pr list --state merged`, as of 4 Dec 2026), reviewed by each member. Mohammed and Mazen confirmed
+their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
 
 **Aliaa Gomaa (data engineering and experiment validity).**
 - Merged work:
@@ -13,9 +13,10 @@ paragraph on 4 Dec 2026; the other paragraphs await their owners.
   - the non-functional requirements (T34, #99);
   - the data pipeline with schema checks and the joint stratified split (T37, #103);
   - the ERD and schema (T48, #109);
-  - the randomization integrity check (T40, #105).
-- In review: the leakage audit as a CI step (T58, #132), score logging (T60, #142), and the data
-  validation tests, dataset cards and data dictionary (T66, #144).
+  - the randomization integrity check (T40, #105);
+  - the configuration validation, logging setup and CI leakage audit (T58, #132);
+  - the score-logging models (T60, #142).
+- In review: the data validation tests, dataset cards and data dictionary (T66, #144).
 - **A technical decision:** the split is stratified jointly on (treatment, conversion), 60/20/20
   with seed 42, so the split never depends on the target being modelled (#103).
 
@@ -44,9 +45,10 @@ paragraph on 4 Dec 2026; the other paragraphs await their owners.
   - the data exploration (T20, #33);
   - the user stories (T32, #93);
   - the evaluation literature piece (T28, #110);
-  - the evaluation harness with bootstrap intervals and hand-computed tests (T39, #111).
-- In review: the use cases (T46, #118), the negative control (T43, #119), the K1 comparison (T44,
-  #135) and the T70 opening procedure (#136). His reviews of #27 corrected the specification's
+  - the evaluation harness with bootstrap intervals and hand-computed tests (T39, #111);
+  - the use cases (T46, #118).
+- In review: the negative control (T43, #119), the K1 comparison (T44, #135) and the T70 opening
+  procedure (#136). His reviews of #27 corrected the specification's
   Section 6 (section 19).
 - **A technical decision:** every metric comes from scikit-uplift and is bootstrapped within
   treatment arms through the frozen `within_arm_bootstrap_indices`, with the library's settings
@@ -78,9 +80,10 @@ paragraph on 4 Dec 2026; the other paragraphs await their owners.
   - the report outline (T69, #126);
   - the tie-aware uplift@k (ADR 0007, #130);
   - the uplift forest and the Optuna search with the champion–challenger table (T57, #122);
-  - the M4 index (T53, #125).
-- In review: the scoring service, the decision layer and Docker Compose (T55/T59, #131); the
-  README (T67, #133); the website (T77, #139); and the trees literature piece (T27, #124).
+  - the M4 index (T53, #125);
+  - the scoring service, the decision layer and Docker Compose (T55/T59, #131);
+  - the README (T67, #133).
+- In review: the website (T77, #139) and the trees literature piece (T27, #124).
 - **A technical decision:** every model family is tuned on out-of-fold Qini inside the training
   split with the same budget of 30 trials, and the search refuses any split but `train`, so the
   validation numbers stay honest (ADR 0006, #122).

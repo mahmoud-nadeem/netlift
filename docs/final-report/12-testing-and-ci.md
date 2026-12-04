@@ -34,10 +34,14 @@ up to date, and one approval that is not from the last pusher. Five gates, in or
 
 ## 12.3 The leakage audit as a gate
 
-- **On `main` today:** the forbidden-column check (section 4.5) runs as unit tests inside gate 4,
-  so a post-treatment column reaching a model matrix fails the build (K7).
-- **In #132 (T58, in review):** a separate leakage-audit command, `python -m netlift.data.leakage`,
-  with a test that the configured forbidden list equals the code's.
+- **The forbidden-column check** (section 4.5) runs as unit tests inside gate 4, so a
+  post-treatment column reaching a model matrix fails the build (K7).
+- **The leakage audit (T58, #132, merged 4 Dec):** `tests/test_leakage_audit.py`, also in gate 4,
+  checks that the forbidden list in `config/data.yaml` equals the code's `FORBIDDEN_COLUMNS`, and
+  runs the audit on the `X` that `prepare_criteo` and `prepare_hillstrom` build from synthetic
+  raw frames. It fails if exposure, treatment or any outcome is in `X`.
+  `python -m netlift.data.leakage` runs the same audit on the real data (exit code 0 clean,
+  1 leakage, 2 a config or data error). CI has no real data, so that command runs locally.
 
 ## 12.4 Data validation tests (Aliaa, T66)
 

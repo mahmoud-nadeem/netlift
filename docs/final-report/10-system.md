@@ -24,13 +24,18 @@ The technical documentation is in `docs/design/` and is not repeated here:
   - `scripts/export_champion.py` writes the model, the decile table, a manifest with every file's SHA-256, and the licence;
   - the folder is mounted read-only, and `NETLIFT_CHAMPION=1` switches the API to it;
   - without it, the API serves the T45 mock, and every response says so;
-  - the bundle holds no data rows (#131, in review).
+  - the bundle holds no data rows (#131, merged 4 Dec).
 - **The scoring service against the champion** (T59, #131) and the decision layer (T55, #131),
-  in review. `/policy/simulate` and `/monitor/drift` stay labelled mocks.
+  merged on 4 Dec. `/policy/simulate` and `/monitor/drift` stay labelled mocks.
 - **The website at `/`** and the JSON planning mode of `/score/batch` (T77, #139, in review). The
   API keeps its six endpoints.
-- **The scoring log (T60) was cut** from the plan on 28 Nov, so `data-model.md`'s scoring tables
-  are not implemented on `main`. Aliaa's #142 (score logging) is in review.
+- **The scoring log (T60) was cut** from the plan on 28 Nov. Aliaa's #142 (merged 4 Dec) adds
+  the SQLAlchemy models for `data-model.md`'s scoring tables and `log_scoring_run`, which records
+  one scoring run and one score per customer, tested on SQLite. The Alembic migration, a
+  PostgreSQL run and the wiring into the API are deferred, so the API does not log scores yet.
+- **Configuration, logging and errors (T58, #132, merged 4 Dec):** `config/data.yaml` is
+  validated on load, `setup_logging` reads its `logging` section, and the leakage audit runs as
+  tests in CI and as `python -m netlift.data.leakage` on the real data (section 12.3).
 - **Drift monitoring:** a PSI input-feature drift monitor is in #143 (T64, in review). On `main`,
   `GET /monitor/drift` is the T45 mock.
 - **The SHAP explanations (T61) were cut,** so `top_drivers` stays empty.
@@ -58,4 +63,15 @@ verdict, drivers, and the time it was scored.
 - the dashboard reaches the API.
 
 That run found a float32/float64 mismatch that made every `/score` fail with a 500 (section 19).
-The test record that Mazen asked for on #131 is in progress.
+
+**The deployment test record** that Mazen asked for is in [#131's description](https://github.com/mahmoud-nadeem/netlift/pull/131), with
+the full log. It was run on 3 Dec on `7f5a880` (#131 with `main` merged), Docker 29.9.3,
+Compose 5.7.0:
+
+- `docker compose config` and `build`: two services, the champion folder mounted read-only;
+- a mock run: `/health` says `mock`, and `/score` answers 200 with `x-netlift-mock: true`;
+- the mounted folder checked against the 10 files of `netlift-champion.zip` and every SHA-256
+  in its manifest;
+- a live run with `NETLIFT_CHAMPION=1`: `/health` says `live`, `/model/info` returns version 1,
+  and `/score` answers 200 with `x-netlift-mock: false`;
+- in both runs the dashboard answers 200 and reaches the API from its container.

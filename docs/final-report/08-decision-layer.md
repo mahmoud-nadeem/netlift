@@ -2,8 +2,8 @@
 
 Owner: Ali Alaa. Drafted by Mahmoud, reviewed by the owner.
 
-The decision layer turns an uplift score into a recommendation (T55, ADR 0009). It is in #131, in
-review, together with the scoring service. Nothing in this section is on `main` yet.
+The decision layer turns an uplift score into a recommendation (T55, ADR 0009). It merged with
+the scoring service in #131 on 4 Dec.
 
 ## 8.1 From a score to a verdict
 

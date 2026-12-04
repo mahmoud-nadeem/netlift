@@ -3,7 +3,7 @@
 Owner: Ali Alaa. Drafted by Mahmoud, reviewed by the owner.
 
 **Every number in this section is on the validation split and is preliminary.** The locked test
-split has not been opened: T70 (the one opening; its procedure is in review in #136) has not run, so no
+split has not been opened: T70 (the one opening; its procedure is ADR 0010, in review in #146) has not run, so no
 locked-test confirmation is reported here.
 
 ## 7.1 How every metric is computed

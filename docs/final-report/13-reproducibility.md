@@ -23,7 +23,7 @@ All tracking goes through one wrapper, `src/netlift/utils/tracking.py` (T41, #10
 
 ## 13.2 Reproducing the headline result
 
-**The champion–challenger table**, from saved validation scores (the README in #133,
+**The champion–challenger table**, from saved validation scores (the README, #133,
 "Rebuilding the champion–challenger table"):
 
 ```
@@ -45,7 +45,7 @@ bundle, whose SHA-256 values are checked (`reports/central-comparison.md` on #13
 - `scripts/refit_champion.py` and `scripts/refit_k1_models.py` refit the models;
 - `scripts/export_champion.py` exports the champion.
 
-The README in #133 (approved, merging after #131) lists each command with its run time.
+The README (#133, merged 4 Dec) lists each command with its run time.
 
 **Still open:** K8 asks for a run from a clean checkout on a second machine. T68 (#80), the five
 checks on a fresh clone of `main`, is open.

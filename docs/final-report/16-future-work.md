@@ -17,7 +17,7 @@ Items cut from this semester, each with where it was decided:
 | Causal forest with interval estimates | The forest here is causalml's uplift forest; intervals come from the bootstrap | Cut 13 Oct (§49) |
 | Neural estimator (T63) | Cut in the M5 replan | 20 Nov (#121) |
 | Azure deployment | M5 and the final presentation run on Docker Compose | 28 Nov |
-| Scoring log (T60) | Cut from the M5 plan; Aliaa's #142 is in review | 28 Nov |
+| Scoring log (T60) | Cut from the M5 plan; Aliaa's #142 (merged 4 Dec) adds the models and the logging function, not yet wired into the API | 28 Nov |
 | Replay simulator and SHAP (T61) | `/policy/simulate` stays a labelled mock, `top_drivers` stays empty, and K5 is not measured | 28 Nov |
 | Choosing which offer each customer gets, and the cheapest offer that still converts | Needs several offers in one experiment | 28 Nov |
 | Swapping the search's T- and X-learner copy for #117's classes | Every T57 number and the champion were produced with the copy | 29 Nov (ADR 0006) |

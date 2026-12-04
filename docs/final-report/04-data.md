@@ -79,9 +79,8 @@ From `config/data.yaml` and ADR 0003 (`docs/decisions/0003-split-design.md`):
   - `test_forbidden_column_is_rejected`
   - `test_forbidden_column_is_rejected_at_construction`
   - `test_criteo_exposure_not_in_features_and_subsample_is_stratified`
-- **A CI leakage audit as its own step** (`netlift.data.leakage`, with a check that the configured
-  list equals `FORBIDDEN_COLUMNS`) is in #132 (T58, in review). Section 12 names it as a gate once it
-  merges.
+- **The CI leakage audit** (`netlift.data.leakage`, with a check that the configured list equals
+  `FORBIDDEN_COLUMNS`) merged with #132 (T58) on 4 Dec. Section 12.3 describes it.
 
 ## 4.6 Duplicates and cleaning
 
