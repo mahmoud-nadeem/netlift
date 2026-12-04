@@ -1,10 +1,11 @@
 {
   "protocol": "docs/decisions/0008-k1-comparison-protocol.md",
+  "code_commit": "50d917958c63c12d468fa15e42f4577ea8d29998",
+  "git_dirty": false,
   "dataset": "criteo",
   "target": "conversion",
   "split_name": "validation",
   "k": 0.2,
-  "ties": "fractional",
   "selection": "int(k * N) contacts; tie-aware point_uplift_at_k (PR #130)",
   "ties": "fractional",
   "n_rows": 2795918,
@@ -171,6 +172,5 @@
     ]
   },
   "verdict": "INCONCLUSIVE: interval contains zero (reportable finding; K1 not met)",
-  "test_split_opened": false,
-  "code_commit": "234e14f05ed8c9872a4ca4e54de1906fa552e199"
+  "test_split_opened": false
 }
