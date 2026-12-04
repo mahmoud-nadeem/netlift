@@ -1,7 +1,7 @@
 # Criteo-UPLIFT: data dictionary
 
-File: `criteo-research-uplift-v2.1.csv.gz` (13,979,592 rows, 16 columns). One row is one
-user. See the [dataset card](criteo-dataset-card.md) and
+File: `criteo-research-uplift-v2.1.csv.gz` (13,979,592 rows, 16 columns). The publisher describes one row
+per user. See the [dataset card](criteo-dataset-card.md) and
 [unit of observation](../unit-of-observation.md).
 
 | Column | Role | Type | Allowed values | Description |

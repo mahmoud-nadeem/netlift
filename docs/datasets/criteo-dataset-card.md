@@ -6,9 +6,9 @@ A large advertising uplift dataset published by Criteo AI Lab, built from increm
 tests in which a random part of users was prevented from being targeted. NetLift uses it
 as the large-scale benchmark, with a rare binary outcome and one-sided non-compliance.
 
-- Rows: 13,979,592 users, 16 columns
+- Rows: 13,979,592 rows, 16 columns. The publisher describes one row per user. The released file has no user ID to verify uniqueness.
 - Columns: see the [data dictionary](criteo-data-dictionary.md)
-- Unit of observation: one user (see [unit of observation](../unit-of-observation.md))
+- Unit of observation: one row, described by the publisher as one user (see [unit of observation](../unit-of-observation.md))
 
 ## Source and licence
 
@@ -31,7 +31,7 @@ The recorded checksum is also in [data-sources.md](../data-sources.md).
 
 ## Known issues
 
-- Features `f0` to `f11` are anonymised, so they cannot be interpreted or audited.
+- Features `f0` to `f11` are anonymised: the feature meanings are undisclosed. Their distributions and treatment-arm balance are still checked in the project.
 - `exposure` happens after assignment and leaks the treatment; never use it as a
   feature.
 - Outcomes are rare, so effect estimates need bootstrap intervals and many rows.
