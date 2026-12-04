@@ -1,6 +1,6 @@
 # 11. Dashboard
 
-Owner: Mohammed Sherif. Drafted by Mohammed (#129), reviewed by Mahmoud. Section 11.5 added by Mahmoud.
+Owner: Mohammed Sherif. Drafted by Mohammed (#129), reviewed by Mahmoud. Section 11.5 added by Mahmoud. Confirmed by Mohammed (review of 4 Dec 2026 on `344f6f0`).
 
 NetLift's Streamlit dashboard gives campaign planners a way to score a customer list and compare targeting policies. Technical reviewers can inspect the model evidence and monitoring data behind those decisions. The dashboard reads results through the API, following the data flow and wireframes in the [T49 design](https://github.com/mahmoud-nadeem/netlift/blob/c86622fcf983034f54d29843caff3e4cb0e62de1/docs/design/dfd-and-ui.md). The four tabs are implemented in [T62](https://github.com/mahmoud-nadeem/netlift/pull/127).
 
@@ -44,5 +44,7 @@ step. It has four pages:
 - **How it works.**
 - **Team.**
 
-A banner on every page says when the API is serving the mock. The user manual (section 20) walks
-through both interfaces.
+A banner on every page says when the API is serving the mock. In mock mode, the planner displays
+illustrative customer recommendations. Campaign totals and target-list download become available
+when the champion's decile table is loaded. The user manual (section 20) walks through both
+interfaces.

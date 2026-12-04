@@ -1,7 +1,8 @@
 # 17. Individual contributions
 
 Owner: each member, for their own paragraph. Drafted by Mahmoud from the merged pull requests
-(`gh pr list --state merged`, as of 4 Dec 2026), reviewed by each member.
+(`gh pr list --state merged`, as of 4 Dec 2026), reviewed by each member. Mohammed confirmed his
+paragraph on 4 Dec 2026; the other paragraphs await their owners.
 
 **Aliaa Gomaa (data engineering and experiment validity).**
 - Merged work:
