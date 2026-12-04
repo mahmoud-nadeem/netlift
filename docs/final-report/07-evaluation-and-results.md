@@ -121,11 +121,20 @@ example fixes a cost and a margin in `config/t70.yaml` before T70's freeze. They
 from published benchmarks, not measurements of any real campaign:
 
 - **Margin per conversion** m = $61.22 × 40% = **$24.49**. $61.22 is the median average order
-  value on paid channels, August 2025 to July 2026, in Triple Whale's benchmark data; 40% sits
-  inside the 15% to 70% gross-margin range across product categories reported by Flowium.
+  value across paid advertising channels, August 2025 to July 2026, in Triple Whale's
+  [Ecommerce Benchmarks](https://www.triplewhale.com/blog/ecommerce-benchmarks). The 40% gross
+  margin is our choice. Flowium's
+  [Ecommerce Profitability Benchmarks](https://flowium.com/blog/ecommerce-profitability-benchmarks/)
+  (published 20 Apr 2026, no data period stated) gives typical DTC gross margins by category,
+  from 15–30% (Electronics and Tech) to 50–70% (Beauty & Cosmetics); 40% lies within the ranges
+  for Apparel & Fashion (40–60%), Pet Products (35–45%) and Food & Beverage (25–45%).
 - **Cost per contact** c = 10 impressions × $11.66 CPM / 1,000 = **$0.117**. $11.66 is the
-  lowest industry CPM in the same Triple Whale table; 10 impressions per contacted customer is
-  our assumption, with 5 ($0.058) and 20 ($0.233) as sensitivity.
+  lowest CPM in the same Triple Whale page's table of benchmarks by industry sector (Automotive;
+  next is Apparel & Accessories at $11.72). 10 impressions per contacted customer is our
+  assumption, with 5 ($0.058) and 20 ($0.233) as sensitivity.
+
+The Triple Whale page shows "Published: 2026-02-03" but labels its data August 2025 to July 2026;
+we cite the page as published, with that date.
 
 Incremental profit is m × incremental conversions − c × contacts, for three policies on the same
 resamples (`reports/validation-comparisons.json`):
