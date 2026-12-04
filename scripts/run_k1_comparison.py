@@ -165,19 +165,18 @@ def check_response_manifest(manifest: Mapping[str, object]) -> None:
     X-learner sensitivity bundle) would turn K1 into uplift-versus-uplift.
     """
     check_common_manifest(manifest, "response")
-    score_kind = manifest.get("score_kind")
-    baseline = manifest.get("baseline")
 
-    if score_kind is not None:
-        if score_kind != "response":
+    # Use 'in' to distinguish a missing key from an explicit null value
+    if "score_kind" in manifest:
+        if manifest["score_kind"] != "response":
             raise ContractError(
-                f"response manifest has score_kind={score_kind!r}. "
+                f"response manifest has score_kind={manifest['score_kind']!r}. "
                 "K1's baseline must be the tuned response model (score_kind 'response')."
             )
     else:
-        if baseline != "response-model-tuned":
+        if manifest.get("baseline") != "response-model-tuned":
             raise ContractError(
-                f"response manifest has no score_kind and baseline={baseline!r}, "
+                f"response manifest has no score_kind and baseline={manifest.get('baseline')!r}, "
                 "expected exactly 'response-model-tuned'."
             )
 

@@ -151,3 +151,14 @@ def test_response_manifest_rejects_uplift_with_baseline() -> None:
     bad = {**GOOD_MANIFEST, "score_kind": "uplift", "baseline": "response_model"}
     with pytest.raises(ContractError):
         k1.check_response_manifest(bad)
+
+
+def test_response_manifest_rejects_explicit_null_score_kind() -> None:
+    bad = {**GOOD_MANIFEST, "score_kind": None, "baseline": "response-model-tuned"}
+    with pytest.raises(ContractError):
+        k1.check_response_manifest(bad)
+
+
+def test_response_manifest_accepts_missing_score_kind_with_legacy_baseline() -> None:
+    legacy = {**GOOD_MANIFEST, "baseline": "response-model-tuned"}
+    k1.check_response_manifest(legacy)  # Should not raise
