@@ -44,6 +44,9 @@ fastapi==0.128.2
 pydantic==2.13.5
 uvicorn==0.48.0
 
+# --- Scoring log (T60) ---
+SQLAlchemy==2.1.4
+
 # --- Configuration ---
 PyYAML==6.0.3
 python-dotenv==1.2.3
