@@ -10,7 +10,6 @@ order. It is not the mean of scikit-uplift's uplift@k over random tie orders, wh
 can differ when the tied block mixes the arms (ADR 0007). When the cut does not fall
 inside a tie, the value is exactly scikit-uplift's.
 This module also adds what neither library provides (ADR 0001, decision 5): the
-
 percentile bootstrap resampled within treatment arms, using the frozen
 ``within_arm_bootstrap_indices`` of ``contracts.py``.
 
