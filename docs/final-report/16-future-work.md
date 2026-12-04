@@ -2,6 +2,12 @@
 
 Owner: Mahmoud Nadeem. Drafted by Mahmoud, reviewed by the owner.
 
+**First: re-run the model selection with cross-validation on the full training split.** On
+validation the champion ranks below every challenger (section 7.2); the most likely cause is the
+search protocol, a 10% subsample with three folds (section 6.4). A selection on the full
+8,387,755 training rows, with the same rule fixed in advance, would show whether the forest's
+out-of-fold lead survives. It needs a larger compute budget than this semester's.
+
 Items cut from this semester, each with where it was decided:
 
 | Item | Why it is future work | Decided |

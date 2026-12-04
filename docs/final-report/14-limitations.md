@@ -33,7 +33,8 @@ The specification's list (§52) first, then what this project's own work adds.
 - **The champion ranks below its challengers on validation** (section 7.2). The champion rule
   holds until the locked test split confirms or contradicts it.
 - **The search ran on a 10% subsample with three folds.** Each family's out-of-fold Qini is a noisy
-  estimate (section 6.4).
+  estimate, and this is the most likely cause of the reversal on validation (section 6.4). Re-running
+  the selection with full-data cross-validation is the first future-work item (section 16).
 - **Rows are treated as independent.** Criteo has no user ID, and 20.11% of its rows are in repeated
   profiles (`docs/unit-of-observation.md`). If rows cluster by user, the intervals are too narrow.
 - **Half of the champion's deciles abstain for too few control conversions** (section 8.1).

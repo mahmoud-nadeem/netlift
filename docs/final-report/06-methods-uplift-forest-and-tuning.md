@@ -64,17 +64,30 @@ refitted on the full training split (run `b2a649d9dc764345813be16ef7276dfb`,
 
 Hillstrom does not choose the champion.
 
-## 6.4 What the validation split then showed
+## 6.4 What the validation split then showed, and why the champion stays
 
-On validation the order reverses: the forest is below the T-learner, the X-learner and the
-response model on every metric, and the paired intervals exclude zero (section 7,
-`reports/t57-champion-challenger.json`). **The champion rule stays as written.** Changing the
-champion after seeing validation would make the validation numbers optimistic, which is what the
-rule exists to prevent; the locked test split (T70) is where the choice is confirmed. Two likely
-reasons, which are hypotheses rather than findings: the search ran on a 10% subsample with three
-folds, so each family's out-of-fold Qini is itself noisy; and the forest's parameters (for example
-`min_samples_leaf` 124) were tuned on 838,775 rows and refitted on 8.4 million, where the same
-values give a very different tree.
+**The reversal.** On validation the order reverses: the forest ranks below the T-learner, the
+X-learner and the response model on all five metrics, and all fifteen paired intervals exclude
+zero (section 7.2, `reports/t57-champion-challenger.json`). This is reported as it is.
+
+**Why the forest stays the champion.** It was chosen by ADR 0006's rule, which was fixed before
+any result existed and reads only out-of-fold Qini inside the training split. Validation was kept
+for reporting. If the champion were now switched to the model that looks best on validation,
+validation would become a selection set: the new champion's validation numbers would be the
+maximum of four noisy estimates, and every validation number in this report would be optimistic.
+Keeping the rule keeps validation an honest held-out estimate for all four models. The locked test
+split (T70) then gives every model's unbiased number, the forest's included, because no model was
+chosen on it.
+
+**The likely cause, and the lesson.** The reversal most likely comes from the search protocol
+rather than from the model family. The search ran on a 10% subsample of the training split with
+three folds, so each family's out-of-fold Qini is itself a noisy estimate, and the gaps between
+families (0.194275, 0.182547, 0.173389 in section 6.3) are small next to that noise. The forest's
+parameters (for example `min_samples_leaf` 124) were also tuned on 838,775 rows and refitted on
+8.4 million, where the same values give a very different tree. Both are hypotheses: neither was
+measured here. The lesson is that a selection rule is only as good as the estimate it reads. The
+first future-work item (section 16) re-runs the selection with cross-validation on the full
+training split.
 
 ## 6.5 Engineering notes
 

@@ -45,10 +45,14 @@ Paired difference, challenger minus forest, same resamples:
 | Response model | 0.024560 [0.015100, 0.033501] | 0.000814 [0.000506, 0.001103] | 0.000748 [0.000271, 0.001183] | 0.000513 [0.000281, 0.000699] | 0.000347 [0.000202, 0.000490] |
 
 **On validation, the forest ranks below every challenger, the response model included, on all
-five metrics, and all fifteen paired intervals exclude zero.** The champion rule (section 6)
-stays: the forest was chosen on out-of-fold Qini before these numbers existed, and only the locked
-test split can confirm or contradict it. The response model's strong showing is reported as a
-finding.
+five metrics, and all fifteen paired intervals exclude zero.** The champion stays the forest
+(section 6.4). It was chosen by ADR 0006's rule on out-of-fold Qini inside the training split
+before these numbers existed. Switching to the best model on validation would turn validation
+into a selection set and make every number in this table optimistic. The locked test split (T70)
+gives every model's unbiased number. The most likely cause of the reversal is the search protocol
+(a 10% subsample, three folds), not the model family; that is a hypothesis, and re-running the
+selection with full-data cross-validation is the first future-work item (section 16). The
+response model's strong showing is reported as a finding.
 
 ## 7.3 The KPIs
 
