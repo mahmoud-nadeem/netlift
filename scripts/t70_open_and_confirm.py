@@ -46,7 +46,7 @@ import subprocess
 import sys
 import zipfile
 from collections.abc import Callable, Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
@@ -287,23 +287,13 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     def k1(uplift_model: str, k: float) -> dict[str, Any]:
         contacts = int(len(y) * k)
         uplift, response = at_k(uplift_model, k), at_k("response_model", k)
-        difference = paired_difference(uplift, response)
-        scaled = {
-            name: {
-                "value": r.value * contacts,
-                "ci": [r.ci_low * contacts, r.ci_high * contacts],
-            }
-            for name, r in (
-                ("uplift", uplift),
-                ("response", response),
-                ("difference", difference),
-            )
-        }
+        scaled = k1_conversions(uplift, response, contacts)
+        difference = scaled["difference"]
         verdict = (
             "UPLIFT_BETTER"
-            if difference.ci_low > 0
+            if difference["ci"][0] > 0
             else "RESPONSE_BETTER"
-            if difference.ci_high < 0
+            if difference["ci"][1] < 0
             else "INCONCLUSIVE"
         )
         return {
@@ -344,6 +334,48 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
                 config["models"]["k1_sensitivity"]["family"], primary_k
             ),
         },
+    }
+
+
+def as_conversions(rate: MetricResult, contacts: int) -> MetricResult:
+    """An uplift@k rate result turned into incremental conversions, resample by resample.
+
+    Each resample's rate is multiplied by the contacts first, and the interval is read
+    from those counts, as #135/#140 compute K1. Scaling the interval afterwards gives
+    the same numbers only up to floating-point rounding.
+    """
+    counts = np.asarray(rate.resamples, dtype=np.float64) * contacts
+    tail = (1.0 - rate.confidence_level) / 2.0 * 100.0
+    low, high = np.percentile(counts, [tail, 100.0 - tail])
+    return replace(
+        rate,
+        value=rate.value * contacts,
+        ci_low=float(low),
+        ci_high=float(high),
+        resamples=tuple(float(c) for c in counts),
+    )
+
+
+def k1_conversions(
+    uplift: MetricResult, response: MetricResult, contacts: int
+) -> dict[str, dict[str, Any]]:
+    """K1 in incremental conversions: each policy, and uplift minus response, as #140.
+
+    The difference is taken between the two policies' conversion counts on the same
+    resamples (``paired_difference``), not between their rates.
+    """
+    uplift_n, response_n = (
+        as_conversions(uplift, contacts),
+        as_conversions(response, contacts),
+    )
+    difference = paired_difference(uplift_n, response_n)
+    return {
+        name: {"value": r.value, "ci": [r.ci_low, r.ci_high]}
+        for name, r in (
+            ("uplift", uplift_n),
+            ("response", response_n),
+            ("difference", difference),
+        )
     }
 
 
