@@ -48,6 +48,7 @@ from netlift.evaluation.metrics import (
     prepare_inputs,
 )
 from netlift.utils.errors import ContractError
+from netlift.utils.tracking import git_commit, git_dirty
 
 # --- Protocol constants: fixed by ADR 0008 ----------------------------------
 PROTOCOL_PATH = "docs/decisions/0008-k1-comparison-protocol.md"
@@ -64,8 +65,8 @@ METRIC_LIBRARY_VERSION = "T44-ADR0008"
 # How point_uplift_at_k treats ties at the selection boundary (PR #130).
 # Recorded in the result file; not an argument of the function.
 TIES = "fractional"
-# Agreement required between our point estimate and scikit-uplift's uplift@k.
-SKLIFT_CROSSCHECK_TOLERANCE = 1e-4
+# Absolute tolerance on the treated-minus-control rate, before scaling to contacts.
+CROSSCHECK_TOLERANCE = 1e-12
 
 UPLIFT_RUN_ID = "b2a649d9dc764345813be16ef7276dfb"
 # SHA-256 values published in issue #56 for Mahmoud's T-learner K1 input.
@@ -281,15 +282,11 @@ def incremental_conversions_at_k(
     contacts = n_contacts(len(y), k)
     if contacts < 1:
         raise ContractError(f"k={k} selects no rows from {len(y)} rows.")
-    # Check that the selected top-k has at least one row from each arm
-    top_k_indices = np.argsort(score)[::-1][:contacts]
-    if len(np.unique(t[top_k_indices])) < 2:
-        raise ContractError(
-            "The top-k selection contains only one treatment arm. "
-            "Uplift cannot be estimated without both arms."
-        )
-
     rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
+    if not np.isfinite(rate):
+        raise ContractError(
+            "The weighted top k selection needs a positive weight in each treatment arm."
+        )
     return float(rate) * contacts
 
 
@@ -350,27 +347,41 @@ def policy_metric(
     )
 
 
-def sklift_crosscheck(bundle: Bundle, result: MetricResult, *, k: float) -> float:
-    """Absolute gap between our rate difference and scikit-uplift's uplift@k.
-
-    The reference is ``sklift.metrics.uplift_at_k`` (strategy ``overall``)
-    called directly, so the check is independent of ``point_uplift_at_k``
-    (ADR 0001, decision 3). Incremental conversions divided by contacts is the
-    same quantity.
-    """
+def crosscheck_gap(bundle: Bundle, conversions: float, *, k: float) -> float:
+    """Check against scikit-uplift or independent arm totals for a split tie."""
     from sklift.metrics import uplift_at_k as sklift_uplift_at_k
 
-    ours = result.value / n_contacts(len(bundle.y), k)
-    reference = float(
-        sklift_uplift_at_k(
-            y_true=bundle.y,
-            uplift=bundle.score,
-            treatment=bundle.t,
-            strategy="overall",
-            k=k,
+    contacts = n_contacts(len(bundle.y), k)
+    ranked = np.sort(bundle.score)[::-1]
+    if ranked[contacts - 1] == ranked[contacts]:
+        cutoff = ranked[contacts - 1]
+        above = bundle.score > cutoff
+        tied = bundle.score == cutoff
+        share = (contacts - np.count_nonzero(above)) / np.count_nonzero(tied)
+        rates = []
+        for arm in (1, 0):
+            full = above & (bundle.t == arm)
+            partial = tied & (bundle.t == arm)
+            count = np.count_nonzero(full) + share * np.count_nonzero(partial)
+            if count == 0:
+                raise ContractError(
+                    "The reference selection has an empty treatment arm."
+                )
+            rates.append(
+                (bundle.y[full].sum() + share * bundle.y[partial].sum()) / count
+            )
+        reference = rates[0] - rates[1]
+    else:
+        reference = float(
+            sklift_uplift_at_k(
+                y_true=bundle.y,
+                uplift=bundle.score,
+                treatment=bundle.t,
+                strategy="overall",
+                k=k,
+            )
         )
-    )
-    return abs(ours - reference)
+    return float(abs(conversions / contacts - reference))
 
 
 def verdict(difference: MetricResult) -> str:
@@ -447,6 +458,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Run K1 and print the result."""
     args = parse_args(argv)
+    code_commit = git_commit()
+    working_tree_dirty = git_dirty()
 
     require_sha256(args.k1_input, EXPECTED_K1_INPUT_SHA256)
     check_k1_input(read_json(args.k1_input))
@@ -478,12 +491,11 @@ def main(argv: list[str] | None = None) -> int:
     uplift_result = policy_metric(uplift)
     response_result = policy_metric(response)
     for bundle, result in ((uplift, uplift_result), (response, response_result)):
-        gap = sklift_crosscheck(bundle, result, k=K)
-        print(f"{bundle.label}: scikit-uplift uplift@k cross-check gap = {gap:.2e}")
-        if gap > SKLIFT_CROSSCHECK_TOLERANCE:
+        gap = crosscheck_gap(bundle, result.value, k=K)
+        print(f"{bundle.label}: uplift@k cross-check gap = {gap:.2e}")
+        if not np.isfinite(gap) or gap > CROSSCHECK_TOLERANCE:
             raise ContractError(
-                f"{bundle.label}: our rate difference disagrees with scikit-uplift "
-                f"(gap {gap:.2e} > {SKLIFT_CROSSCHECK_TOLERANCE})."
+                f"{bundle.label}: uplift@k cross-check failed (gap {gap:.2e})."
             )
     difference = paired_difference(uplift_result, response_result)
 
@@ -504,6 +516,8 @@ def main(argv: list[str] | None = None) -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "protocol": PROTOCOL_PATH,
+        "code_commit": code_commit,
+        "git_dirty": working_tree_dirty,
         "dataset": DATASET,
         "target": TARGET,
         "split_name": SPLIT_NAME,

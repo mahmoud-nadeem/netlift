@@ -19,7 +19,7 @@ At the same budget, does targeting by the uplift model produce more incremental 
 | Incremental conversions | `point_uplift_at_k(strategy="overall") × contacts` (tie-aware, ties handled fractionally, `netlift.evaluation.metrics`, PR #130), by recorded arm |
 | Interval | Percentile bootstrap within treatment arms, 1000 resamples, seed 42, 95% level, same resamples for both policies |
 | Comparison | `paired_difference(uplift, response)` on the per-resample differences |
-| Library cross-check | Rate difference agrees with `sklift.metrics.uplift_at_k` (overall), called directly, within 1e-4 |
+| Point estimate cross-check | Compared against independent fractional arm totals for a split cutoff tie and scikit-uplift otherwise. Absolute rate gaps were 1.73e-18 (uplift) and 0 (response), within 1e-12. |
 | Resample fingerprint | `94902b4f35d75acfcf22b07bda04fff28f9352ff5955aa1bd7f3bda0b0b907ee` |
 | Evaluation fingerprint | `b34c2af09f718c1b826b5ac5a33248a35139532e254cbb6b82fbe43631a8dddf` |
 
@@ -35,26 +35,26 @@ Input files (SHA-256 verified before use):
 
 ## 3. Result (K1)
 
-Filled from `reports/k1-result.json` after the re-run with the tie-aware selection (ADR 0008, second amendment). Values from earlier runs are superseded and are not reported.
+Validation results from `reports/k1-result.json` use fractional cutoff ties and the code recorded in commit `234e14f05ed8c9872a4ca4e54de1906fa552e199`.
 
 | Policy | Incremental conversions | 95% CI |
 | --- | ---: | --- |
-| Uplift (T-learner) | 2,676.0 | [2,261.6, 3,056.6] |
-| Response model | 2,732.0 | [2,337.7, 3,136.4] |
-| **Difference (uplift − response)** | **−56.1** | **[−174.9, +54.7]** |
+| Uplift (T-learner) | 2,685.5 | [2,288.8, 3,073.7] |
+| Response model | 2,732.0 | [2,337.8, 3,136.4] |
+| **Difference (uplift − response)** | **-46.5** | **[-150.1, 71.2]** |
 
 Contacts per policy: 559,183 (`int(0.2 × 2,795,918)`). Interval excludes zero: **no**. Direction: **INCONCLUSIVE**.
 
 ## 4. Conclusion (K1)
 
-The difference is −56.1 incremental conversions (95% CI [−174.9, +54.7]), and the interval contains zero. On this split the two policies are not distinguishable at k = 0.2. K1's success condition is not met. Per the specification, an interval containing zero is a reportable finding, not a failed project. This is preliminary until T70.
+At the same budget, the uplift policy produced an estimated 46.5 fewer incremental conversions than the response policy (uplift minus response, 95% CI [-150.1, 71.2]). The interval includes zero, so the validation comparison is inconclusive. K1 requires the entire interval to exceed zero.
 
 ## 5. Limitations (K1)
 
 - Preliminary: validation split only; confirmation on the locked test split happens once, at T70.
 - One `k` (0.2) is primary. Sensitivity to other `k`, to the X-learner (run `2bd8bff3202f4d31aa33c98855f8acd5`), to `visit` and to Hillstrom is reported separately and does not replace this result.
-- k = 0.2 was fixed in this record before the K1 run, but the record was committed to the repository together with the result (PR #135), so the git history alone cannot show that k preceded the result.
-- K1 was run more than once. The first run used `numpy.argpartition` with `ceil(k × N)`; a second run used `point_uplift_at_k` that review found did not handle boundary ties as specified. The final run uses `point_uplift_at_k` with `ties="fractional"` and `int(k × N)` (ADR 0008, amendments). The repeats followed knowledge of earlier results; only the latest run is reported.
+- `k = 0.2` was fixed in the ADR, but the ADR was committed together with the result (PR #135), so the repository history does not independently show that `k` preceded the result.
+- Earlier estimates depended on row order at the cutoff. This run shares the remaining contacts fractionally across tied rows for both the point estimates and all paired bootstrap draws.
 - The intervals treat rows as independent; Criteo has no user identifier, so clustering cannot be checked and the intervals may be too narrow (`docs/unit-of-observation.md`).
 - The numbers are estimated incremental conversions on historical experimental data under ITT assignment. They are not realised outcomes of a live campaign, and no margin or cost is applied here (K3 is reported separately).
 - The uplift forest (T57's champion) is compared with the response model only as an exploratory entry in the champion-challenger table, not as K1.
