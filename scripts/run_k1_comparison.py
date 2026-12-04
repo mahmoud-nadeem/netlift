@@ -166,7 +166,7 @@ def check_response_manifest(manifest: Mapping[str, object]) -> None:
     check_common_manifest(manifest, "response")
     score_kind = manifest.get("score_kind")
     baseline = manifest.get("baseline")
-    
+
     if score_kind != "response" and "response" not in str(baseline):
         raise ContractError(
             "response manifest has score_kind="
