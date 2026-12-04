@@ -168,14 +168,18 @@ def check_response_manifest(manifest: Mapping[str, object]) -> None:
     score_kind = manifest.get("score_kind")
     baseline = manifest.get("baseline")
 
-    if score_kind != "response" and "response" not in str(baseline):
-        raise ContractError(
-            "response manifest has score_kind="
-            f"{manifest.get('score_kind')!r}, family={manifest.get('family')!r}, "
-            f"role={manifest.get('role')!r}. K1's baseline must be the tuned "
-            "response model (score_kind 'response'); this looks like an uplift "
-            "bundle. Refusing to run."
-        )
+    if score_kind is not None:
+        if score_kind != "response":
+            raise ContractError(
+                f"response manifest has score_kind={score_kind!r}. "
+                "K1's baseline must be the tuned response model (score_kind 'response')."
+            )
+    else:
+        if baseline != "response-model-tuned":
+            raise ContractError(
+                f"response manifest has no score_kind and baseline={baseline!r}, "
+                "expected exactly 'response-model-tuned'."
+            )
 
 
 def check_k1_input(k1_input: Mapping[str, object]) -> None:

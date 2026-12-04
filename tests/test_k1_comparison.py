@@ -145,3 +145,9 @@ def test_informative_scores_beat_random_scores() -> None:
     diff = paired_difference(a, b)
     assert diff.ci_low > 0.0
     assert k1.verdict(diff).startswith("UPLIFT_BETTER")
+
+
+def test_response_manifest_rejects_uplift_with_baseline() -> None:
+    bad = {**GOOD_MANIFEST, "score_kind": "uplift", "baseline": "response_model"}
+    with pytest.raises(ContractError):
+        k1.check_response_manifest(bad)
