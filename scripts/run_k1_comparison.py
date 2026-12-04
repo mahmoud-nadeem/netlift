@@ -288,7 +288,7 @@ def incremental_conversions_at_k(
             "The top-k selection contains only one treatment arm. "
             "Uplift cannot be estimated without both arms."
         )
-        
+
     rate = point_uplift_at_k(y, score, t, k=k, strategy="overall")
     return float(rate) * contacts
 
