@@ -90,7 +90,7 @@ def test_cutoff_tie_provides_control_arm(swap: bool) -> None:
 
 def test_response_manifest_rejects_uplift_bundle() -> None:
     uplift_like = {**GOOD_MANIFEST, "score_kind": "uplift", "family": "x_learner"}
-    with pytest.raises(ContractError, match="uplift bundle"):
+    with pytest.raises(ContractError, match="score_kind='uplift'"):
         k1.check_response_manifest(uplift_like)
 
     # The original test for 'score_kind: response'
