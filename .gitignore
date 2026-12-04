@@ -238,3 +238,6 @@ mlflow.db-journal
 # Their SHA-256 is in the result file. The marker and the results are committed.
 reports/t70/*.npz
 reports/t70/rehearsal/
+
+# T59: the exported champion folder (scripts/export_champion.py); shared as a zip with its SHA-256
+artifacts/
