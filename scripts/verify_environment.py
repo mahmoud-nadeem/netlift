@@ -28,6 +28,7 @@ PACKAGES: dict[str, str] = {
     "fastapi": "fastapi",
     "pydantic": "pydantic",
     "uvicorn": "uvicorn",
+    "SQLAlchemy": "sqlalchemy",
     "numpy": "numpy",
     "pandas": "pandas",
     "scipy": "scipy",
