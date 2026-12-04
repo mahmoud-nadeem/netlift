@@ -60,7 +60,7 @@ response model's strong showing is reported as a finding.
 |---|---|---|
 | **K1** incremental conversions against the response model at equal budget | **Inconclusive on validation:** uplift minus response = **−46.5 incremental conversions, 95% CI [−150.1, +71.2]** at k = 0.2 (559,183 contacts). The interval contains zero, so K1's success condition (interval entirely above zero) is not met. *Validation, in review (#135, #140).* | `reports/k1-result.json` and `reports/central-comparison.md` on #140's branch, `scripts/run_k1_comparison.py` |
 | **K2** Qini and AUUC | The champion's validation Qini is 0.158352 [0.127605, 0.189846] and AUUC 0.005110 [0.004186, 0.006051]; both intervals lie above zero. *Validation; the success condition is judged on the locked test split, which is unopened.* | `reports/t57-champion-challenger.json` |
-| **K3** incremental profit per unit of spend | Reported as a break-even value, with no cost or margin assumed (below). | `reports/t57-champion-challenger.json` |
+| **K3** incremental profit per unit of spend | Reported as a break-even value, with no cost or margin assumed (below), and beside it a profit example with stated assumptions. | `reports/t57-champion-challenger.json`; `reports/validation-comparisons.json` on #146 |
 | **K4** negative control | **Pending #119.** The full validation run was requested on #119 and is not merged. | — |
 | **K5** calibration | **Not measured.** K5 needs the replay simulator (T61), which was cut from this semester. | — |
 | **K6** randomization integrity | See section 4. | `reports/randomization-integrity.md` |
@@ -92,6 +92,73 @@ more than about 208 times the cost per contact (1/q; 182 to 244 across the inter
 ratio a user picks, the expected profit per unit spent is q·(m/c) − 1. The website's planner takes
 c and m as inputs (section 11 and the user manual).
 
+### Uplift against response: the X-learner
+
+K1's uplift model is the T-learner (ADR 0006). The X-learner, the best uplift model on validation,
+was also compared with the response model, on the table's same 1,000 within-arm resamples
+(`reports/validation-comparisons.json` and `.md`, `scripts/validation_comparisons.py`, on #146).
+Validation, preliminary.
+
+| Metric | X-learner | Response model | X-learner minus response |
+|---|---|---|---|
+| Qini | 0.193254 [0.162823, 0.223754] | 0.182912 [0.154422, 0.214914] | 0.010342 [−0.004032, 0.025619] |
+| AUUC | 0.006249 [0.005323, 0.007133] | 0.005924 [0.005083, 0.006815] | 0.000325 [−0.000141, 0.000838] |
+| uplift@10% | 0.008374 [0.006939, 0.009751] | 0.007986 [0.006496, 0.009450] | 0.000388 [−0.000069, 0.000903] |
+| uplift@20% | 0.004991 [0.004285, 0.005679] | 0.004886 [0.004181, 0.005609] | 0.000106 [−0.000125, 0.000351] |
+| uplift@30% | 0.003538 [0.003091, 0.003998] | 0.003482 [0.003035, 0.003957] | 0.000056 [−0.000092, 0.000206] |
+
+At k = 0.2 (559,183 contacts), the X-learner gave 2,791.1 incremental conversions
+[2,395.8, 3,175.5] and the response model 2,732.0 [2,337.8, 3,136.4]; the difference is 59.1
+[−70.0, 196.4]. **All six paired intervals contain zero: on validation, the best uplift model
+and the tuned response model are not distinguishable.** Spearman's rank correlation between the
+two models' validation scores is 0.7092 (2,795,918 rows), so they rank customers similarly but
+not identically. T70 reports the same comparison on the locked test split (ADR 0010).
+
+### A profit example under stated assumptions
+
+K3's break-even value assumes nothing. To show what the decision layer does with money, this
+example fixes a cost and a margin in `config/t70.yaml` before T70's freeze. They are assumptions
+from published benchmarks, not measurements of any real campaign:
+
+- **Margin per conversion** m = $61.22 × 40% = **$24.49**. $61.22 is the median average order
+  value on paid channels, August 2025 to July 2026, in Triple Whale's benchmark data; 40% sits
+  inside the 15% to 70% gross-margin range across product categories reported by Flowium.
+- **Cost per contact** c = 10 impressions × $11.66 CPM / 1,000 = **$0.117**. $11.66 is the
+  lowest industry CPM in the same Triple Whale table; 10 impressions per contacted customer is
+  our assumption, with 5 ($0.058) and 20 ($0.233) as sensitivity.
+
+Incremental profit is m × incremental conversions − c × contacts, for three policies on the same
+resamples (`reports/validation-comparisons.json`):
+
+| Policy (validation, 10 impressions) | Contacts | Incremental conversions | Incremental profit |
+|---|---|---|---|
+| Champion with the decision layer, profit-maximising | 43,663 | 1,076.7 [752.7, 1,415.6] | $21,275 [$13,352, $29,575] |
+| Top 20% by response score | 559,183 | 2,732.0 [2,337.8, 3,136.4] | $1,701 [−$7,954, $11,603] |
+| Top 20% by the champion's score | 559,183 | 2,445.0 [2,039.2, 2,848.9] | −$5,329 [−$15,264, $4,562] |
+
+Paired differences in incremental profit:
+
+| Impressions per contact (c) | Decision layer minus response top 20% | Decision layer minus champion top 20% | Champion top 20% minus response top 20% |
+|---|---|---|---|
+| 5 ($0.058) | −$6,225 [−$11,030, −$1,076] | $804 [−$3,641, $5,570] | −$7,029 [−$9,578, −$3,843] |
+| 10 ($0.117) | $19,575 [$12,543, $26,340] | $26,604 [$20,299, $33,154] | −$7,029 [−$9,578, −$3,843] |
+| 20 ($0.233) | $76,269 [$68,906, $83,801] | $83,299 [$76,077, $90,423] | −$7,029 [−$9,578, −$3,843] |
+
+In the measured form: at 10 impressions, the decision layer contacts 43,663 customers (7.8% of
+the 20% budget's contacts) and earns $19,575 [$12,543, $26,340] more than contacting the top 20%
+by response score. At 20 impressions both 20% policies lose money and the decision layer does
+not. At 5 impressions contact is cheap enough that the wider response-ranked list earns more,
+by $6,225 [$1,076, $11,030]. The result depends on c/m, which is why K3 is reported as a
+break-even value and this table as an example.
+
+Two cautions. First, the decision layer contacts customers whose score is above c/m in deciles
+recommended `contact`; at every cost here c/m is above decile 1's lower edge, so every contacted
+customer is in decile 1. Decile 1's verdict was set on these same validation rows, although its
+interval [0.0058, 0.0087] is far from zero (section 8). The test split (T70) gives the number
+without that overlap. Second, at k = 0.2 the champion's ranking loses to the response model's
+by 7,029 [3,843, 9,578], consistent with section 7.2: the decision layer's gain comes from
+contacting fewer, higher-uplift customers, not from a better ranking at 20%.
+
 ## 7.4 The negative control (K4)
 
 The negative control re-runs the pipeline with the treatment indicator permuted; the measured
@@ -101,7 +168,18 @@ split (seed 42, 1,000 resamples). **The result is pending #119** and is not repo
 
 ## 7.5 The locked-test confirmation (T70)
 
-**The locked test split is still unopened.** Its opening procedure is in review (#136), and the
-script that opens it once, writes the persistent marker and evaluates K1–K4 in one pass is not
-yet written. No locked-test number exists, and this report claims none. If T70 does not run this
-semester, the champion remains confirmed on validation only, and the presentation says so.
+**The locked test split is still unopened.** The procedure is ADR 0010 (#146): Ali's record from
+#136 with the corrections of the 1 Dec review, and the script that opens the split once, writes
+the persistent marker before any row is released, and evaluates everything in one pass. The pass
+scores all four models and reports K1 as pre-registered (the T-learner against the response
+model), the X-learner against the response model, K3's break-even q, the profit example, and the
+champion's decile intervals on test next to validation's. K4 is in the pass only if #119 is
+merged before the freeze.
+
+It is scheduled for **Sat 5 Dec 2026 at 14:00 Cairo**, with a 17:00 fallback, once the record and
+#146 are approved and merged, the freeze is tagged and a rehearsal on the frozen tag has passed.
+A dry-run rehearsal on validation on 4 Dec reproduced the T-learner's, the X-learner's and the
+response model's saved validation scores exactly, the champion's Qini, and K1 to every printed
+digit, in 82 minutes. **No locked-test number exists
+yet, and this report claims none.** If the split is not opened by 17:00 on 5 Dec, it stays locked
+this semester, every result stays labelled validation, and the presentation says so.

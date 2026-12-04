@@ -35,6 +35,12 @@ minimum for `insufficient_control_data`.
 - decile 8 abstains because its interval contains zero;
 - no decile is a sleeping dog on validation.
 
+**The verdicts stay as validation set them.** The forest was not selected on validation (ADR 0006
+reads out-of-fold Qini inside the training split), so its validation decile intervals carry no
+selection bias from the choice of model. At T70, each test customer is placed in a decile by the
+same frozen validation edges, and each decile's test uplift and interval are reported next to
+validation's (ADR 0010, `measure_with_edges`). Nothing is re-set from the test numbers.
+
 ## 8.2 Policy modes
 
 `src/netlift/decision/policy.py` (#131), and the planner's cost accounting
