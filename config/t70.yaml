@@ -37,8 +37,18 @@ search_report: reports/t57-criteo-conversion-search.json
 # the 22 Nov refit; the file has one commit (c6d1a77) and never changed.
 search_report_sha256: 809cf5719bc93375759a315c5f2b5b2ffb2733e5d7f1928520ac66d787475341
 
-# The rehearsal on validation must reproduce K1 as #135 (with #140) reports it.
+# The rehearsal on validation must reproduce K1 as #135 reports it with #140
+# (reports/k1-result.json on #140). Point values and fingerprints are compared exactly;
+# interval bounds with a relative tolerance of 1e-9 (rehearsal_check).
 rehearsal_expected_k1:
-  uplift_incremental_conversions: 2685.467434689625
-  response_incremental_conversions: 2732.0018127500384
-  difference: -46.534378060413474
+  uplift:
+    value: 2685.467434689625
+    ci: [2288.8128105629435, 3073.704886650803]
+  response:
+    value: 2732.0018127500384
+    ci: [2337.7614102636853, 3136.3731579606306]
+  difference:
+    value: -46.534378060413474
+    ci: [-150.07058949539527, 71.1951887627851]
+  resample_fingerprint: 94902b4f35d75acfcf22b07bda04fff28f9352ff5955aa1bd7f3bda0b0b907ee
+  evaluation_fingerprint: b34c2af09f718c1b826b5ac5a33248a35139532e254cbb6b82fbe43631a8dddf

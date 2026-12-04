@@ -41,6 +41,7 @@ import hashlib
 import io
 import json
 import logging
+import math
 import os
 import subprocess
 import sys
@@ -303,6 +304,8 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
             **scaled,
             "verdict": verdict,
             "q": {"value": uplift.value, "ci": [uplift.ci_low, uplift.ci_high]},
+            "resample_fingerprint": uplift.resample_fingerprint,
+            "evaluation_fingerprint": uplift.evaluation_fingerprint,
         }
 
     primary_k = float(config["k1"]["primary_k"])
@@ -377,6 +380,34 @@ def k1_conversions(
             ("difference", difference),
         )
     }
+
+
+BOUND_RELATIVE_TOLERANCE = 1e-9
+
+
+def rehearsal_check(
+    k1: Mapping[str, Any],
+    expected: Mapping[str, Any],
+    rel_tol: float = BOUND_RELATIVE_TOLERANCE,
+) -> dict[str, bool]:
+    """Whether the rehearsal reproduces #135's K1: each comparison, and ``all``.
+
+    Point values and both fingerprints must be exact. Interval bounds may differ by a
+    relative 1e-9: the same resamples on another machine moved a bound by 9e-13
+    (summation order), while different resamples move it by about one conversion
+    (relative ~1e-2), which this still catches.
+    """
+    checks: dict[str, bool] = {}
+    for part in ("uplift", "response", "difference"):
+        checks[f"{part}_value"] = k1[part]["value"] == expected[part]["value"]
+        checks[f"{part}_ci"] = all(
+            math.isclose(got, want, rel_tol=rel_tol, abs_tol=0.0)
+            for got, want in zip(k1[part]["ci"], expected[part]["ci"], strict=True)
+        )
+    for fingerprint in ("resample_fingerprint", "evaluation_fingerprint"):
+        checks[fingerprint] = k1[fingerprint] == expected[fingerprint]
+    checks["all"] = all(checks.values())
+    return checks
 
 
 def asdict_light(result: MetricResult) -> dict[str, Any]:
@@ -541,15 +572,9 @@ def run(command: str, args: argparse.Namespace) -> int:
         **evaluate(inputs, config),
     }
     if command == "rehearse":
-        expected = config["rehearsal_expected_k1"]
-        got = result["K1"]
-        result["rehearsal_reproduces_k1"] = {
-            "uplift": got["uplift"]["value"]
-            == expected["uplift_incremental_conversions"],
-            "response": got["response"]["value"]
-            == expected["response_incremental_conversions"],
-            "difference": got["difference"]["value"] == expected["difference"],
-        }
+        result["rehearsal_reproduces_k1"] = rehearsal_check(
+            result["K1"], config["rehearsal_expected_k1"]
+        )
         (out / "rehearsal-result.json").write_text(
             json.dumps(result, indent=2, default=float) + "\n", encoding="utf-8"
         )

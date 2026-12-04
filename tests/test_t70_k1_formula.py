@@ -97,3 +97,52 @@ def test_k1_matches_the_140_formula_bit_for_bit() -> None:
     )
     expected = formula_140(y, t, scores)
     assert script == expected  # == on floats: bit-identical, no tolerance
+
+
+def expected_k1() -> dict:
+    """#140's K1, as config/t70.yaml freezes it for the rehearsal."""
+    return load_script().load_config()["rehearsal_expected_k1"]
+
+
+def rehearsal_k1(**changes: float) -> dict:
+    """A rehearsal K1 block equal to the expected one, with chosen bounds shifted."""
+    import copy
+
+    k1 = copy.deepcopy(expected_k1())
+    for key, shift in changes.items():
+        part, bound = key.rsplit("_", 1)
+        k1[part]["ci"][0 if bound == "low" else 1] += shift
+    return k1
+
+
+def test_the_same_k1_passes_every_check() -> None:
+    checks = load_script().rehearsal_check(rehearsal_k1(), expected_k1())
+    assert all(checks.values()) and checks["all"]
+
+
+def test_a_bound_moved_by_cross_machine_rounding_passes() -> None:
+    """9e-13 was measured between machines; 1e-13 on a bound of ~71 is well inside."""
+    checks = load_script().rehearsal_check(
+        rehearsal_k1(difference_high=1e-13), expected_k1()
+    )
+    assert checks["difference_ci"] and checks["all"]
+
+
+def test_a_bound_moved_by_one_conversion_fails() -> None:
+    """Different resamples move a bound by about one conversion."""
+    checks = load_script().rehearsal_check(
+        rehearsal_k1(difference_high=1.0), expected_k1()
+    )
+    assert not checks["difference_ci"] and not checks["all"]
+
+
+def test_point_values_and_fingerprints_are_exact() -> None:
+    module = load_script()
+    k1 = rehearsal_k1()
+    k1["difference"]["value"] = float(np.nextafter(k1["difference"]["value"], 0.0))
+    checks = module.rehearsal_check(k1, expected_k1())
+    assert not checks["difference_value"] and not checks["all"]
+    k1 = rehearsal_k1()
+    k1["resample_fingerprint"] = "0" * 64
+    checks = module.rehearsal_check(k1, expected_k1())
+    assert not checks["resample_fingerprint"] and not checks["all"]
