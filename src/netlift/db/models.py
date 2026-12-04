@@ -5,7 +5,10 @@ scoring run are here: ``replay_scenario``, ``campaign``, ``customer_snapshot``,
 ``model_version``, ``scoring_run`` and ``score``. Critical rules are enforced in
 the database, not only in the application:
 
-* a score can only point to a snapshot of its own customer (composite FK);
+* a score can only point to a snapshot of its own customer and its own dataset;
+* the dataset is carried down the chain replay_scenario -> campaign ->
+  scoring_run -> score by composite foreign keys, so a score can never use
+  features from another dataset than its campaign's scenario;
 * a non-confident verdict can never carry ``contact`` or ``suppress`` (CHECK);
 * every foreign key is RESTRICT, so audit rows never disappear by cascade.
 """
@@ -49,11 +52,16 @@ class ReplayScenario(Base):
     __tablename__ = "replay_scenario"
     __table_args__ = (
         CheckConstraint(
-            "dataset IN ('criteo', 'hillstrom')", name="ck_replay_scenario_dataset"
+            "dataset IN ('criteo', 'hillstrom')",
+            name="ck_replay_scenario_dataset",
         ),
         CheckConstraint("cost_per_contact >= 0", name="ck_replay_scenario_cost"),
         CheckConstraint("margin >= 0", name="ck_replay_scenario_margin"),
         CheckConstraint("budget >= 0", name="ck_replay_scenario_budget"),
+        # Target of the composite FK from campaign.
+        UniqueConstraint(
+            "replay_scenario_id", "dataset", name="uq_replay_scenario_id_dataset"
+        ),
     )
 
     replay_scenario_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
@@ -71,20 +79,27 @@ class ReplayScenario(Base):
 class Campaign(Base):
     __tablename__ = "campaign"
     __table_args__ = (
+        # The campaign's dataset is a copy of its scenario's dataset; the
+        # composite FK makes the database reject any mismatch.
+        ForeignKeyConstraint(
+            ["replay_scenario_id", "dataset"],
+            ["replay_scenario.replay_scenario_id", "replay_scenario.dataset"],
+            name="fk_campaign_scenario_dataset",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "state IN ('defined', 'scored', 'allocated', 'revealed', 'measured')",
             name="ck_campaign_state",
         ),
+        # Target of the composite FK from scoring_run.
+        UniqueConstraint("campaign_id", "dataset", name="uq_campaign_id_dataset"),
         Index("ix_campaign_replay_scenario_id", "replay_scenario_id"),
         Index("ix_campaign_state", "state"),
     )
 
     campaign_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
-    replay_scenario_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid,
-        ForeignKey("replay_scenario.replay_scenario_id", ondelete="RESTRICT"),
-        nullable=False,
-    )
+    replay_scenario_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    dataset: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -95,14 +110,18 @@ class CustomerSnapshot(Base):
     __tablename__ = "customer_snapshot"
     __table_args__ = (
         CheckConstraint(
-            "dataset IN ('criteo', 'hillstrom')", name="ck_customer_snapshot_dataset"
+            "dataset IN ('criteo', 'hillstrom')",
+            name="ck_customer_snapshot_dataset",
         ),
         UniqueConstraint(
             "dataset", "customer_id", "as_of_date", name="uq_customer_snapshot_natural"
         ),
-        # Target of the composite FK from score.
+        # Target of the composite FK from score: same snapshot, customer and dataset.
         UniqueConstraint(
-            "snapshot_id", "customer_id", name="uq_customer_snapshot_id_customer"
+            "snapshot_id",
+            "customer_id",
+            "dataset",
+            name="uq_customer_snapshot_id_customer_dataset",
         ),
     )
 
@@ -136,20 +155,27 @@ class ModelVersion(Base):
 class ScoringRun(Base):
     __tablename__ = "scoring_run"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["campaign_id", "dataset"],
+            ["campaign.campaign_id", "campaign.dataset"],
+            name="fk_scoring_run_campaign_dataset",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "status IN ('running', 'succeeded', 'failed', 'blocked_data_quality')",
             name="ck_scoring_run_status",
         ),
         CheckConstraint("n_scored >= 0", name="ck_scoring_run_n_scored"),
         CheckConstraint("finished_at >= started_at", name="ck_scoring_run_finished"),
+        # Target of the composite FK from score.
+        UniqueConstraint("scoring_run_id", "dataset", name="uq_scoring_run_id_dataset"),
         Index("ix_scoring_run_campaign_started", "campaign_id", "started_at"),
         Index("ix_scoring_run_model_version_id", "model_version_id"),
     )
 
     scoring_run_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
-    campaign_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("campaign.campaign_id", ondelete="RESTRICT"), nullable=False
-    )
+    campaign_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    dataset: Mapped[str] = mapped_column(Text, nullable=False)
     model_version_id: Mapped[uuid.UUID] = mapped_column(
         Uuid,
         ForeignKey("model_version.model_version_id", ondelete="RESTRICT"),
@@ -166,16 +192,30 @@ class ScoringRun(Base):
 class Score(Base):
     __tablename__ = "score"
     __table_args__ = (
+        # The score's dataset must be its run's dataset (and so its campaign's
+        # and scenario's) ...
         ForeignKeyConstraint(
-            ["snapshot_id", "customer_id"],
-            ["customer_snapshot.snapshot_id", "customer_snapshot.customer_id"],
-            name="fk_score_snapshot_customer",
+            ["scoring_run_id", "dataset"],
+            ["scoring_run.scoring_run_id", "scoring_run.dataset"],
+            name="fk_score_run_dataset",
+            ondelete="RESTRICT",
+        ),
+        # ... and the snapshot must be of the same customer in the same dataset.
+        ForeignKeyConstraint(
+            ["snapshot_id", "customer_id", "dataset"],
+            [
+                "customer_snapshot.snapshot_id",
+                "customer_snapshot.customer_id",
+                "customer_snapshot.dataset",
+            ],
+            name="fk_score_snapshot_customer_dataset",
             ondelete="RESTRICT",
         ),
         CheckConstraint("uplift_ci_hi >= uplift_ci_lo", name="ck_score_ci_order"),
         CheckConstraint("decile BETWEEN 1 AND 10", name="ck_score_decile"),
         CheckConstraint(
-            "segment_label IN ('persuadable', 'sure_thing', 'lost_cause', 'sleeping_dog', 'unknown')",
+            "segment_label IN "
+            "('persuadable', 'sure_thing', 'lost_cause', 'sleeping_dog', 'unknown')",
             name="ck_score_segment_label",
         ),
         CheckConstraint(
@@ -183,7 +223,8 @@ class Score(Base):
             name="ck_score_recommendation",
         ),
         CheckConstraint(
-            "verdict IN ('confident', 'insufficient_evidence', 'insufficient_control_data')",
+            "verdict IN "
+            "('confident', 'insufficient_evidence', 'insufficient_control_data')",
             name="ck_score_verdict",
         ),
         CheckConstraint(
@@ -195,12 +236,9 @@ class Score(Base):
         Index("ix_score_snapshot_customer", "snapshot_id", "customer_id"),
     )
 
-    scoring_run_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid,
-        ForeignKey("scoring_run.scoring_run_id", ondelete="RESTRICT"),
-        primary_key=True,
-    )
+    scoring_run_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     customer_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    dataset: Mapped[str] = mapped_column(Text, nullable=False)
     snapshot_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
     uplift_score: Mapped[float] = mapped_column(Float, nullable=False)
     uplift_ci_lo: Mapped[float] = mapped_column(Float, nullable=False)
