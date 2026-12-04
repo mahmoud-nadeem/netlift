@@ -226,3 +226,15 @@ def test_cli_returns_2_on_malformed_yaml(
     bad.write_text("seed: [unclosed\n")
     monkeypatch.setattr("netlift.data.leakage.load_config", lambda: load_config(bad))
     assert main(["--dataset", "criteo"]) == 2
+
+
+@pytest.mark.parametrize("blank", ["", " ", "   ", "\t", "\n"])
+def test_forbidden_columns_rejects_blank_names(blank: str) -> None:
+    with pytest.raises(ConfigError):
+        forbidden_columns({"leakage": {"forbidden_columns": [blank]}})
+
+
+def test_forbidden_columns_rejects_blank_name_among_valid_ones() -> None:
+    cfg = {"leakage": {"forbidden_columns": ["conversion", "  "]}}
+    with pytest.raises(ConfigError):
+        forbidden_columns(cfg)

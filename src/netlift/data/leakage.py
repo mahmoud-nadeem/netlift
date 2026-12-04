@@ -36,7 +36,12 @@ def forbidden_columns(cfg: dict[str, Any]) -> frozenset[str]:
         or not all(isinstance(c, str) for c in cols)
     ):
         raise ConfigError("leakage.forbidden_columns must be a non-empty name list.")
-    return frozenset(c.strip().lower() for c in cols)
+    names = [c.strip().lower() for c in cols]
+    if not all(names):
+        raise ConfigError(
+            "leakage.forbidden_columns must not contain empty or blank names."
+        )
+    return frozenset(names)
 
 
 def audit_columns(
