@@ -48,6 +48,7 @@ erDiagram
     campaign {
         uuid campaign_id PK
         uuid replay_scenario_id FK
+        text dataset
         text state
         timestamptz created_at
     }
@@ -83,6 +84,7 @@ erDiagram
     scoring_run {
         uuid scoring_run_id PK
         uuid campaign_id FK
+        text dataset
         uuid model_version_id FK
         text status
         int n_scored
@@ -92,6 +94,7 @@ erDiagram
     score {
         uuid scoring_run_id PK, FK
         text customer_id PK
+        text dataset
         uuid snapshot_id FK
         numeric uplift_score
         numeric uplift_ci_lo
@@ -144,6 +147,7 @@ The definition of a replay: which dataset, and the economic parameters used by t
 | `budget` | numeric(14,2) | NN, CHECK >= 0 | |
 | `split_seed` | integer | NN | Seed of the stratified split, for reproducibility |
 | `created_at` | timestamptz | NN, default `now()` | |
+| | | UK (`replay_scenario_id`, `dataset`) | Target of the composite foreign key from `campaign` |
 
 ### 3.2 `campaign`
 
@@ -152,9 +156,12 @@ One execution of a scenario. Carries the campaign lifecycle state.
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `campaign_id` | uuid | PK | |
-| `replay_scenario_id` | uuid | NN, FK to `replay_scenario` | |
+| `replay_scenario_id` | uuid | NN | Part of the composite foreign key below |
+| `dataset` | text | NN | Copy of the scenario's dataset |
 | `state` | text | NN, CHECK in (`defined`, `scored`, `allocated`, `revealed`, `measured`) | State machine from the spec |
 | `created_at` | timestamptz | NN, default `now()` | |
+| | | FK (`replay_scenario_id`, `dataset`) to `replay_scenario` (`replay_scenario_id`, `dataset`) | The campaign's dataset must be its scenario's dataset |
+| | | UK (`campaign_id`, `dataset`) | Target of the composite foreign key from `scoring_run` |
 
 ### 3.3 `customer_snapshot`
 
@@ -168,7 +175,7 @@ Customer features as of a date. Features differ per dataset (Criteo has anonymis
 | `as_of_date` | date | NN | |
 | `features` | jsonb | NN | Feature name to value |
 | | | UK (`dataset`, `customer_id`, `as_of_date`) | Natural key |
-| | | UK (`snapshot_id`, `customer_id`) | Target of the composite foreign key from `score`: a score can only point to a snapshot of its own customer |
+| | | UK (`snapshot_id`, `customer_id`, `dataset`) | Target of the composite foreign key from `score`: a score can only point to a snapshot of its own customer and its own dataset |
 
 ### 3.4 `treatment_assignment`
 
@@ -216,12 +223,15 @@ One batch scoring of a campaign with one model version.
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `scoring_run_id` | uuid | PK | |
-| `campaign_id` | uuid | NN, FK to `campaign` | |
+| `campaign_id` | uuid | NN | Part of the composite foreign key below |
+| `dataset` | text | NN | Copy of the campaign's dataset |
 | `model_version_id` | uuid | NN, FK to `model_version` | |
 | `status` | text | NN, CHECK in (`running`, `succeeded`, `failed`, `blocked_data_quality`) | The spec blocks a scoring run on data-quality failure |
 | `n_scored` | integer | CHECK >= 0 | |
 | `started_at` | timestamptz | NN | |
 | `finished_at` | timestamptz | CHECK >= `started_at` | Null while running |
+| | | FK (`campaign_id`, `dataset`) to `campaign` (`campaign_id`, `dataset`) | The run's dataset must be its campaign's dataset |
+| | | UK (`scoring_run_id`, `dataset`) | Target of the composite foreign key from `score` |
 
 ### 3.8 `score`
 
@@ -229,9 +239,10 @@ One row per customer per run. Columns mirror the Model Output Schema contract.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `scoring_run_id` | uuid | PK part 1, FK to `scoring_run` | |
+| `scoring_run_id` | uuid | PK part 1 | Part of the composite foreign key `fk_score_run_dataset` below |
 | `customer_id` | text | PK part 2 | |
-| `snapshot_id` | uuid | NN | Exact features that were scored; see the composite foreign key below |
+| `dataset` | text | NN | Dataset of the run; see the composite foreign keys below |
+| `snapshot_id` | uuid | NN | Exact features that were scored; see the composite foreign keys below |
 | `uplift_score` | double precision | NN | |
 | `uplift_ci_lo` | double precision | NN | `uplift_ci_95[0]` |
 | `uplift_ci_hi` | double precision | NN, CHECK >= `uplift_ci_lo` | `uplift_ci_95[1]` |
@@ -247,7 +258,8 @@ Table-level constraints:
 
 | Constraint | Rule | Purpose |
 |---|---|---|
-| `fk_score_snapshot_customer` | FK (`snapshot_id`, `customer_id`) to `customer_snapshot` (`snapshot_id`, `customer_id`) | The snapshot must belong to the same customer as the score |
+| `fk_score_run_dataset` | FK (`scoring_run_id`, `dataset`) to `scoring_run` (`scoring_run_id`, `dataset`) | The score's dataset is its run's dataset and, through `campaign`, its scenario's dataset |
+| `fk_score_snapshot_customer_dataset` | FK (`snapshot_id`, `customer_id`, `dataset`) to `customer_snapshot` (`snapshot_id`, `customer_id`, `dataset`) | The snapshot must belong to the same customer and the same dataset as the score |
 | `ck_score_verdict_recommendation` | `CHECK (verdict = 'confident' OR recommendation = 'no_action')` | A non-confident verdict (`insufficient_evidence`, `insufficient_control_data`) can never produce `contact` or `suppress` |
 
 ### 3.9 `outcome_observation`
@@ -285,15 +297,15 @@ One monitored metric for one model version over one time window (feature drift, 
 
 | Parent | Child | Cardinality | On delete |
 |---|---|---|---|
-| `replay_scenario` | `campaign` | 1 to many | RESTRICT |
+| `replay_scenario` | `campaign` | 1 to many (key: `replay_scenario_id`, `dataset`) | RESTRICT |
 | `campaign` | `treatment_assignment` | 1 to many | RESTRICT |
 | `treatment_assignment` | `holdout_membership` | 1 to 0..1 (key: `campaign_id`, `customer_id`, `arm`) | RESTRICT |
-| `campaign` | `scoring_run` | 1 to many | RESTRICT |
+| `campaign` | `scoring_run` | 1 to many (key: `campaign_id`, `dataset`) | RESTRICT |
 | `treatment_assignment` | `outcome_observation` | 1 to 0..1 (key: `campaign_id`, `customer_id`) | RESTRICT |
 | `model_version` | `scoring_run` | 1 to many | RESTRICT |
 | `model_version` | `drift_report` | 1 to many | RESTRICT |
-| `scoring_run` | `score` | 1 to many | RESTRICT |
-| `customer_snapshot` | `score` | 1 to many (key: `snapshot_id`, `customer_id`) | RESTRICT |
+| `scoring_run` | `score` | 1 to many (key: `scoring_run_id`, `dataset`) | RESTRICT |
+| `customer_snapshot` | `score` | 1 to many (key: `snapshot_id`, `customer_id`, `dataset`) | RESTRICT |
 
 All foreign keys use `RESTRICT`. Audit records (assignments, holdouts, scores, outcomes) must never disappear through a cascade; removal happens only through the retention policy (section 7).
 
@@ -331,7 +343,8 @@ The schema is in third normal form: every non-key column depends on the key, the
 | `score.top_drivers` is `jsonb` | A variable-length list of `{feature, contribution}` that is always read with its score. A child table would add millions of rows with no query that needs them separately. |
 | `score.decile`, `score.segment_label` and `score.expected_incremental_profit` are stored | They are derivable from the uplift score and scenario parameters, but they are stored so that a historical score shows what was actually reported, even if the derivation logic changes later. They are presentational and must never be read as ground truth. |
 | `model_version.evaluation_summary` is `jsonb` | An attached snapshot of metrics at registration, not queried relationally. The full history stays in MLflow. |
-| `score.customer_id` is repeated beside `snapshot_id` | `customer_id` is part of the key required by the spec; `snapshot_id` records the exact features used. They agree by construction: the composite foreign key (`snapshot_id`, `customer_id`) makes a mismatch impossible at the database level. |
+| `score.customer_id` is repeated beside `snapshot_id` | `customer_id` is part of the key required by the spec; `snapshot_id` records the exact features used. They agree by construction: the composite foreign key (`snapshot_id`, `customer_id`, `dataset`) makes a mismatch impossible at the database level. |
+| `dataset` is repeated on `campaign`, `scoring_run` and `score` | It is derivable from `replay_scenario`, but `customer_id` is unique only within a dataset (section 1). Carrying `dataset` down the chain with composite foreign keys lets the database reject a score whose snapshot comes from another dataset than its campaign's scenario. The copies cannot disagree: each one is tied to its parent's value by a foreign key. |
 
 ## 7. Retention policy (proposal)
 
@@ -366,7 +379,7 @@ The spec requires a stated retention policy but does not give the periods. The v
 | Model Output Schema fields | `score` columns and `model_version.version_label` |
 | No recommendation without a verdict | `score.verdict` NOT NULL |
 | A non-confident verdict never yields `contact` or `suppress` | `ck_score_verdict_recommendation` CHECK on `score` |
-| A score uses a snapshot of its own customer | Composite FK (`snapshot_id`, `customer_id`) on `score` |
+| A score uses a snapshot of its own customer and dataset | Composite FK (`snapshot_id`, `customer_id`, `dataset`) on `score`; the dataset chain `replay_scenario` to `campaign` to `scoring_run` to `score` |
 | Only control customers are held out; outcomes only for assigned customers | Composite FKs on `holdout_membership` and `outcome_observation` |
 | Campaign and model lifecycle states | `campaign.state`, `model_version.stage` |
 | Data-quality failure blocks a scoring run | `scoring_run.status = 'blocked_data_quality'` |

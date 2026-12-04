@@ -76,8 +76,8 @@ BATCH_RESERVED_COLUMNS = {"customer_id", "contact_cost", "conversion_margin"}
     description=(
         "Returns the frozen T36 eleven-field scoring response. The expected profit is "
         "calculated using the request's contact_cost and conversion_margin; those "
-        "assumptions are echoed in response headers. T45 currently returns "
-        "deterministic mocks."
+        "assumptions are echoed in response headers. X-NetLift-Mock says whether the "
+        "score is a deterministic mock or the champion's."
     ),
 )
 async def score_customer(
@@ -90,7 +90,7 @@ async def score_customer(
     response.headers["X-NetLift-Conversion-Margin"] = _number_header(
         payload.conversion_margin
     )
-    response.headers["X-NetLift-Mock"] = "true"
+    response.headers["X-NetLift-Mock"] = "true" if service.is_mock else "false"
     return result
 
 
@@ -218,8 +218,12 @@ async def score_batch(
         "total_expected_incremental_profit": sum(
             item.expected_incremental_profit for item in results
         ),
-        "is_mock": True,
-        "message": "Synthetic mock scores; not measured model output.",
+        "is_mock": service.is_mock,
+        "message": (
+            "Synthetic mock scores; not measured model output."
+            if service.is_mock
+            else f"Scores from {results[0].model_version}; preliminary until T70."
+        ),
     }
     archive = _build_result_archive(results, summary)
     return Response(
@@ -227,7 +231,7 @@ async def score_batch(
         media_type="application/zip",
         headers={
             "Content-Disposition": 'attachment; filename="netlift-scores.zip"',
-            "X-NetLift-Mock": "true",
+            "X-NetLift-Mock": "true" if service.is_mock else "false",
         },
     )
 

@@ -1,0 +1,44 @@
+# NetLift on Docker Compose: the M5 and final-presentation deployment (Azure is future
+# work this semester).
+#
+#   docker compose up --build   # API on http://localhost:8000, dashboard on :8501
+#
+# The API serves the champion when NETLIFT_CHAMPION is set and the exported folder is
+# in artifacts/champion/ (scripts/export_champion.py). In PowerShell:
+#
+#   $env:NETLIFT_CHAMPION = "1"; docker compose up --build
+#
+# Without it, the API serves the T45 mock, and every mocked response says so.
+services:
+  api:
+    build: .
+    image: netlift:latest
+    ports:
+      - "8000:8000"
+    environment:
+      NETLIFT_MODEL_DIR: ${NETLIFT_CHAMPION:+/app/champion}
+    volumes:
+      - ./artifacts/champion:/app/champion:ro
+    restart: unless-stopped
+
+  dashboard:
+    # Mohammed's T62 Streamlit dashboard (#127), on the same image as the API.
+    image: netlift:latest
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    environment:
+      NETLIFT_API_URL: http://api:8000
+      PYTHONPATH: /app
+    command:
+      - streamlit
+      - run
+      - dashboard/app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+    healthcheck:
+      disable: true
+    restart: unless-stopped
