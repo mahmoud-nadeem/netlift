@@ -42,8 +42,8 @@ decile_table_sha256: 9313b78f717ca74b6d285e12b491d34d9711ecdc1d32c7d567a5b821cc6
 # c = impressions per contacted customer x CPM / 1000.
 profit_example:
   median_order_value: 61.22     # USD, median AOV, paid channels, Aug 2025-Jul 2026 (Triple Whale)
-  gross_margin: 0.40            # within the 15-70% category ranges (Flowium)
-  cpm: 11.66                    # USD, the lowest industry CPM in the same Triple Whale table
+  gross_margin: 0.40            # our choice, within Flowium's DTC category ranges (15-30% to 50-70%)
+  cpm: 11.66                    # USD, lowest sector CPM in the same Triple Whale page (Automotive)
   impressions_per_contact: 10   # our assumption
   sensitivity_impressions: [5, 20]
   k: 0.2                        # the top-k policies contact int(k N) customers, as K1

@@ -44,8 +44,9 @@ gives every model's unbiased number because no model was chosen on it.
 
 - **One opening per (dataset, seed).** The split does not depend on the target, so the conversion
   and visit views of the Criteo test split are the same rows. Opening either view spends the split
-  for both, under **one marker**. This pass evaluates the **conversion** target only; no visit
-  model is frozen, so the visit view is not evaluated and is not opened later.
+  for both, under **one marker**: opening the conversion view releases the visit view too. No
+  visit model is frozen, so visit sensitivity is not measured at T70, and the visit view is not
+  evaluated afterwards.
 - **Criteo only.** The Hillstrom test split stays locked. Hillstrom is reported from validation.
 - **Synthetic data is exempt.** The marker applies to `criteo` and `hillstrom`. Tests open the
   synthetic fixture freely.
