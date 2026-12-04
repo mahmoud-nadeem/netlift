@@ -475,8 +475,6 @@ def test_an_undefined_resample_raises_and_names_the_resample(
     monkeypatch.setattr(metrics_module.sk_metrics, "qini_auc_score", sometimes_nan)
     with pytest.raises(ContractError, match=r"resample 2.*undefined"):
         _run(qini_coefficient)
-<<<<<<< HEAD
-=======
 
 
 # --------------------------------------------------------------------------- #
@@ -600,4 +598,3 @@ def test_tie_aware_value_is_not_the_mean_over_random_tie_orders() -> None:
     assert by_order == [pytest.approx(0.5), pytest.approx(0.5)]
     tie_aware = point_uplift_at_k(y, score, t, k=0.75, strategy="overall")
     assert tie_aware == pytest.approx(1 / 3)
->>>>>>> b093d9e04ac0b7d6d302585f2b11e69a543f2fd6

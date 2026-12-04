@@ -1,9 +1,5 @@
 """Interface 2 implementations: Qini coefficient, AUUC and uplift@k with bootstrap intervals.
 
-<<<<<<< HEAD
-Every reported number is computed by scikit-uplift (ADR 0001, decision 3). This
-module adds only what neither library provides (ADR 0001, decision 5): the
-=======
 The Qini coefficient and AUUC are computed by scikit-uplift (ADR 0001, decision 3).
 uplift@k is computed here, tie-aware (ADR 0007): scikit-uplift takes the first n rows
 after a stable sort, so when the cut falls inside a block of tied scores its value
@@ -14,7 +10,7 @@ order. It is not the mean of scikit-uplift's uplift@k over random tie orders, wh
 can differ when the tied block mixes the arms (ADR 0007). When the cut does not fall
 inside a tie, the value is exactly scikit-uplift's.
 This module also adds what neither library provides (ADR 0001, decision 5): the
->>>>>>> b093d9e04ac0b7d6d302585f2b11e69a543f2fd6
+
 percentile bootstrap resampled within treatment arms, using the frozen
 ``within_arm_bootstrap_indices`` of ``contracts.py``.
 
@@ -245,8 +241,6 @@ def point_auuc(y: IntArray, uplift: FloatArray, t: IntArray) -> float:
     return quiet_call(sk_metrics.uplift_auc_score, y, uplift, t)
 
 
-<<<<<<< HEAD
-=======
 def top_weights(score: FloatArray, n_size: int) -> FloatArray:
     """Selection weight of each row in the top ``n_size`` rows by score, ties shared.
 
@@ -275,7 +269,6 @@ def _weighted_rate(y: IntArray, weights: FloatArray) -> float:
     return float(np.dot(weights, y)) / total
 
 
->>>>>>> b093d9e04ac0b7d6d302585f2b11e69a543f2fd6
 def point_uplift_at_k(
     y: IntArray,
     uplift: FloatArray,
@@ -284,13 +277,6 @@ def point_uplift_at_k(
     k: float,
     strategy: str,
 ) -> float:
-<<<<<<< HEAD
-    """Treated rate minus control rate in the top ``k`` fraction, by ``strategy``.
-
-    ``k`` must already be a float strictly between 0 and 1.
-    """
-    return quiet_call(sk_metrics.uplift_at_k, y, uplift, t, strategy=strategy, k=k)
-=======
     """Treated rate minus control rate in the top ``k`` fraction, by ``strategy``, ties shared.
 
     ``overall`` takes the top ``int(n * k)`` rows of both arms together;
@@ -315,7 +301,6 @@ def point_uplift_at_k(
         score = uplift[arm]
         rates.append(_weighted_rate(y[arm], top_weights(score, int(len(score) * k))))
     return rates[0] - rates[1]
->>>>>>> b093d9e04ac0b7d6d302585f2b11e69a543f2fd6
 
 
 def _finite(value: float, what: str) -> float:
@@ -505,10 +490,6 @@ def uplift_at_k(
         split_name=split_name,
         row_ids=row_ids,
         dataset=dataset,
-<<<<<<< HEAD
-        settings={"k": fraction, "strategy": strategy},
-=======
         settings={"k": fraction, "strategy": strategy, "ties": "fractional"},
->>>>>>> b093d9e04ac0b7d6d302585f2b11e69a543f2fd6
         require_positive_outcome=False,
     )
