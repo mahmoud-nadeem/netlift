@@ -72,10 +72,13 @@ kpis:
     measures: >
       The business-facing translation of the model's ranking into currency.
     computed_by: >
-      Replay output (K1) converted using the stated per-contact cost and margin
-      (Spec Section 13), on the same split as K1.
-      Criteo, target = conversion; visit and Hillstrom as sensitivity,
-      reported with their (much wider) intervals.
+      A break-even value, with no cost or margin assumed: q, the K1 uplift
+      model's incremental conversions per contact at the primary k, with its
+      interval, on the same split and resamples as K1. Contacting pays off when
+      c/m < q, and the profit per unit spent is q*(m/c) - 1 for any ratio a user
+      picks (c and m are business inputs, Spec Section 13). A profit example
+      with stated c and m is reported beside it (ADR 0010). Criteo, target =
+      conversion.
     gate_type: measured_no_target
     success_condition: >
       Reported with a confidence interval, and with the cost and margin

@@ -31,6 +31,23 @@ models:
     run_id: 63e214a596574d16a67b467d8b272ebd
     bundle_sha256: 2b41f120a4e7c6dbd899a4e9e87241ff276c0bdf188460fd639e078710ae3363
 
+# The champion's validation decile table (ADR 0009), from the champion-v1 bundle
+# (netlift-champion.zip, SHA-256 c2ebfe3a...). The verdicts stay as this table sets them;
+# on test, the same edges place each customer in a decile (ADR 0010, section 5.6).
+decile_table: artifacts/champion/decile_table.json
+decile_table_sha256: 9313b78f717ca74b6d285e12b491d34d9711ecdc1d32c7d567a5b821cc6fb3a4
+
+# The profit example (ADR 0010, section 5.5), fixed before the freeze. Assumptions, not
+# measurements; the report cites the sources. m = median order value x gross margin;
+# c = impressions per contacted customer x CPM / 1000.
+profit_example:
+  median_order_value: 61.22     # USD, median AOV, paid channels, Aug 2025-Jul 2026 (Triple Whale)
+  gross_margin: 0.40            # within the 15-70% category ranges (Flowium)
+  cpm: 11.66                    # USD, the lowest industry CPM in the same Triple Whale table
+  impressions_per_contact: 10   # our assumption
+  sensitivity_impressions: [5, 20]
+  k: 0.2                        # the top-k policies contact int(k N) customers, as K1
+
 search_report: reports/t57-criteo-conversion-search.json
 # SHA-256 of the file as git stores it (LF). The champion's registry tag records
 # d62005f5..., the same content with CRLF line endings, as the Windows checkout had it at

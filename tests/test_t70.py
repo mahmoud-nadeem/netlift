@@ -18,8 +18,11 @@ import pytest
 
 from netlift.data.contracts import DatasetSplits
 from netlift.data.synthetic import make_synthetic_splits
+from netlift.decision.config import DecisionSettings
+from netlift.decision.deciles import fit_decile_table
 from netlift.evaluation import lock_marker
 from netlift.utils.errors import ContractError
+from netlift.utils.tracking import file_sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = {"dataset": "criteo", "split": "test", "reason": "test", "seed": 42}
@@ -138,7 +141,18 @@ def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
     inputs = tmp_path / "validation-inputs.npz"
     digest = module.write_inputs(inputs, matrix, scores)
     assert len(digest) == 64
-    result = module.evaluate(inputs, config())
+    table = fit_decile_table(
+        scores["uplift_forest"],
+        matrix.y,
+        matrix.t,
+        DecisionSettings(min_control_events_per_decile=10, n_resamples=50),
+    )
+    table_path = tmp_path / "decile_table.json"
+    table_path.write_text(json.dumps(table.to_dict()), encoding="utf-8")
+    settings = config()
+    settings["decile_table"] = str(table_path)
+    settings["decile_table_sha256"] = file_sha256(table_path)
+    result = module.evaluate(inputs, settings)
     k1 = result["K1"]
     contacts = int(matrix.n_rows * 0.2)
     assert k1["contacts"] == contacts
@@ -155,7 +169,17 @@ def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
         "x_learner",
         "response_model",
     }
-    assert result["K4"].startswith("pending #119")
+    assert result["K4"].startswith("not in this pass")
+    deciles = result["deciles"]
+    assert deciles["measured_on_validation"] == deciles["validation_table"]
+    assert set(result["profit_example"]["scenarios"]) == {
+        "10_impressions",
+        "5_impressions",
+        "20_impressions",
+    }
+    assert (
+        result["x_learner_vs_response"]["at_primary_k"]["uplift_model"] == "x_learner"
+    )
     json.dumps(result, default=float)
 
 

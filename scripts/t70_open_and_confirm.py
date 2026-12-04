@@ -1,4 +1,4 @@
-"""T70: open the locked test split once and confirm the champion (procedure: #136).
+"""T70: open the locked test split once and confirm the champion (ADR 0010).
 
 Commands:
 
@@ -20,12 +20,16 @@ Commands:
 4. open the split with a reason;
 5. score outcome-blind: every model sees the feature matrix ``X`` only; the scores, ``y``
    and ``t`` are written to ``test-inputs.npz`` with its SHA-256 before any metric;
-6. evaluate from that file only: K1, K2, K3, the champion against every challenger, and
-   K1's sensitivity (other k, the X-learner);
+6. evaluate from that file only (ADR 0010, section 5): every model's Qini and each
+   challenger against the champion; K1 as pre-registered (T-learner against the
+   response model at k = 0.2) with its other k; the X-learner against the response
+   model; K3's break-even q; the profit example; and the champion's deciles measured
+   on the opened split under the frozen validation edges, next to validation's;
 7. write the results write-once.
 
-K4 (the negative control) runs here only once #119 provides its module; until then the
-result says "pending #119". Committing the results and the witness sign-off are manual.
+K4 (the negative control) is in the pass only if #119 is merged before the freeze tag
+(ADR 0010, P7); otherwise the result says it is not. Committing the results and the
+witness sign-off are manual.
 
 Examples:
     python scripts/t70_open_and_confirm.py preflight
@@ -47,7 +51,7 @@ import subprocess
 import sys
 import zipfile
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -55,9 +59,14 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 import yaml
+from scipy.stats import spearmanr
 
 from netlift.data.contracts import FeatureMatrix, validate_features
+from netlift.decision.config import load_decision_settings
+from netlift.decision.deciles import DecileTable, measure_with_edges
+from netlift.decision.profit import ProfitExample, profit_comparison
 from netlift.evaluation.contracts import MetricResult, paired_difference
+from netlift.evaluation.conversions import k1_conversions
 from netlift.evaluation.lock_marker import MARKER_PATH, acquire, marker_on_remote
 from netlift.evaluation.metrics import auuc, qini_coefficient, uplift_at_k
 from netlift.utils.errors import ContractError
@@ -71,6 +80,7 @@ PROCESSED = ROOT / "data" / "processed"
 RESPONSE_BUNDLE = PROCESSED / "criteo-conversion-log_loss.zip"
 K1_INPUTS = PROCESSED / "t57-k1"
 FREEZE_TAG = "t70-freeze"
+CHAMPION = "uplift_forest"
 FloatArray = npt.NDArray[np.float64]
 Scorer = Callable[[pd.DataFrame], FloatArray]
 
@@ -281,9 +291,15 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
         "dataset": config["dataset"],
     }
     strategy = config["k1"]["strategy"]
+    computed: dict[tuple[str, float], MetricResult] = {}
 
     def at_k(model: str, k: float) -> MetricResult:
-        return uplift_at_k(y, scores[model], t, k=k, strategy=strategy, **common)
+        # Each (model, k) is computed once: the response model serves several comparisons.
+        if (model, k) not in computed:
+            computed[(model, k)] = uplift_at_k(
+                y, scores[model], t, k=k, strategy=strategy, **common
+            )
+        return computed[(model, k)]
 
     def k1(uplift_model: str, k: float) -> dict[str, Any]:
         contacts = int(len(y) * k)
@@ -310,76 +326,77 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
 
     primary_k = float(config["k1"]["primary_k"])
     k1_family = config["models"]["k1_uplift"]["family"]
+    other_family = config["models"]["k1_sensitivity"]["family"]
     k1_primary = k1(k1_family, primary_k)
     qini = {m: qini_coefficient(y, s, t, **common) for m, s in scores.items()}
-    champion_auuc = auuc(y, scores["uplift_forest"], t, **common)
+    champion_auuc = auuc(y, scores[CHAMPION], t, **common)
+    table, min_control_events = decile_table(config)
+    example = ProfitExample.from_mapping(config["profit_example"])
+    profit = profit_comparison(
+        y,
+        t,
+        scores[CHAMPION],
+        table,
+        min_control_events,
+        example,
+        at_k(CHAMPION, example.k),
+        at_k("response_model", example.k),
+    )
+    deciles = measure_with_edges(table, scores[CHAMPION], y, t, split_name=split)
     return {
         "split": split,
         "rows": len(y),
         "settings": {**boot, "strategy": strategy, "ties": "fractional"},
         "K1": k1_primary,
         "K2": {
-            "qini": asdict_light(qini["uplift_forest"]),
+            "qini": asdict_light(qini[CHAMPION]),
             "auuc": asdict_light(champion_auuc),
-            "met": qini["uplift_forest"].ci_low > 0 and champion_auuc.ci_low > 0,
+            "met": qini[CHAMPION].ci_low > 0 and champion_auuc.ci_low > 0,
         },
         "K3_break_even_q": k1_primary["q"],
-        "K4": "pending #119 (the negative control module is not on this branch)",
-        "champion_vs_challengers_qini": {
-            m: asdict_light(paired_difference(qini[m], qini["uplift_forest"]))
-            for m in qini
-            if m != "uplift_forest"
-        },
-        "qini": {m: asdict_light(r) for m, r in qini.items()},
-        "sensitivity": {
-            "other_k": [k1(k1_family, float(k)) for k in config["k1"]["sensitivity_k"]],
-            "other_learner": k1(
-                config["models"]["k1_sensitivity"]["family"], primary_k
+        "K4": "not in this pass: #119 was not merged before the freeze (ADR 0010, P7)",
+        "x_learner_vs_response": {
+            "at_primary_k": k1(other_family, primary_k),
+            "qini_difference": asdict_light(
+                paired_difference(qini[other_family], qini["response_model"])
+            ),
+            "spearman_scores": float(
+                spearmanr(scores[other_family], scores["response_model"]).statistic
             ),
         },
+        "champion_vs_challengers_qini": {
+            m: asdict_light(paired_difference(qini[m], qini[CHAMPION]))
+            for m in qini
+            if m != CHAMPION
+        },
+        "qini": {m: asdict_light(r) for m, r in qini.items()},
+        "profit_example": {
+            "inputs": config["profit_example"],
+            **profit,
+        },
+        "deciles": {
+            "verdicts_from": table.split_name,
+            "validation_table": table.to_dict()["rows"],
+            f"measured_on_{split}": deciles.to_dict()["rows"],
+        },
+        "sensitivity": {
+            "other_k": [k1(k1_family, float(k)) for k in config["k1"]["sensitivity_k"]],
+        },
     }
 
 
-def as_conversions(rate: MetricResult, contacts: int) -> MetricResult:
-    """An uplift@k rate result turned into incremental conversions, resample by resample.
-
-    Each resample's rate is multiplied by the contacts first, and the interval is read
-    from those counts, as #135/#140 compute K1. Scaling the interval afterwards gives
-    the same numbers only up to floating-point rounding.
-    """
-    counts = np.asarray(rate.resamples, dtype=np.float64) * contacts
-    tail = (1.0 - rate.confidence_level) / 2.0 * 100.0
-    low, high = np.percentile(counts, [tail, 100.0 - tail])
-    return replace(
-        rate,
-        value=rate.value * contacts,
-        ci_low=float(low),
-        ci_high=float(high),
-        resamples=tuple(float(c) for c in counts),
-    )
-
-
-def k1_conversions(
-    uplift: MetricResult, response: MetricResult, contacts: int
-) -> dict[str, dict[str, Any]]:
-    """K1 in incremental conversions: each policy, and uplift minus response, as #140.
-
-    The difference is taken between the two policies' conversion counts on the same
-    resamples (``paired_difference``), not between their rates.
-    """
-    uplift_n, response_n = (
-        as_conversions(uplift, contacts),
-        as_conversions(response, contacts),
-    )
-    difference = paired_difference(uplift_n, response_n)
-    return {
-        name: {"value": r.value, "ci": [r.ci_low, r.ci_high]}
-        for name, r in (
-            ("uplift", uplift_n),
-            ("response", response_n),
-            ("difference", difference),
+def decile_table(config: Mapping[str, Any]) -> tuple[DecileTable, int]:
+    """The champion's frozen validation decile table and the abstention threshold."""
+    path = ROOT / config["decile_table"]
+    if not path.exists() or file_sha256(path) != config["decile_table_sha256"]:
+        raise ContractError(
+            f"{path} is not the champion's frozen decile table; unpack the champion-v1 "
+            "bundle into artifacts/."
         )
-    }
+    table = DecileTable.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    if table.split_name != "validation":
+        raise ContractError("The verdicts must come from the validation decile table.")
+    return table, load_decision_settings().min_control_events_per_decile
 
 
 BOUND_RELATIVE_TOLERANCE = 1e-9
@@ -450,18 +467,19 @@ def preflight(config: Mapping[str, Any]) -> list[tuple[str, bool, str]]:
     checks.append(
         ("marker absent on origin/main", not on_remote, "checked after git fetch")
     )
-    for label, path in (
+    record = "docs/decisions/0010-t70-locked-split-procedure.md"
+    checks.append(
+        ("ADR 0010 merged (this procedure)", (ROOT / record).exists(), record)
+    )
+    decile_path = ROOT / config["decile_table"]
+    checks.append(
         (
-            "#135 merged (K1 protocol, ADR 0008)",
-            "docs/decisions/0008-k1-comparison-protocol.md",
-        ),
-        (
-            "#136 merged (this procedure)",
-            "docs/decisions/0010-t70-locked-split-procedure.md",
-        ),
-        ("#119 merged (negative control)", "scripts/run_negative_control.py"),
-    ):
-        checks.append((label, (ROOT / path).exists(), path))
+            "champion decile table matches its SHA-256",
+            decile_path.exists()
+            and file_sha256(decile_path) == config["decile_table_sha256"],
+            str(decile_path),
+        )
+    )
     freeze = OUT / "freeze.json"
     checks.append(("freeze record present", freeze.exists(), str(freeze)))
     if freeze.exists():
@@ -572,6 +590,10 @@ def run(command: str, args: argparse.Namespace) -> int:
         **evaluate(inputs, config),
     }
     if command == "rehearse":
+        result["rehearsal_reproduces_deciles"] = (
+            result["deciles"]["measured_on_validation"]
+            == result["deciles"]["validation_table"]
+        )
         result["rehearsal_reproduces_k1"] = rehearsal_check(
             result["K1"], config["rehearsal_expected_k1"]
         )

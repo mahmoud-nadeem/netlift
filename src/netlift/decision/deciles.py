@@ -121,6 +121,61 @@ def fit_decile_table(
         raise ContractError(
             "The decile table is built on validation; the test split stays locked."
         )
+    values, outcome, arm = _checked(score, y, t)
+    edges = tuple(float(e) for e in np.quantile(values, np.linspace(0.9, 0.1, N_EDGES)))
+    return DecileTable(
+        edges=edges,
+        rows=_decile_rows(
+            decile_of(edges, values),
+            outcome,
+            arm,
+            settings.n_resamples,
+            settings.confidence_level,
+            settings.seed,
+        ),
+        split_name=split_name,
+        n_resamples=settings.n_resamples,
+        confidence_level=settings.confidence_level,
+        seed=settings.seed,
+    )
+
+
+def measure_with_edges(
+    table: DecileTable,
+    score: npt.ArrayLike,
+    y: npt.ArrayLike,
+    t: npt.ArrayLike,
+    *,
+    split_name: str,
+) -> DecileTable:
+    """Each decile's uplift and interval on another split, under the table's frozen edges.
+
+    T70 reports the test split's decile intervals next to validation's (ADR 0010). The
+    edges, the resample count, the level and the seed are the validation table's; nothing
+    is re-fitted, and the verdicts stay those of the validation table.
+    """
+    values, outcome, arm = _checked(score, y, t)
+    return DecileTable(
+        edges=table.edges,
+        rows=_decile_rows(
+            table.decile_of(values),
+            outcome,
+            arm,
+            table.n_resamples,
+            table.confidence_level,
+            table.seed,
+        ),
+        split_name=split_name,
+        n_resamples=table.n_resamples,
+        confidence_level=table.confidence_level,
+        seed=table.seed,
+    )
+
+
+def _checked(
+    score: npt.ArrayLike, y: npt.ArrayLike, t: npt.ArrayLike
+) -> tuple[FloatArray, npt.NDArray[Any], npt.NDArray[Any]]:
+    """Scores, outcomes and arms as arrays, after the input checks."""
     values = np.asarray(score, dtype=np.float64)
     outcome = np.asarray(y)
     arm = np.asarray(t)
@@ -132,10 +187,20 @@ def fit_decile_table(
         raise ContractError("y must be binary 0/1.")
     if not set(np.unique(arm).tolist()) <= {0, 1}:
         raise ContractError("t must be binary 0/1.")
-    edges = tuple(float(e) for e in np.quantile(values, np.linspace(0.9, 0.1, N_EDGES)))
-    decile = decile_of(edges, values)
-    rng = np.random.default_rng(settings.seed)
-    tail = (1.0 - settings.confidence_level) / 2.0 * 100.0
+    return values, outcome, arm
+
+
+def _decile_rows(
+    decile: IntArray,
+    outcome: npt.NDArray[Any],
+    arm: npt.NDArray[Any],
+    n_resamples: int,
+    confidence_level: float,
+    seed: int,
+) -> tuple[DecileRow, ...]:
+    """Counts, ITT uplift and binomial within-arm interval for deciles 1 to 10."""
+    rng = np.random.default_rng(seed)
+    tail = (1.0 - confidence_level) / 2.0 * 100.0
     rows: list[DecileRow] = []
     for number in range(1, 11):
         inside = decile == number
@@ -150,8 +215,8 @@ def fit_decile_table(
         e_t, e_c = int(outcome[treated].sum()), int(outcome[control].sum())
         rate_t, rate_c = e_t / n_t, e_c / n_c
         draws = (
-            rng.binomial(n_t, rate_t, settings.n_resamples) / n_t
-            - rng.binomial(n_c, rate_c, settings.n_resamples) / n_c
+            rng.binomial(n_t, rate_t, n_resamples) / n_t
+            - rng.binomial(n_c, rate_c, n_resamples) / n_c
         )
         low, high = np.percentile(draws, [tail, 100.0 - tail])
         rows.append(
@@ -167,11 +232,4 @@ def fit_decile_table(
                 ci_high=float(high),
             )
         )
-    return DecileTable(
-        edges=edges,
-        rows=tuple(rows),
-        split_name=split_name,
-        n_resamples=settings.n_resamples,
-        confidence_level=settings.confidence_level,
-        seed=settings.seed,
-    )
+    return tuple(rows)
