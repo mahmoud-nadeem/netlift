@@ -10,13 +10,17 @@ import zipfile
 from collections import Counter
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from netlift.api.batch_checks import check_features, nest_features, reason
 from netlift.api.dependencies import require_ready
 from netlift.api.models import APIErrorResponse, ScoreRequest
 from netlift.api.schema import FIELDS, ScoringResponse
 from netlift.api.service import NetLiftService
+from netlift.decision.costs import POLICY_MODES, Economics, plan_campaign
+from netlift.decision.deciles import DecileTable
 
 router = APIRouter(tags=["scoring"])
 
@@ -170,14 +174,21 @@ async def score_customer(
     description=(
         "Accepts a JSON array or raw text/csv. Every row must carry the same positive "
         "contact_cost and conversion_margin. Returns a ZIP with scores.csv and "
-        "summary.json. "
-        "Validation is atomic: one invalid row rejects the entire batch."
+        "summary.json, or JSON with Accept: application/json. "
+        "Validation is atomic: a missing model feature column, or an empty, "
+        "non-numeric or non-finite feature value, rejects the entire batch and "
+        "names every bad row; columns the model does not use are ignored with a "
+        "warning. With policy_mode, the JSON response also plans the campaign "
+        "(netlift.decision.costs)."
     ),
     tags=["scoring"],
 )
 async def score_batch(
     request: Request,
     service: Annotated[NetLiftService, Depends(require_ready)],
+    policy_mode: Annotated[str | None, Query()] = None,
+    budget: Annotated[float | None, Query()] = None,
+    offer_cost: Annotated[float, Query()] = 0.0,
 ) -> Response:
     content_type = (
         request.headers.get("content-type", "")
@@ -199,6 +210,10 @@ async def score_batch(
             detail="Content-Type must be application/json or text/csv.",
         )
 
+    rows, warnings = check_features(
+        [nest_features(row) for row in rows], getattr(service, "feature_columns", None)
+    )
+    _check_planning(policy_mode, budget, offer_cost)
     requests = [_validate_row(row, index) for index, row in enumerate(rows)]
     _require_shared_economics(requests)
 
@@ -224,7 +239,12 @@ async def score_batch(
             if service.is_mock
             else f"Scores from {results[0].model_version}; preliminary until T70."
         ),
+        "warnings": warnings,
     }
+    if "application/json" in request.headers.get("accept", ""):
+        return _json_response(
+            service, results, summary, policy_mode, budget, offer_cost
+        )
     archive = _build_result_archive(results, summary)
     return Response(
         content=archive,
@@ -233,6 +253,96 @@ async def score_batch(
             "Content-Disposition": 'attachment; filename="netlift-scores.zip"',
             "X-NetLift-Mock": "true" if service.is_mock else "false",
         },
+    )
+
+
+def _check_planning(
+    policy_mode: str | None, budget: float | None, offer_cost: float
+) -> None:
+    """Refuse invalid planner parameters before any row is scored, on every service.
+
+    The checks don't depend on whether the service has a decile table, so the mock
+    and the champion answer an invalid request with the same 422.
+    """
+    if policy_mode is None:
+        return
+    if policy_mode not in POLICY_MODES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"policy_mode must be one of {list(POLICY_MODES)}.",
+        )
+    if not math.isfinite(offer_cost) or offer_cost < 0:
+        raise HTTPException(
+            status_code=422, detail="offer_cost must be a finite number >= 0."
+        )
+    if budget is not None and (not math.isfinite(budget) or budget < 0):
+        raise HTTPException(
+            status_code=422, detail="budget must be a finite number >= 0."
+        )
+    if policy_mode == "fixed_budget" and budget is None:
+        raise HTTPException(status_code=422, detail="fixed_budget needs a budget.")
+
+
+def _json_response(
+    service: NetLiftService,
+    results: list[ScoringResponse],
+    summary: dict[str, Any],
+    policy_mode: str | None,
+    budget: float | None,
+    offer_cost: float,
+) -> JSONResponse:
+    """The batch as JSON, with a reason per row and, when asked, the campaign plan."""
+    table = getattr(service, "decile_table", None)
+    table = table if isinstance(table, DecileTable) else None
+    minimum = getattr(service, "min_control_events", None)
+    plan = None
+    selected: tuple[bool, ...] = tuple(False for _ in results)
+    if policy_mode is not None and table is not None:
+        economics = Economics(
+            contact_cost=summary["campaign_economics"]["contact_cost"],
+            offer_cost=offer_cost,
+            margin=summary["campaign_economics"]["conversion_margin"],
+            budget=budget,
+        )
+        campaign = plan_campaign(
+            policy_mode,
+            [item.uplift_score for item in results],
+            [item.decile for item in results],
+            [item.recommendation for item in results],
+            table,
+            economics,
+        )
+        selected = campaign.selected
+        plan = {
+            **campaign.to_dict(),
+            "assumptions": {
+                "contact_cost": economics.contact_cost,
+                "offer_cost": economics.offer_cost,
+                "conversion_margin": economics.margin,
+                "budget": economics.budget,
+                "label": "Your assumptions, not estimates.",
+            },
+            "interval_method": (
+                "Percentile interval of within-arm Binomial redraws of each "
+                "validation decile's conversions (ADR 0009)."
+            ),
+        }
+    elif policy_mode is not None:
+        summary["warnings"] = [
+            *summary["warnings"],
+            "Campaign planning needs the champion's decile table; the mock has none.",
+        ]
+    rows = []
+    for item, chosen in zip(results, selected, strict=True):
+        row = item.to_dict()
+        row["scored_at"] = item.scored_at.isoformat()
+        row["reason"] = reason(item, table, minimum)
+        row["selected"] = chosen
+        row["policy_action"] = "contact" if chosen else "no_contact"
+        rows.append(row)
+    return JSONResponse(
+        content={"summary": summary, "rows": rows, "plan": plan},
+        headers={"X-NetLift-Mock": "true" if service.is_mock else "false"},
     )
 
 

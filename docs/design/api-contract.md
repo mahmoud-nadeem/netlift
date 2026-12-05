@@ -139,12 +139,76 @@ The endpoint accepts either:
 
 All rows in one batch must use the same `contact_cost` and `conversion_margin`, because the batch represents one campaign scenario. A forbidden feature column rejects the entire batch. Validation is atomic: all rows are validated before any mock scoring function is called, and no partial archive is returned.
 
+### Input checks (T77, `src/netlift/api/batch_checks.py`)
+
+Before any row is scored:
+
+- **A feature column the model needs is missing** (the champion declares its feature columns; the mock does not): HTTP `422`. The message names the missing columns, and `details` has one entry per column, saying whether it is missing in every row or in which rows. Nothing is imputed.
+- **A column the model does not use:** the column is dropped, and `summary.warnings` says so (for example `"Ignored columns the model does not use: ['zip_code']."`). The batch is scored.
+- **A feature value that is empty, not a number or not finite** (`""`, `"abc"`, `null`, `inf`, `nan`): HTTP `422`. The message lists the row numbers (row 1 is the first data row), and `details` has one entry per bad cell, at `["row N", column]`, up to 50 cells.
+
+`summary.warnings` is a list in both output formats; it is empty when nothing was dropped.
+
+### Query parameters (T77)
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `policy_mode` | `fixed_budget`, `profit_maximising` or `suppression_only` | none | Plan the campaign (JSON output only). Any other value is a `422`. |
+| `budget` | number ≥ 0 | none | Required by `fixed_budget`: the cap on the expected total cost, offers included. |
+| `offer_cost` | number ≥ 0 | `0` | Offer cost per redemption, the user's assumption. |
+
+`contact_cost` and `conversion_margin` stay on the rows, as above.
+
 ### Output
 
 HTTP `200`, `application/zip` attachment `netlift-scores.zip` containing:
 
 - `scores.csv`: one row per customer and all eleven T36 fields. `uplift_ci_95` and `top_drivers` are JSON-encoded CSV cells.
 - `summary.json`: `row_count`, `model_version`, `verdict_counts`, `campaign_economics`, `total_expected_incremental_profit`, `is_mock`, and an explanatory message.
+
+### JSON output (T77)
+
+With `Accept: application/json`, the response is HTTP `200`, `application/json`, with the `X-NetLift-Mock` header, and the body is:
+
+```json
+{
+  "summary": { "...": "the same keys as summary.json, including warnings" },
+  "rows": [
+    {
+      "...": "the eleven T36 fields of ScoringResponse.to_dict()",
+      "reason": "The decile's uplift interval [0.005801, 0.008731] lies above zero.",
+      "selected": true,
+      "policy_action": "contact"
+    }
+  ],
+  "plan": {
+    "mode": "fixed_budget",
+    "contacts": 2,
+    "contact_cost_total": 2.0,
+    "expected_redemptions": { "value": 0.2, "ci_low": 0.12, "ci_high": 0.28 },
+    "offer_cost_total": { "value": 0.8, "ci_low": 0.48, "ci_high": 1.12 },
+    "total_cost": { "value": 2.8, "ci_low": 2.48, "ci_high": 3.12 },
+    "incremental_conversions": { "value": 0.04, "ci_low": 0.02, "ci_high": 0.06 },
+    "incremental_revenue": { "value": 2.0, "ci_low": 1.0, "ci_high": 3.0 },
+    "profit": { "value": -0.8, "ci_low": -1.9, "ci_high": 0.4 },
+    "confidence_level": 0.95,
+    "n_resamples": 1000,
+    "assumptions": {
+      "contact_cost": 1.0, "offer_cost": 4.0, "conversion_margin": 50.0, "budget": 3.0,
+      "label": "Your assumptions, not estimates."
+    },
+    "interval_method": "Percentile interval of within-arm Binomial redraws of each validation decile's conversions (ADR 0009)."
+  }
+}
+```
+
+The numbers in the example are illustrative.
+
+- **`rows`** hold every customer, each with the eleven T36 fields plus three planner fields: `reason` (why the customer got the recommendation, in plain words, including the control-conversion count when the verdict is `insufficient_control_data`), `selected` and `policy_action` (`contact` or `no_contact`). `ScoringResponse` itself, the `/score` response and the ZIP are unchanged, so the frozen interface 3 (`docs/design/interfaces.md`) is not changed and needs no decision record.
+- **`plan`** is present when `policy_mode` is given and the service has the champion's decile table (`netlift.decision.costs`). Each customer is valued with the validation results of their score decile: expected incremental conversions are the decile's uplift, expected redemptions its treated conversion rate, expected cost `contact_cost + offer_cost × redemptions`, and profit `conversion_margin × incremental conversions − cost`. Intervals redraw each decile's treated and control conversions within arm, with the decile table's seed and resample count. With the mock, `plan` is `null` and `summary.warnings` says why. The planning parameters are checked before that, on every service: an unknown `policy_mode`, `fixed_budget` without a `budget`, or a negative `budget` or `offer_cost` is a `422` on the mock as on the champion.
+- Policy modes: `fixed_budget` contacts `contact` recommendations in descending score order until the next one's expected cost would take the expected total over `budget`; `profit_maximising` contacts `contact` recommendations with positive expected profit; `suppression_only` contacts everyone except `suppress`.
+
+The ZIP remains the default output when `Accept` does not ask for JSON.
 
 The summary includes the economic assumptions and profit formula used for every row. This gives batch consumers the assumptions alongside the profit figures without changing the T36 per-customer response. `verdict_counts` currently contains the verdicts observed in that batch; zero-filling absent verdict categories is a follow-up, not a different per-row scoring contract.
 
@@ -424,7 +488,7 @@ Errors use one envelope:
 | `400` | Malformed/empty CSV or JSON batch, missing CSV headers, malformed row shape |
 | `404` | Unknown route |
 | `415` | Unsupported batch request media type |
-| `422` | Pydantic validation failure, forbidden feature, non-finite feature, invalid simulation split, or inconsistent batch economics |
+| `422` | Pydantic validation failure, forbidden feature, non-finite feature, invalid simulation split, inconsistent batch economics, or (batch, T77) a missing model feature column, an empty or non-numeric feature value, an unknown `policy_mode`, `fixed_budget` without a `budget`, or a negative `budget` or `offer_cost` |
 | `503` | Service adapter not ready; no score or simulation is returned |
 
 The error `details` are intended for display and diagnostics; callers should branch on `error.code`, not parse message text.
@@ -459,7 +523,7 @@ These choices make the contract implementable while preserving T33 and ADR 0002.
 6. **FR-45 — locked-test safety:** until Q1 is decided, simulation accepts only the validation split; locked-test data can be opened only through `LockedTestSplit.open(reason)` under T70, and this endpoint refuses other split inputs.
 7. **Q3(d) — recorded replay display:** no recorded-run endpoint is added. The dashboard uses a server-side MLflow integration for recorded UC-06 results; `/policy/simulate` remains a fresh what-if and does not read stored results.
 8. **Empty drift report:** return HTTP `200` with the typed `not_available` state.
-9. **Batch delivery:** return a ZIP containing `scores.csv` and `summary.json`, so the scored file and summary are delivered together.
+9. **Batch delivery:** return a ZIP containing `scores.csv` and `summary.json`, so the scored file and summary are delivered together. T77 adds a JSON output on request (`Accept: application/json`) for the website's planner; the ZIP stays the default.
 
 These are T45 API-boundary choices for Ali's review. They do not alter the frozen T36 interface and do not claim that the production scoring, replay, registry, or monitoring adapters are complete.
 
@@ -474,7 +538,7 @@ The six API endpoints do not provide every dashboard artefact. The UI must disti
 | **Tab 3 — Model Evidence** | `GET /model/info` provides model version and summary evaluation metrics/intervals. | Detailed run metrics and artifacts: calibration, decile tables, SHAP outputs, and K4 negative-control evidence. These are not exposed by the six API responses. | Reviewed plots and generated report snapshots may be published under `reports/`; they are static artefacts tied to a run/version. |
 | **Tab 4 — Monitoring** | `GET /monitor/drift` provides the latest feature/score drift contract response; in T45 this is mocked. | Recorded replay results and associated effect-measurement artifacts; production effect drift must be based on measured replay output and its delayed outcomes. | Monitoring snapshots/reports can be stored under `reports/`, but do not replace the current monitoring API or MLflow record. The T45 effect-drift object is explicitly mock data. |
 
-`docs/experiment-tracking.md` governs the MLflow tracking convention. Files in `reports/` are reviewable/generated deliverables, not a substitute for the source run in MLflow. Tab 1 allocation semantics remain for T55 to settle.
+`docs/experiment-tracking.md` governs the MLflow tracking convention. Files in `reports/` are reviewable/generated deliverables, not a substitute for the source run in MLflow. Tab 1 allocation is settled by T55 (ADR 0009) and T77: the planner calls `POST /score/batch` in JSON mode with `policy_mode`, still within the six endpoints.
 
 ## 13. T45 follow-up boundary
 

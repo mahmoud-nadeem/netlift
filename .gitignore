@@ -234,5 +234,10 @@ mlartifacts/
 mlflow.db
 mlflow.db-journal
 
+
+# External data bundles are not committed (large files)
+data/external/criteo-conversion-log_loss/
+
 # T59: the exported champion folder (scripts/export_champion.py); shared as a zip with its SHA-256
 artifacts/
+
