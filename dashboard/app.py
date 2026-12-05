@@ -11,11 +11,11 @@ from dashboard.model_evidence import model_evidence
 from dashboard.monitoring import monitoring
 from dashboard.policy_comparison import policy_comparison
 
-DEMO_CSV = b"""customer_id,f0,f3
-customer-001,0.2,1.5
-mock-insufficient-evidence:002,0.4,0.5
-mock-insufficient-control-data:003,0.5,0.7
-mock-sleeping-dog:004,0.6,0.8
+DEMO_CSV = b"""customer_id,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11
+customer-001,0.2,0,0,1.5,0,0,0,0,0,0,0,0
+mock-insufficient-evidence:002,0.4,0,0,0.5,0,0,0,0,0,0,0,0
+mock-insufficient-control-data:003,0.5,0,0,0.7,0,0,0,0,0,0,0,0
+mock-sleeping-dog:004,0.6,0,0,0.8,0,0,0,0,0,0,0,0
 """
 VERDICTS = {
     "confident": "Confident",
