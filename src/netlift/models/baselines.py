@@ -15,9 +15,10 @@ import numpy.typing as npt
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.metrics import log_loss, roc_auc_score
-from sklift.metrics import qini_auc_score, uplift_at_k, uplift_auc_score
+from sklift.metrics import qini_auc_score, uplift_auc_score
 
 from netlift.data.contracts import DatasetSplits, validate_features
+from netlift.evaluation.metrics import point_uplift_at_k
 from netlift.utils.errors import ContractError
 
 BaselineName = Literal["random", "blanket", "response-model"]
@@ -38,18 +39,15 @@ class BaselineResult:
 def ranking_metrics(
     y: npt.NDArray[np.int8], score: npt.NDArray[np.float64], t: npt.NDArray[np.int8]
 ) -> dict[str, float]:
-    """Compute scikit-uplift metrics with explicit settings and finite results."""
+    """Compute preliminary ranking metrics and reject undefined values."""
     result = {
         "qini_coefficient": float(qini_auc_score(y, score, t, negative_effect=True)),
         "auuc": float(uplift_auc_score(y, score, t)),
     }
+    y_int, t_int = y.astype(np.int64, copy=False), t.astype(np.int64, copy=False)
     for k in UPLIFT_FRACTIONS:
-        # Match sklift's stable tie order and integer truncation exactly.
-        selected = np.argsort(score, kind="mergesort")[::-1][: int(len(y) * k)]
-        if len(np.unique(t[selected])) != 2:
-            raise ContractError(f"uplift@{k}: selected validation rows lack an arm.")
-        result[f"uplift_at_{int(k * 100)}pct_overall"] = float(
-            uplift_at_k(y, score, t, strategy="overall", k=k)
+        result[f"uplift_at_{int(k * 100)}pct_overall"] = point_uplift_at_k(
+            y_int, score, t_int, strategy="overall", k=k
         )
     if not all(np.isfinite(v) for v in result.values()):
         raise ContractError(

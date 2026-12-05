@@ -47,6 +47,11 @@ class NetLiftService(Protocol):
     @property
     def ready(self) -> bool: ...
 
+    @property
+    def is_mock(self) -> bool:
+        """True when scores are synthetic, so every response can say so."""
+        ...
+
     def health(self) -> HealthResponse: ...
 
     def score(self, request: ScoreRequest) -> ScoringResponse: ...
@@ -71,6 +76,8 @@ class MockScoreScenario(TypedDict):
 
 class MockNetLiftService:
     """Return stable synthetic payloads while the real scoring stack is built."""
+
+    is_mock = True
 
     def __init__(self, *, ready: bool = True, drift_available: bool = True) -> None:
         self.ready = ready

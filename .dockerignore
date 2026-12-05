@@ -1,0 +1,19 @@
+# Never in the image: data, secrets, tracking stores and local environments.
+.git
+.github
+.venv
+venv
+.env
+mlflow.db
+mlruns
+mlartifacts
+data
+artifacts
+notebooks
+reports
+.pytest_cache
+.mypy_cache
+.ruff_cache
+**/__pycache__
+*.log
+*.zip
