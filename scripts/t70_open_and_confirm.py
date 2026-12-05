@@ -5,7 +5,8 @@ Commands:
 - ``preflight``: the programmatic pre-conditions, printed as a pass/fail list;
 - ``freeze``: writes ``reports/t70/freeze.json`` (commit the record, then tag ``t70-freeze``);
 - ``rehearse``: the whole evaluation on the **validation** split with the same code, no
-  marker and no opening. It must reproduce #135's K1 exactly;
+  marker and no opening. It must reproduce #135's K1 exactly; if it does not, it still
+  writes its report and exits with status 1;
 - ``open``: the one real opening. It stops at the first failure.
 
 ``open`` follows the procedure's steps in order:
@@ -20,8 +21,8 @@ Commands:
 4. open the split with a reason;
 5. score outcome-blind: every model sees the feature matrix ``X`` only; the scores, ``y``
    and ``t`` are written to ``test-inputs.npz`` with its SHA-256 before any metric;
-6. evaluate from that file only (ADR 0010, section 5): every model's Qini and each
-   challenger against the champion; K1 as pre-registered (T-learner against the
+6. evaluate from that file only (ADR 0010, section 5): every model's Qini, AUUC and
+   uplift@k at 10%, 20% and 30%, and each challenger minus the champion on each; K1 as pre-registered (T-learner against the
    response model at k = 0.2) with its other k; the X-learner against the response
    model; K3's break-even q; the profit example; and the champion's deciles measured
    on the opened split under the frozen validation edges, next to validation's;
@@ -328,8 +329,10 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     k1_family = config["models"]["k1_uplift"]["family"]
     other_family = config["models"]["k1_sensitivity"]["family"]
     k1_primary = k1(k1_family, primary_k)
-    qini = {m: qini_coefficient(y, s, t, **common) for m, s in scores.items()}
-    champion_auuc = auuc(y, scores[CHAMPION], t, **common)
+    # ADR 0010, section 5.1: every model's Qini, AUUC and uplift@k at K1's primary and
+    # sensitivity k (10%, 20%, 30%), and each challenger minus the champion, paired.
+    metrics = all_model_metrics(y, t, scores, common, report_k(config), at_k)
+    qini = {m: values["qini"] for m, values in metrics.items()}
     table, min_control_events = decile_table(config)
     example = ProfitExample.from_mapping(config["profit_example"])
     profit = profit_comparison(
@@ -350,8 +353,8 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
         "K1": k1_primary,
         "K2": {
             "qini": asdict_light(qini[CHAMPION]),
-            "auuc": asdict_light(champion_auuc),
-            "met": qini[CHAMPION].ci_low > 0 and champion_auuc.ci_low > 0,
+            "auuc": asdict_light(metrics[CHAMPION]["auuc"]),
+            "met": qini[CHAMPION].ci_low > 0 and metrics[CHAMPION]["auuc"].ci_low > 0,
         },
         "K3_break_even_q": k1_primary["q"],
         "K4": "not in this pass: #119 was not merged before the freeze (ADR 0010, P7)",
@@ -364,12 +367,12 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
                 spearmanr(scores[other_family], scores["response_model"]).statistic
             ),
         },
-        "champion_vs_challengers_qini": {
-            m: asdict_light(paired_difference(qini[m], qini[CHAMPION]))
-            for m in qini
+        "metrics": {m: light_metrics(values) for m, values in metrics.items()},
+        "challenger_minus_champion": {
+            m: light_metrics(challenger_differences(values, metrics[CHAMPION]))
+            for m, values in metrics.items()
             if m != CHAMPION
         },
-        "qini": {m: asdict_light(r) for m, r in qini.items()},
         "profit_example": {
             "inputs": config["profit_example"],
             **profit,
@@ -397,6 +400,64 @@ def decile_table(config: Mapping[str, Any]) -> tuple[DecileTable, int]:
     if table.split_name != "validation":
         raise ContractError("The verdicts must come from the validation decile table.")
     return table, load_decision_settings().min_control_events_per_decile
+
+
+ModelMetrics = dict[str, Any]
+
+
+def report_k(config: Mapping[str, Any]) -> list[float]:
+    """The uplift@k cut-offs of ADR 0010, section 5.1: K1's primary and sensitivity k."""
+    k1 = config["k1"]
+    return sorted({float(k1["primary_k"]), *(float(k) for k in k1["sensitivity_k"])})
+
+
+def k_label(k: float) -> str:
+    """The key of one uplift@k cut-off in the result, e.g. ``0.2``."""
+    return f"{k:g}"
+
+
+def all_model_metrics(
+    y: npt.NDArray[Any],
+    t: npt.NDArray[Any],
+    scores: Mapping[str, FloatArray],
+    common: Mapping[str, Any],
+    cut_offs: list[float],
+    at_k: Callable[[str, float], MetricResult],
+) -> dict[str, ModelMetrics]:
+    """Qini, AUUC and uplift@k at every cut-off for every model, on the same resamples."""
+    return {
+        model: {
+            "qini": qini_coefficient(y, score, t, **common),
+            "auuc": auuc(y, score, t, **common),
+            "uplift_at_k": {k_label(k): at_k(model, k) for k in cut_offs},
+        }
+        for model, score in scores.items()
+    }
+
+
+def challenger_differences(
+    challenger: ModelMetrics, champion: ModelMetrics
+) -> ModelMetrics:
+    """Each metric of a challenger minus the champion's, paired on the same resamples."""
+    return {
+        "qini": paired_difference(challenger["qini"], champion["qini"]),
+        "auuc": paired_difference(challenger["auuc"], champion["auuc"]),
+        "uplift_at_k": {
+            k: paired_difference(result, champion["uplift_at_k"][k])
+            for k, result in challenger["uplift_at_k"].items()
+        },
+    }
+
+
+def light_metrics(values: ModelMetrics) -> dict[str, Any]:
+    """One model's metrics for the result file, without per-resample values."""
+    return {
+        "qini": asdict_light(values["qini"]),
+        "auuc": asdict_light(values["auuc"]),
+        "uplift_at_k": {
+            k: asdict_light(result) for k, result in values["uplift_at_k"].items()
+        },
+    }
 
 
 BOUND_RELATIVE_TOLERANCE = 1e-9
@@ -600,6 +661,20 @@ def run(command: str, args: argparse.Namespace) -> int:
         (out / "rehearsal-result.json").write_text(
             json.dumps(result, indent=2, default=float) + "\n", encoding="utf-8"
         )
+        failed = sorted(
+            name
+            for name, ok in result["rehearsal_reproduces_k1"].items()
+            if name != "all" and not ok
+        )
+        if failed:
+            # P8: a rehearsal that does not reproduce K1 fails. The report stays for
+            # diagnosis, but the command must not look like a success (#146 reviews).
+            logger.error(
+                "The rehearsal does not reproduce #135's K1 (%s); see %s. Do not open.",
+                ", ".join(failed),
+                out / "rehearsal-result.json",
+            )
+            return 1
     else:
         write_once(
             OUT / "locked-test-result.json",

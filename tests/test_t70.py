@@ -130,31 +130,45 @@ def config(n_resamples: int = 50) -> dict[str, Any]:
     return settings
 
 
-def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
-    module = load_script()
-    matrix = make_synthetic_splits("visit", n_rows=20_000, seed=0, n_folds=3).validation
-    rng = np.random.default_rng(1)
-    scores = {
-        name: rng.normal(size=matrix.n_rows)
-        for name in ("uplift_forest", "t_learner", "x_learner", "response_model")
-    }
-    inputs = tmp_path / "validation-inputs.npz"
-    digest = module.write_inputs(inputs, matrix, scores)
-    assert len(digest) == 64
+MODELS = ("uplift_forest", "t_learner", "x_learner", "response_model")
+CHALLENGERS = {"t_learner", "x_learner", "response_model"}
+CUT_OFFS = {"0.1", "0.2", "0.3"}
+
+
+def use_decile_table(
+    settings: dict[str, Any], scores: np.ndarray, matrix: Any, tmp_path: Path
+) -> None:
+    """Fit a champion decile table on these rows and point the settings at it."""
     table = fit_decile_table(
-        scores["uplift_forest"],
+        scores,
         matrix.y,
         matrix.t,
         DecisionSettings(min_control_events_per_decile=10, n_resamples=50),
     )
     table_path = tmp_path / "decile_table.json"
     table_path.write_text(json.dumps(table.to_dict()), encoding="utf-8")
-    settings = config()
     settings["decile_table"] = str(table_path)
     settings["decile_table_sha256"] = file_sha256(table_path)
-    result = module.evaluate(inputs, settings)
+
+
+def synthetic_evaluation(tmp_path: Path) -> tuple[dict[str, Any], int]:
+    """The evaluation of four random scores on synthetic rows, and the row count."""
+    module = load_script()
+    matrix = make_synthetic_splits("visit", n_rows=20_000, seed=0, n_folds=3).validation
+    rng = np.random.default_rng(1)
+    scores = {name: rng.normal(size=matrix.n_rows) for name in MODELS}
+    inputs = tmp_path / "validation-inputs.npz"
+    digest = module.write_inputs(inputs, matrix, scores)
+    assert len(digest) == 64
+    settings = config()
+    use_decile_table(settings, scores["uplift_forest"], matrix, tmp_path)
+    return module.evaluate(inputs, settings), matrix.n_rows
+
+
+def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
+    result, rows = synthetic_evaluation(tmp_path)
     k1 = result["K1"]
-    contacts = int(matrix.n_rows * 0.2)
+    contacts = int(rows * 0.2)
     assert k1["contacts"] == contacts
     assert k1["uplift_model"] == "t_learner"
     assert k1["difference"]["value"] == pytest.approx(
@@ -164,11 +178,6 @@ def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
         k1["uplift"]["value"] / contacts
     )
     assert result["settings"]["ties"] == "fractional"
-    assert set(result["champion_vs_challengers_qini"]) == {
-        "t_learner",
-        "x_learner",
-        "response_model",
-    }
     assert result["K4"].startswith("not in this pass")
     deciles = result["deciles"]
     assert deciles["measured_on_validation"] == deciles["validation_table"]
@@ -181,6 +190,160 @@ def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
         result["x_learner_vs_response"]["at_primary_k"]["uplift_model"] == "x_learner"
     )
     json.dumps(result, default=float)
+
+
+def test_the_uplift_at_k_cut_offs_are_the_adrs() -> None:
+    """ADR 0010, section 5.1: uplift@k at 10%, 20% and 30%."""
+    module = load_script()
+    assert module.report_k(module.load_config()) == [0.1, 0.2, 0.3]
+
+
+def test_every_model_gets_every_metric_of_section_5_1(tmp_path: Path) -> None:
+    """Mazen's review: Qini, AUUC and uplift@10/20/30% for all four models (ADR 0010)."""
+    result, _ = synthetic_evaluation(tmp_path)
+    metrics = result["metrics"]
+    assert set(metrics) == set(MODELS)
+    for model in MODELS:
+        assert set(metrics[model]) == {"qini", "auuc", "uplift_at_k"}
+        assert metrics[model]["qini"]["name"] == "qini_coefficient"
+        assert metrics[model]["auuc"]["name"] == "auuc"
+        assert set(metrics[model]["uplift_at_k"]) == CUT_OFFS
+        for k, at_k in metrics[model]["uplift_at_k"].items():
+            assert at_k["name"] == "uplift_at_k"
+            assert at_k["settings"]["k"] == float(k)
+            assert at_k["settings"]["strategy"] == "overall"
+    # K2 and K3 read the same numbers as the table.
+    assert result["K2"]["qini"] == metrics["uplift_forest"]["qini"]
+    assert result["K2"]["auuc"] == metrics["uplift_forest"]["auuc"]
+    assert (
+        result["K3_break_even_q"]["value"]
+        == (metrics["t_learner"]["uplift_at_k"]["0.2"]["value"])
+    )
+
+
+def test_every_challenger_is_compared_with_the_champion_on_every_metric(
+    tmp_path: Path,
+) -> None:
+    """Mazen's review: each challenger minus the champion, paired (ADR 0010, 5.1)."""
+    result, _ = synthetic_evaluation(tmp_path)
+    metrics, differences = result["metrics"], result["challenger_minus_champion"]
+    assert set(differences) == CHALLENGERS
+    champion = metrics["uplift_forest"]
+    for model in CHALLENGERS:
+        assert set(differences[model]) == {"qini", "auuc", "uplift_at_k"}
+        assert set(differences[model]["uplift_at_k"]) == CUT_OFFS
+        pairs = [
+            (differences[model][name], metrics[model][name], champion[name])
+            for name in ("qini", "auuc")
+        ] + [
+            (difference, metrics[model]["uplift_at_k"][k], champion["uplift_at_k"][k])
+            for k, difference in differences[model]["uplift_at_k"].items()
+        ]
+        for difference, challenger, base in pairs:
+            assert difference["name"] == f"{challenger['name']}_difference"
+            assert difference["value"] == pytest.approx(
+                challenger["value"] - base["value"]
+            )
+            assert difference["ci_low"] <= difference["ci_high"]
+
+
+def test_every_number_uses_the_same_resamples(tmp_path: Path) -> None:
+    """Paired means the same resamples of the same rows for every model and metric."""
+    result, _ = synthetic_evaluation(tmp_path)
+    blocks = [
+        block
+        for group in (result["metrics"], result["challenger_minus_champion"])
+        for values in group.values()
+        for block in (values["qini"], values["auuc"], *values["uplift_at_k"].values())
+    ]
+    assert len(blocks) == 4 * 5 + 3 * 5
+    assert {b["resample_fingerprint"] for b in blocks} == {
+        result["K1"]["resample_fingerprint"]
+    }
+    assert {b["evaluation_fingerprint"] for b in blocks} == {
+        result["K1"]["evaluation_fingerprint"]
+    }
+    assert {b["n_resamples"] for b in blocks} == {50}
+
+
+def rehearse(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, expected: dict[str, Any] | None
+) -> tuple[int, Path]:
+    """Run ``rehearse`` on synthetic rows with fake models; return the code and report."""
+    import netlift.data.pipeline
+
+    module = load_script()
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    splits = make_synthetic_splits("visit", n_rows=20_000, seed=0, n_folds=3)
+    width = splits.validation.X.shape[1]
+    weights = {
+        name: np.linspace(-1.0, 1.0, width) * (i + 1) for i, name in enumerate(MODELS)
+    }
+    weights["response_model"] = weights["response_model"][::-1]
+
+    def scorer(w: np.ndarray) -> Any:
+        return lambda X: X.to_numpy(dtype=np.float64) @ w
+
+    scorers = {name: scorer(w) for name, w in weights.items()}
+    settings = config()
+    champion_scores = scorers["uplift_forest"](splits.validation.X)
+    use_decile_table(settings, champion_scores, splits.validation, tmp_path)
+    if expected is not None:
+        settings["rehearsal_expected_k1"] = expected
+    monkeypatch.setattr(module, "OUT", tmp_path / "t70")
+    monkeypatch.setattr(module, "load_config", lambda: settings)
+    monkeypatch.setattr(module, "load_models", lambda *args: scorers)
+    monkeypatch.setattr(
+        netlift.data.pipeline, "load_splits", lambda *args, **kwargs: splits
+    )
+    code = module.run("rehearse", None)
+    return code, tmp_path / "t70" / "rehearsal" / "rehearsal-result.json"
+
+
+def test_a_rehearsal_that_does_not_reproduce_k1_writes_its_report_and_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mohammed's review: a K1 mismatch keeps the report but exits nonzero (P8)."""
+    # The frozen expectation is #140's Criteo K1, which synthetic rows cannot match.
+    code, report = rehearse(tmp_path, monkeypatch, expected=None)
+    assert code == 1
+    result = json.loads(report.read_text(encoding="utf-8"))
+    checks = result["rehearsal_reproduces_k1"]
+    assert checks["all"] is False
+    assert checks["resample_fingerprint"] is False
+    assert result["K1"]["uplift_model"] == "t_learner"
+
+
+def test_a_mismatched_fingerprint_alone_fails_the_rehearsal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every number equal and one fingerprint different: report written, exit 1."""
+    _, report = rehearse(tmp_path / "first", monkeypatch, expected=None)
+    k1 = json.loads(report.read_text(encoding="utf-8"))["K1"]
+    expected: dict[str, Any] = {
+        part: {"value": k1[part]["value"], "ci": k1[part]["ci"]}
+        for part in ("uplift", "response", "difference")
+    }
+    expected["resample_fingerprint"] = k1["resample_fingerprint"]
+    expected["evaluation_fingerprint"] = k1["evaluation_fingerprint"]
+
+    code, same = rehearse(tmp_path / "same", monkeypatch, expected=expected)
+    assert code == 0
+    assert json.loads(same.read_text(encoding="utf-8"))["rehearsal_reproduces_k1"][
+        "all"
+    ]
+
+    mismatched = {**expected, "resample_fingerprint": "0" * 64}
+    code, failed = rehearse(tmp_path / "mismatch", monkeypatch, expected=mismatched)
+    assert code == 1
+    assert failed.exists()
+    checks = json.loads(failed.read_text(encoding="utf-8"))["rehearsal_reproduces_k1"]
+    assert checks["resample_fingerprint"] is False
+    assert checks["all"] is False
+    others = {
+        n: ok for n, ok in checks.items() if n not in {"resample_fingerprint", "all"}
+    }
+    assert all(others.values())
 
 
 def test_results_are_written_once(tmp_path: Path) -> None:

@@ -5,7 +5,8 @@ it is merged to `main`. It must be merged **before** the freeze tag, and the spl
 without it.
 Date: 2026-12-04
 Deciders: Ali (owner, T70; operator if present), Mahmoud (witness)
-Task: T70, issue #82. Planned execution: **Sat 5 Dec 2026, 14:00 Cairo** (section 3).
+Task: T70, issue #82. Planned execution: **Sun 6 Dec 2026, 15:00 Cairo**, as soon as the
+rehearsal on the frozen tag passes, and **no later than an 18:00 start** (section 3).
 
 History: drafted by Ali as 0009 in #136 (30 Nov). Mahmoud's review of 1 Dec (points 1 to 9) and
 the decisions of 4 Dec after the supervisor's review are applied here, and the record is folded
@@ -68,14 +69,18 @@ source-scan test enforces this.
 
 ### 3. Schedule and pre-conditions
 
-**Sat 5 Dec 2026, Cairo time:**
+T70 moved from Sat 5 Dec to **Sun 6 Dec 2026**, so that the final upload on Saturday is not
+rushed and the single opening is not either. Cairo time:
 
-| Time | What |
+| When | What |
 |---|---|
-| by 12:00 | This record and #146 approved by a teammate and merged to `main`; CI green; `reports/t70/freeze.json` committed and the tag `t70-freeze` placed on that `main` commit. |
-| start by 12:15 | The rehearsal (P8) on the frozen tag. The dry run of 4 Dec took 82 minutes. |
-| **14:00** | **The opening**, if every pre-condition holds. |
-| 17:00 | **Fallback.** If 14:00 is missed, the opening may start at 17:00 with every pre-condition holding. **After 17:00 there is no opening this semester:** the final upload goes with the validation results, and the report and presentation say the test split was not opened. |
+| by Sun 11:00 | This record and #146 approved by a teammate and merged to `main`; CI green; `reports/t70/freeze.json` committed and the tag `t70-freeze` placed on that `main` commit. |
+| Sun morning, after the tag | The rehearsal (P8) on the frozen tag. The complete pass, measured on validation on 5 Dec with this code, takes about 2 h 50 min at 1,000 resamples: 87 s to load and verify the models, 470 s to score, and about 9.5 s per resample to evaluate (from runs at 50 and 100 resamples). It must start by about 12:10 to finish by 15:00. |
+| **Sun 15:00** | **The opening**, as soon as the rehearsal has passed and every pre-condition holds. Its pass takes about as long as the rehearsal's, so a 15:00 start ends at about 17:50. |
+| **Sun 18:00 at the latest** | **The opening must start by 18:00.** If it cannot start by then, **there is no opening this semester:** the report and presentation keep the validation results and say the test split was not opened. |
+
+Saturday's uploads (the safety upload and the final upload) go ahead with the validation results
+either way; they do not wait for the opening.
 
 All of these must hold. `t70_open_and_confirm.py preflight` checks the programmatic ones and
 prints a pass/fail list.
@@ -89,8 +94,8 @@ prints a pass/fail list.
 | P5 | The champion is registered as `netlift-criteo-conversion-champion` version 1 and was selected by out-of-fold Qini inside the training split (ADR 0006). Validation was never used for selection. |
 | P6 | `config/t70.yaml` holds the primary `k` (0.2, ADR 0008), the sensitivity `k` values, the bootstrap settings (1,000 resamples, 95%, seed 42) and the profit example's `c` and `m` with their sources (section 5). None is chosen or changed after this point. |
 | P7 | **K4.** If #119 is merged before the freeze tag, K4 runs inside this pass with #119's code at the tag, and #119's validation interval must contain zero; if it does not, **do not open**, because there is a bug or a leak. If #119 is not merged before the tag, K4 is not in the pass, and the result says so. |
-| P8 | **Rehearsal** on the frozen tag: `t70_open_and_confirm.py rehearse` runs the whole pass on **validation**. Every model must reproduce its saved validation scores exactly, and K1 must reproduce #140 (point values and fingerprints exactly, interval bounds to a relative 1e-9, `rehearsal_check`). It records wall time and peak memory. Its output supports no claim and changes nothing. |
-| P9 | One machine, one process, a log file, enough memory (the dry run peaked at 4.26 GB) and a time window that covers the rehearsal's wall time with margin. |
+| P8 | **Rehearsal** on the frozen tag: `t70_open_and_confirm.py rehearse` runs the whole pass on **validation**. Every model must reproduce its saved validation scores exactly, and K1 must reproduce #140 (point values and fingerprints exactly, interval bounds to a relative 1e-9, `rehearsal_check`). If K1 is not reproduced, the command still writes its report, for diagnosis, and exits with status 1: the rehearsal has failed and the split is not opened. It records wall time and peak memory. Its output supports no claim and changes nothing. |
+| P9 | One machine, one process, a log file, enough memory (the 5 Dec measurement peaked at 4.25 GB) and a time window that covers the rehearsal's wall time with margin. |
 | P10 | Mahmoud is present live as witness for the whole act. Operator and witness read the freeze record aloud and confirm the marker is absent. |
 | P11 | The marker is absent locally and on `origin/main`. No MLflow run holds a Criteo result with `split_name == "test"`. |
 
@@ -133,7 +138,8 @@ every difference is paired (`paired_difference`, fingerprints checked). scikit-u
 source of every Qini, AUUC and uplift@k (ADR 0001). No accuracy, F1, precision, recall or ROC-AUC.
 
 1. **All four models** (forest, T-learner, X-learner, response model): Qini, AUUC and uplift@k at
-   10%, 20% and 30%, and each challenger minus the champion, paired. **K2:** the champion's Qini
+   10%, 20% and 30%, and each challenger minus the champion on each of these, paired (`metrics`
+   and `challenger_minus_champion` in the result file). **K2:** the champion's Qini
    and AUUC intervals lie entirely above zero. **The champion stays the champion whatever this
    shows:** a challenger ahead on test is reported, not adopted.
 2. **K1, as pre-registered (ADR 0008):** the T-learner against the response model at `k = 0.2`,
