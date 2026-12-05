@@ -76,6 +76,26 @@ def test_two_processes_race_and_exactly_one_wins(tmp_path: Path) -> None:
     assert outcomes == ["lost", "lost", "lost", "won"]
 
 
+@pytest.mark.parametrize(
+    "content",
+    [b"", b'{"dataset": "criteo", "reas', b"\xff\xfe not utf-8"],
+    ids=["empty", "partial-json", "not-utf-8"],
+)
+def test_an_unreadable_existing_marker_still_refuses_with_contract_error(
+    tmp_path: Path, content: bytes
+) -> None:
+    """A marker created but not yet written (or damaged) refuses, as ContractError.
+
+    In the race, a loser can read the winner's marker between its creation and its
+    write. It must still refuse with ContractError, not crash with a decode error.
+    """
+    path = tmp_path / "test-split-opened.json"
+    path.write_bytes(content)
+    with pytest.raises(ContractError, match="exists but could not be read"):
+        lock_marker.acquire(path, PAYLOAD)
+    assert path.read_bytes() == content
+
+
 def test_the_marker_refuses_synthetic_data(tmp_path: Path) -> None:
     path = tmp_path / "marker.json"
     with pytest.raises(ContractError, match="real datasets"):

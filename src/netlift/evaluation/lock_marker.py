@@ -66,7 +66,17 @@ def acquire(path: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
     try:
         descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
     except FileExistsError as error:
-        existing = read_marker(path) or {}
+        try:
+            existing = read_marker(path) or {}
+        except (OSError, ValueError) as unreadable:
+            # Another process may have created the marker and not written it yet (or
+            # it is damaged). The split is opened either way; only the details are lost.
+            # ValueError covers JSONDecodeError and UnicodeDecodeError.
+            raise ContractError(
+                f"The locked test split was already opened: {path} exists but could "
+                f"not be read ({type(unreadable).__name__}). It is opened once; "
+                "nothing was released."
+            ) from error
         raise ContractError(
             f"The locked test split was already opened: {path} exists "
             f"(opened {existing.get('opened_at_utc', 'at an unknown time')}, "
