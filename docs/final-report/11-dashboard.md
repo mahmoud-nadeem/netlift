@@ -1,5 +1,7 @@
 # 11. Dashboard
 
+Owner: Mohammed Sherif. Drafted by Mohammed (#129), reviewed by Mahmoud. Section 11.5 added by Mahmoud. Confirmed by Mohammed (review of 4 Dec 2026 on `344f6f0`).
+
 NetLift's Streamlit dashboard gives campaign planners a way to score a customer list and compare targeting policies. Technical reviewers can inspect the model evidence and monitoring data behind those decisions. The dashboard reads results through the API, following the data flow and wireframes in the [T49 design](https://github.com/mahmoud-nadeem/netlift/blob/c86622fcf983034f54d29843caff3e4cb0e62de1/docs/design/dfd-and-ui.md). The four tabs are implemented in [T62](https://github.com/mahmoud-nadeem/netlift/pull/127).
 
 ### Campaign Planner
@@ -26,3 +28,23 @@ This tab shows the model version and source along with the evaluation metrics re
 The tab shows the latest drift report with its timestamp and model version, feature-level PSI and KS statistics, uplift-score distribution summaries, and data quality indicators for missing values, range violations, and schema changes. A separate simulated-replay panel shows effect drift when replay results are available. The tab provides an explicit empty state when the API has no drift report. [Monitoring implementation](https://github.com/mahmoud-nadeem/netlift/blob/7209ecf2a08fab96c2890ea3d8f48c133fa93608/dashboard/monitoring.py)
 
 All four tabs were exercised locally against the [T45 mock API](https://github.com/mahmoud-nadeem/netlift/pull/112). The interface labels its illustrative responses **Mock data**. Production API verification is pending. Budget-based customer allocation and target-list export in Campaign Planner depend on T55. [T62 verification and integration status](https://github.com/mahmoud-nadeem/netlift/pull/127)
+
+### 11.5 The website (T77)
+
+A second interface is served by the API itself at `/` (#139, merged 5 Dec). It is meant for a
+non-technical audience in the final presentation. Plain HTML, CSS and JavaScript, with no build
+step. It has four pages:
+
+- **Campaign planner:** budget, cost per contact, offer cost and margin as the user's assumptions;
+  an uploaded CSV or synthetic demo rows; the plan with intervals, the cost split, the verdicts, a
+  reason for every "No action", and a target-list download. A fixed line states that the numbers
+  are estimates from each customer's validation decile, not realised money.
+- **Model evidence:** the served model, and the champion–challenger table copied by script from
+  `reports/t57-champion-challenger.json`.
+- **How it works.**
+- **Team.**
+
+A banner on every page says when the API is serving the mock. In mock mode, the planner displays
+illustrative customer recommendations. Campaign totals and target-list download become available
+when the champion's decile table is loaded. The user manual (section 20) walks through both
+interfaces.
