@@ -1,0 +1,50 @@
+# T71 — Bug log and resolution record
+
+**Issue:** [#83](https://github.com/mahmoud-nadeem/netlift/issues/83) · **Owner:** Mazen · **Partners:** all · **Milestone:** M6
+
+## 1. Scope and baseline
+
+This log records defects and verification blockers found from repository code, automated-test evidence and linked GitHub discussions. A scope cut or an unimplemented requirement is not automatically classified as a software bug; accepted limitations are listed separately.
+
+Baseline: `main` commit `a95603f7ff34124b16769f40a4b70736d0946b48`, dated 5 December 2026. CI [run #335](https://github.com/mahmoud-nadeem/netlift/actions/runs/47522274101) passed Ruff, formatting, Mypy, 753 pytest tests and all 29 environment checks. Pytest reported 5,277 warnings; the run did not fail. Warning sources have not been triaged in this log.
+
+## 2. Open defects and verification blockers
+
+| ID | Severity | Area | Reproduction / evidence | Expected behavior | Actual behavior | Status / resolution |
+|---|---|---|---|---|---|---|
+| BUG-002 | Critical for T70 | Locked test split can be reopened by a new process | **Historical finding on baseline `a95603f7ff34124b16769f40a4b70736d0946b48` (5 Dec 2026):** `LockedTestSplit.open(reason)` tracked `_opened_for` in memory, so a fresh process could not know that a previous process had opened the split. This was raised in [issue #82 comment](https://github.com/mahmoud-nadeem/netlift/issues/82#issuecomment-6271972035). | The locked split can be opened only once across processes, using a persistent guard and a controlled, documented entry point. | **At baseline:** the in-memory guard did not persist across process restarts. **Current code:** `LockedTestSplit.open()` remains once-per-object; PR #146 adds a separate persistent marker around the approved T70 script. | **Addressed for the sanctioned T70 path by [PR #146](https://github.com/mahmoud-nadeem/netlift/pull/146), merged as `70054b8e92595c674b69576d31e75ca8720b13d0`.** The script acquires `reports/t70/test-split-opened.json` atomically (`os.O_CREAT` plus `os.O_EXCL`) and fsyncs it before calling `LockedTestSplit.open()`; preflight also checks `origin/main`. Tests cover one-time creation, a two-process race, refusal of synthetic data, and a source scan confirming `scripts/t70_open_and_confirm.py` is the only in-repository caller in `src/`, `scripts/` and `dashboard/`. **Residual boundary:** a direct caller that bypasses the T70 script can still call the process-local `LockedTestSplit.open()` without acquiring the persistent marker. No such second in-repository caller is present; the scheduled run is not blocked by this residual risk provided it uses the approved script exclusively. **T70 is not yet complete:** the real-data opening, result record and witness sign-off remain pending. The planned 6 Dec 2026 15:00 Cairo run is conditional on ADR 0010 P1–P11, including green CI on the frozen/tagged commit, a successful validation-only rehearsal, a live witness, an absent local/remote marker, and no prior Criteo test result. If any gate fails or the run cannot start by 18:00 Cairo, leave the split closed this semester. |
+
+## 3. Resolved defects
+
+| ID | Area | Defect / observed edge case | Fix and regression evidence | Resolution status |
+|---|---|---|---|---|
+| BUG-001 | Streamlit Campaign Planner demo → live champion | On baseline `a95603f`, `DEMO_CSV` supplied only `f0` and `f3`, while the champion manifest required `f0`–`f11`; the live champion rejected the demo input. | [PR #147](https://github.com/mahmoud-nadeem/netlift/pull/147) merged as `1250ec7ff6e352bef4a89dc2310d0b5aba45c1ea`. It adds all twelve feature columns and `test_demo_batch_contains_all_champion_features`. The PR description reports all four demo rows scored locally with the exported champion and a downloaded CSV with `is_mock=false` for all four rows. Post-merge [CI #339](https://github.com/mahmoud-nadeem/netlift/actions/runs/47548084762) passed: 754 tests, Ruff, formatting, Mypy and 29/29 environment checks. | **Resolved on main.** Keep demo profiles labelled synthetic; all-zero defaults are not evidence of representative customer profiles. |
+| BUG-003 | T64 input-feature PSI reference profile | Reference-profile serialization needed to preserve bin assignments at extreme quantile boundaries, highly skewed low-value profiles and float32 CSV round trips. | Merged [PR #143](https://github.com/mahmoud-nadeem/netlift/pull/143) hardens reference-profile serialization. Regression tests include `test_saved_reference_round_trips_when_quantile_edge_equals_extreme`, `test_eleven_value_skewed_feature_profile_round_trips_and_detects_shift`, `test_float32_reference_csv_round_trip_preserves_bin_assignments`, and rejection of an old profile schema with rebuild guidance. The merged commit is contained in baseline `a95603f`; CI #335 passed. | **Resolved on main.** Keep these regressions in CI. |
+
+A defect is resolved only when the fix is present on `main` and a regression check passes on a commit containing that fix. An open PR or a locally successful run is not a resolution.
+
+## 4. Accepted limitations and deferred work (not bugs)
+
+| Item | Current behavior / evidence | Treatment |
+|---|---|---|
+| Recorded replay and SHAP (T61) | Cut from M5 on 28 November in `docs/project-plan.md`. `/policy/simulate` returns deterministic synthetic policy results; dashboard labels them as mock. | Deferred to future work. Never present mock results as measured campaign effects. |
+| Fixed-target allocation | Policy contract/ADR 0009 says fixed-target mode is not part of M5. Current decision modes are fixed budget, profit maximising and suppression only. | Deferred; not an accidental runtime failure. |
+| Score drift and live data-quality API integration | T64 implements on-demand input-feature PSI from saved training reference profiles. Merged PR #143 explicitly excludes score drift, API/dashboard integration and automated retraining. | Partial requirement coverage; record only input-feature PSI as delivered for this semester. |
+| Detailed model evidence / SHAP | Model Evidence shows available model version/metrics and explicitly reports Qini curves, calibration, decile evidence, SHAP, negative-control results and model comparisons as unavailable. | Incomplete deliverable; do not mark FR-20 complete. |
+| Performance/load testing (NFR-02) | No p95 single-score or one-million-row batch measurement with named hardware was found in the inspected baseline evidence. | Verification gap; collect and record measurements. |
+| T70 direct-call boundary | `LockedTestSplit.open()` itself still enforces only per-object state. A direct caller that bypasses the approved T70 script would also bypass its persistent marker. PR #146 adds the marker to the sole in-repository real-data call site, and `test_only_the_t70_script_opens_the_locked_split` guards that boundary. | Residual risk tracked under BUG-002, not a second in-repository call path. It is not an additional blocker for the scheduled run if the test split is opened exclusively through `scripts/t70_open_and_confirm.py` and all ADR 0010 preconditions pass. The actual one-time opening and witness sign-off are still pending. |
+| Demo feature representativeness | Merged PR #147 fills otherwise-unavailable demo feature columns with zeros. This satisfies the champion's input-column contract, but does not prove the synthetic profiles are representative of Criteo training data. The PR author acknowledges that more realistic synthetic profiles would make targeting decisions easier to explain. | Follow-up quality risk, not a remaining schema defect. Keep the records and export clearly labelled as synthetic/demo; consider named representative profiles for a future demo-quality improvement. |
+
+## 5. Resolution and maintenance procedure
+
+1. **BUG-001:** resolved on `main` by PR #147 / merge commit `1250ec7ff6e352bef4a89dc2310d0b5aba45c1ea`; the PR records the live-champion smoke test and CSV check, and CI #339 passed. Keep demo records clearly labelled as synthetic; the all-zero feature fill is not evidence of representative customer profiles.
+2. **BUG-002:** preserve the original finding against baseline `a95603f7ff34124b16769f40a4b70736d0946b48`. The persistent-marker gap for the sanctioned path was addressed by [PR #146](https://github.com/mahmoud-nadeem/netlift/pull/146), merged as `70054b8e92595c674b69576d31e75ca8720b13d0`. The marker is `reports/t70/test-split-opened.json`; the T70 script acquires it atomically and fsyncs it immediately before `LockedTestSplit.open()`, while preflight checks the remote marker. The `LockedTestSplit.open()` interface remains process-local, so direct callers outside the script could bypass the persistent guard; the source-scan regression test confirms the script is the only in-repository caller. Treat this as a residual boundary risk, not a separate scheduled-run blocker: the real-data opening must use the T70 script only. T70 remains unverified until its single run, result record and witness sign-off are complete; all ADR 0010 P1–P11 gates must pass, and if the run cannot start by 18:00 Cairo on 6 Dec 2026, leave the split closed this semester.
+3. **BUG-003:** preserve the regression tests. Any future PSI binning/profile-format change must keep extreme-edge and float32 round-trip regressions green.
+4. When a defect is fixed, update its row with the fixing PR, merge commit, named regression test and passing workflow run. Keep resolved rows in the log for audit history; do not delete them.
+5. If a finding is a deliberate scope cut rather than a code defect, add it to the accepted-limitations table and link the project-plan decision instead of assigning it a bug ID.
+
+## 6. Bug-log entry template
+
+| ID | Severity | Area | Reproduction steps / input | Expected | Actual | Evidence | Owner | Fix PR / commit | Regression test | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| BUG-NNN | `<Critical/High/Medium/Low>` | `<module>` | `<steps>` | `<expected>` | `<actual>` | `<link>` | `<owner>` | `<PR/sha>` | `<test name>` | `<Open/Fixed/Verified/Deferred>` |
