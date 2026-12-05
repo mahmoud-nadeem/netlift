@@ -92,9 +92,11 @@ kpis:
       Whether the pipeline detects an effect where none exists — the primary
       check against leakage or a bug producing a false signal.
     computed_by: >
-      Full pipeline re-run on a randomly permuted treatment indicator. Runs on
-      validation at M4; at M6 it runs inside the same single T70 pass as
-      K1-K3, not as a separate opening of the locked split.
+      Full pipeline re-run on a randomly permuted treatment indicator, on
+      validation (#119, scripts/run_negative_control.py). It is not re-run in
+      the T70 pass: it checks the pipeline, not the split, and would add a full
+      retrain to that pass. T70 reports #119's validation result and does not
+      open the locked split unless its interval contains zero (ADR 0010, P7).
     gate_type: pass_fail
     success_condition: >
       The 95% interval of the measured uplift contains zero.

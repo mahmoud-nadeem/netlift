@@ -151,7 +151,9 @@ def use_decile_table(
     settings["decile_table_sha256"] = file_sha256(table_path)
 
 
-def synthetic_evaluation(tmp_path: Path) -> tuple[dict[str, Any], int]:
+def synthetic_evaluation(
+    tmp_path: Path, settings: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], int]:
     """The evaluation of four random scores on synthetic rows, and the row count."""
     module = load_script()
     matrix = make_synthetic_splits("visit", n_rows=20_000, seed=0, n_folds=3).validation
@@ -160,7 +162,7 @@ def synthetic_evaluation(tmp_path: Path) -> tuple[dict[str, Any], int]:
     inputs = tmp_path / "validation-inputs.npz"
     digest = module.write_inputs(inputs, matrix, scores)
     assert len(digest) == 64
-    settings = config()
+    settings = config() if settings is None else settings
     use_decile_table(settings, scores["uplift_forest"], matrix, tmp_path)
     return module.evaluate(inputs, settings), matrix.n_rows
 
@@ -344,6 +346,110 @@ def test_a_mismatched_fingerprint_alone_fails_the_rehearsal(
         n: ok for n, ok in checks.items() if n not in {"resample_fingerprint", "all"}
     }
     assert all(others.values())
+
+
+K4_SECTION = """## 7. Negative Control (K4)
+
+| Item | Value |
+| --- | --- |
+| Point estimate | {value} |
+| 95% CI | {ci} |
+"""
+
+
+def k4_settings(
+    tmp_path: Path, value: str, ci: str, recorded_ci: list[float]
+) -> dict[str, Any]:
+    """T70 settings whose ``k4`` records a #119-style report written to tmp_path."""
+    report = tmp_path / "central-comparison.md"
+    report.write_text(K4_SECTION.format(value=value, ci=ci), encoding="utf-8")
+    settings = config()
+    settings["k4"] = {
+        "source": str(report),
+        "source_sha256": file_sha256(report),
+        "pull_request": 119,
+        "metric": "qini_coefficient",
+        "value": float(value),
+        "ci": recorded_ci,
+    }
+    return settings
+
+
+def preflight_k4(
+    module: ModuleType, settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> tuple[str, bool, str]:
+    """The K4 line of preflight, with git and the remote check stubbed out."""
+    monkeypatch.setattr(module, "git", lambda *args: "")
+    monkeypatch.setattr(module, "marker_on_remote", lambda root: False)
+    return next(c for c in module.preflight(settings) if c[0].startswith("K4"))
+
+
+def test_k4_from_119_allows_the_opening_and_the_result_points_to_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0010, P7: an interval containing zero passes; the result cites #119's report."""
+    module = load_script()
+    settings = k4_settings(
+        tmp_path, "-0.012666", "[-0.041881, +0.015617]", [-0.041881, 0.015617]
+    )
+    _, ok, note = preflight_k4(module, settings, monkeypatch)
+    assert ok, note
+    assert "contains zero" in note
+    k4 = module.k4_result(settings)
+    assert k4["source"] == settings["k4"]["source"]
+    assert k4["pull_request"] == 119
+    assert k4["split"] == "validation"
+    assert k4["ci"] == [-0.041881, 0.015617]
+    assert k4["contains_zero"] is True
+
+
+def test_k4_interval_without_zero_refuses_the_opening(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR 0010, P7: a negative control away from zero means a bug or a leak."""
+    module = load_script()
+    settings = k4_settings(
+        tmp_path, "0.031000", "[+0.012000, +0.050000]", [0.012, 0.05]
+    )
+    _, ok, note = preflight_k4(module, settings, monkeypatch)
+    assert not ok
+    assert "excludes zero" in note
+
+
+def test_a_changed_or_mistyped_k4_record_refuses_the_opening(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = load_script()
+    settings = k4_settings(
+        tmp_path, "-0.012666", "[-0.041881, +0.015617]", [-0.041881, 0.015617]
+    )
+    mistyped = {**settings, "k4": {**settings["k4"], "ci": [-0.04188, 0.015617]}}
+    _, ok, note = preflight_k4(module, mistyped, monkeypatch)
+    assert not ok and "does not show" in note
+    Path(settings["k4"]["source"]).write_text("edited", encoding="utf-8")
+    _, ok, note = preflight_k4(module, settings, monkeypatch)
+    assert not ok and "not the recorded #119 report" in note
+
+
+def test_without_119_k4_is_not_in_the_pass_and_does_not_block(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_script()
+    settings = config()
+    assert settings["k4"] is None
+    _, ok, note = preflight_k4(module, settings, monkeypatch)
+    assert ok
+    assert module.k4_result(settings) == note == module.K4_NOT_IN_PASS
+
+
+def test_the_evaluation_reports_k4_from_the_settings(tmp_path: Path) -> None:
+    """The result's K4 is #119's record, not a fixed line, when k4 is set."""
+    settings = k4_settings(
+        tmp_path, "-0.012666", "[-0.041881, +0.015617]", [-0.041881, 0.015617]
+    )
+    result, _ = synthetic_evaluation(tmp_path, settings)
+    assert result["K4"]["pull_request"] == 119
+    assert result["K4"]["contains_zero"] is True
 
 
 def test_results_are_written_once(tmp_path: Path) -> None:

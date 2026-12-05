@@ -48,6 +48,13 @@ profit_example:
   sensitivity_impressions: [5, 20]
   k: 0.2                        # the top-k policies contact int(k N) customers, as K1
 
+# K4, the negative control (ADR 0010, P7): not re-run in the pass. Once #119 is merged, and
+# before the freeze, record its validation result from reports/central-comparison.md
+# (section 7): source, source_sha256, pull_request (119), metric (qini_coefficient), value
+# and ci. preflight refuses to open unless that interval contains zero. null means #119 was
+# not merged before the freeze, and the result says K4 is not in this pass.
+k4: null
+
 search_report: reports/t57-criteo-conversion-search.json
 # SHA-256 of the file as git stores it (LF). The champion's registry tag records
 # d62005f5..., the same content with CRLF line endings, as the Windows checkout had it at

@@ -93,7 +93,7 @@ prints a pass/fail list.
 | P4 | **Code frozen.** Tag `t70-freeze` on a clean `main` commit. After the tag, no change to `src/netlift/evaluation/`, `src/netlift/decision/`, `src/netlift/models/`, `config/` or `scripts/t70_*`. Any change means a new tag and a restart from P2. |
 | P5 | The champion is registered as `netlift-criteo-conversion-champion` version 1 and was selected by out-of-fold Qini inside the training split (ADR 0006). Validation was never used for selection. |
 | P6 | `config/t70.yaml` holds the primary `k` (0.2, ADR 0008), the sensitivity `k` values, the bootstrap settings (1,000 resamples, 95%, seed 42) and the profit example's `c` and `m` with their sources (section 5). None is chosen or changed after this point. |
-| P7 | **K4.** If #119 is merged before the freeze tag, K4 runs inside this pass with #119's code at the tag, and #119's validation interval must contain zero; if it does not, **do not open**, because there is a bug or a leak. If #119 is not merged before the tag, K4 is not in the pass, and the result says so. |
+| P7 | **K4 comes from #119's validation result on `main`, not from this pass.** The negative control checks the pipeline, not the split: it permutes the treatment and refits the T-learner, so it needs no test rows, and running it in the pass would add a full retrain to a pass that already takes about 2 h 50 min. If #119 is merged before the freeze tag, `config/t70.yaml` records its result before the freeze (`k4`: the report, its SHA-256, the point value and the interval), and `preflight` refuses to open unless the report matches, shows those numbers, and the interval contains zero; an interval without zero means a bug or a leak, so **do not open**. The result file then points to #119's report. If #119 is not merged before the tag, K4 is not in the pass, and the result says so. |
 | P8 | **Rehearsal** on the frozen tag: `t70_open_and_confirm.py rehearse` runs the whole pass on **validation**. Every model must reproduce its saved validation scores exactly, and K1 must reproduce #140 (point values and fingerprints exactly, interval bounds to a relative 1e-9, `rehearsal_check`). If K1 is not reproduced, the command still writes its report, for diagnosis, and exits with status 1: the rehearsal has failed and the split is not opened. It records wall time and peak memory. Its output supports no claim and changes nothing. |
 | P9 | One machine, one process, a log file, enough memory (the 5 Dec measurement peaked at 4.25 GB) and a time window that covers the rehearsal's wall time with margin. |
 | P10 | Mahmoud is present live as witness for the whole act. Operator and witness read the freeze record aloud and confirm the marker is absent. |
@@ -163,7 +163,7 @@ source of every Qini, AUUC and uplift@k (ADR 0001). No accuracy, F1, precision, 
    was not selected on validation, so its decile intervals carry no selection bias. On test, each
    customer is placed in a decile by the **frozen validation edges**, and each decile's test uplift
    and 95% interval are reported next to validation's. Nothing is re-set from them.
-7. **K4,** under the condition of P7.
+7. **K4,** #119's validation result, under P7. It is not re-run in the pass.
 
 No numeric target is set for any of these. The success conditions are structural.
 

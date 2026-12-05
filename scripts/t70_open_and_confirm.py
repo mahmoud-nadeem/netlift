@@ -28,8 +28,11 @@ Commands:
    on the opened split under the frozen validation edges, next to validation's;
 7. write the results write-once.
 
-K4 (the negative control) is in the pass only if #119 is merged before the freeze tag
-(ADR 0010, P7); otherwise the result says it is not. Committing the results and the
+K4 (the negative control) is not re-run in the pass: it checks the pipeline, not the split.
+If #119 is merged before the freeze tag, ``config/t70.yaml`` records its validation result,
+``preflight`` refuses to open unless that interval contains zero, and the result points to
+#119's report; otherwise the result says K4 is not in the pass (ADR 0010, P7). Committing
+the results and the
 witness sign-off are manual.
 
 Examples:
@@ -357,7 +360,7 @@ def evaluate(inputs: Path, config: Mapping[str, Any]) -> dict[str, Any]:
             "met": qini[CHAMPION].ci_low > 0 and metrics[CHAMPION]["auuc"].ci_low > 0,
         },
         "K3_break_even_q": k1_primary["q"],
-        "K4": "not in this pass: #119 was not merged before the freeze (ADR 0010, P7)",
+        "K4": k4_result(config),
         "x_learner_vs_response": {
             "at_primary_k": k1(other_family, primary_k),
             "qini_difference": asdict_light(
@@ -457,6 +460,54 @@ def light_metrics(values: ModelMetrics) -> dict[str, Any]:
         "uplift_at_k": {
             k: asdict_light(result) for k, result in values["uplift_at_k"].items()
         },
+    }
+
+
+K4_NOT_IN_PASS = (
+    "not in this pass: #119 was not merged before the freeze (ADR 0010, P7)"
+)
+
+
+def k4_check(config: Mapping[str, Any], root: Path = ROOT) -> tuple[bool, str]:
+    """Whether #119's recorded K4 allows the opening: report unchanged, interval holds zero.
+
+    With ``k4: null`` (#119 not merged before the freeze) K4 is not in the pass and this
+    does not block. Otherwise the report must match its SHA-256, show the recorded point
+    value and interval, and the interval must contain zero (ADR 0010, P7).
+    """
+    k4 = config.get("k4")
+    if k4 is None:
+        return True, K4_NOT_IN_PASS
+    report = root / k4["source"]
+    if not report.exists() or file_sha256(report) != k4["source_sha256"]:
+        return False, f"{k4['source']} is missing or not the recorded #119 report"
+    low, high = (float(bound) for bound in k4["ci"])
+    shown = f"{float(k4['value']):.6f}", f"[{low:+.6f}, {high:+.6f}]"
+    text = report.read_text(encoding="utf-8")
+    if not all(part in text for part in shown):
+        return False, f"{k4['source']} does not show the recorded K4 {shown}"
+    if not low <= 0.0 <= high:
+        return False, f"K4 interval [{low}, {high}] excludes zero: a bug or a leak"
+    return True, f"K4 interval [{low}, {high}] contains zero ({k4['source']})"
+
+
+def k4_result(config: Mapping[str, Any]) -> str | dict[str, Any]:
+    """K4 in the result: #119's validation result and where it comes from, or why not."""
+    k4 = config.get("k4")
+    if k4 is None:
+        return K4_NOT_IN_PASS
+    low, high = (float(bound) for bound in k4["ci"])
+    return {
+        "source": k4["source"],
+        "source_sha256": k4["source_sha256"],
+        "pull_request": k4["pull_request"],
+        "split": "validation",
+        "metric": k4["metric"],
+        "value": float(k4["value"]),
+        "ci": [low, high],
+        "contains_zero": low <= 0.0 <= high,
+        "note": "Not re-run in the T70 pass; the negative control checks the pipeline, "
+        "not the split (ADR 0010, P7).",
     }
 
 
@@ -562,6 +613,8 @@ def preflight(config: Mapping[str, Any]) -> list[tuple[str, bool, str]]:
     for name, file, expected in inputs:
         ok = file.exists() and file_sha256(file) == expected
         checks.append((f"{name} matches its SHA-256", ok, str(file)))
+    k4_ok, k4_note = k4_check(config)
+    checks.append(("K4 from #119 allows the opening (P7)", k4_ok, k4_note))
     return checks
 
 
