@@ -1,0 +1,7 @@
+# T64: input-feature Population Stability Index settings.
+# PSI alert levels are configurable operational heuristics, not statistical tests.
+psi:
+  bins: 10
+  smoothing: 0.5           # additive pseudocount per bin; handles empty bins
+  warning_threshold: 0.10
+  alert_threshold: 0.25

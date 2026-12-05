@@ -207,8 +207,9 @@ not train until week 15 wastes everyone's disk and download time.
 The base ML/runtime stack was resolved and tested together on Python 3.12 on 20 September
 2026; that pre-T45 stack was also verified on Python 3.11. T45 added the API transport pins
 below on 4 November 2026. Those API pins have since been included in the full Python 3.12
-environment verification: `scripts/verify_environment.py` passed all 26 checks, including
-pin coverage for all 21 pinned packages. Python 3.11 compatibility of the added T45 API pins
+environment verification: `scripts/verify_environment.py` passed all of its checks, including
+pin coverage for all 24 pinned packages (the runtime stack, the T45 API pins and
+the T60 SQLAlchemy pin). Python 3.11 compatibility of the added T45 API pins
 has not been separately verified.
 
 `pip check` reports no broken requirements with all of the following installed
@@ -228,6 +229,14 @@ T45 API transport pins (added 4 November 2026):
 ```
 fastapi 0.128.2  pydantic 2.13.5  uvicorn 0.48.0
 ```
+
+T60 scoring log pin (added 3 December 2026):
+
+```
+SQLAlchemy 2.1.4
+```
+
+The scoring-log tests run on SQLite, so no PostgreSQL driver is pinned yet.
 
 `httpx==0.28.1` is a development-only dependency for FastAPI's `TestClient`; it is pinned in
 `requirements-dev.txt` and is not part of the runtime verification set.

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetLift · Campaign planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="mock-banner" class="banner" hidden></div>
+  <header class="site">
+    <a class="brand" href="index.html">NetLift</a>
+    <nav>
+      <a href="index.html" aria-current="page">Campaign planner</a>
+      <a href="evidence.html">Model evidence</a>
+      <a href="how.html">How it works</a>
+      <a href="team.html">Team</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Campaign planner</h1>
+    <p class="lead">Who should get the offer? NetLift contacts the customers whose conversion the contact is
+      expected to change, leaves out the ones it would push away, and says when it doesn't know.</p>
+
+    <section class="panel" aria-labelledby="assumptions-title">
+      <h2 id="assumptions-title">Your campaign</h2>
+      <p class="note">The costs and the margin are your assumptions. NetLift doesn't estimate them.</p>
+      <div class="grid">
+        <div>
+          <label for="mode">Policy</label>
+          <select id="mode">
+            <option value="fixed_budget">Fixed budget</option>
+            <option value="profit_maximising">Profit-maximising</option>
+            <option value="suppression_only">Suppression only (everyone but sleeping dogs)</option>
+          </select>
+        </div>
+        <div>
+          <label for="budget">Budget <span class="tag">your assumption</span></label>
+          <input id="budget" type="number" min="0" step="0.01" value="100">
+        </div>
+        <div>
+          <label for="contact-cost">Cost per contact <span class="tag">your assumption</span></label>
+          <input id="contact-cost" type="number" min="0.01" step="0.01" value="0.10">
+        </div>
+        <div>
+          <label for="offer-cost">Offer cost per redemption <span class="tag">your assumption</span></label>
+          <input id="offer-cost" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div>
+          <label for="margin">Margin per conversion <span class="tag">your assumption</span></label>
+          <input id="margin" type="number" min="0.01" step="0.01" value="50">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="customers-title">
+      <h2 id="customers-title">Customers</h2>
+      <div class="grid">
+        <div>
+          <label for="file">Upload a CSV: <code>customer_id</code> and the model's feature columns (<code>f0</code> to <code>f11</code>)</label>
+          <input id="file" type="file" accept=".csv,text/csv">
+        </div>
+        <div>
+          <label for="demo-size">Or use synthetic demo rows</label>
+          <div class="row">
+            <input id="demo-size" type="number" min="10" max="5000" step="10" value="500" style="max-width: 120px">
+            <button id="demo" class="secondary" type="button">Generate synthetic rows</button>
+          </div>
+        </div>
+      </div>
+      <p id="source" class="note">No customers loaded.</p>
+      <div class="row">
+        <button id="plan" type="button" disabled>Plan the campaign</button>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+    </section>
+
+    <section id="results" class="panel" hidden aria-labelledby="results-title">
+      <h2 id="results-title">The plan</h2>
+      <p id="estimates-line"><strong>Estimates: each customer is given the validation results of their score decile. Cost, offer cost and margin are your assumptions. This is not realised money.</strong></p>
+      <p id="result-note" class="note"></p>
+      <div id="stats" class="stats"></div>
+      <h2>Verdicts</h2>
+      <div id="verdicts" class="row"></div>
+      <h2>Customers</h2>
+      <div class="row">
+        <button id="download" class="secondary" type="button" disabled>Download the target list (CSV)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Customer</th><th>Uplift</th><th>Decile</th><th>Recommendation</th><th>Contact?</th><th>Reason</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="rows-note"></p>
+    </section>
+  </main>
+  <footer>NetLift · DEPI capstone, team NHA-5-174 · Results are on the validation split and preliminary until the locked test split is opened once (T70).</footer>
+  <script src="common.js"></script>
+  <script src="planner-core.js"></script>
+  <script src="planner.js"></script>
+</body>
+</html>
