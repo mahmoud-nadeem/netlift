@@ -13,9 +13,9 @@ the evidence is too weak.
 2,795,918 Criteo validation rows, targeting by the uplift model gave an estimated 46.5 fewer
 incremental conversions than targeting by a tuned response model: **uplift minus response =
 −46.5, 95% CI [−150.1, +71.2]**. The interval contains zero, so the two policies are not
-distinguishable on validation, and K1's success condition is not met. *Validation, in review
-(#135, #140)* (`reports/k1-result.json` on #140, section 7). The locked test split is still
-unopened (T70), so no locked-test result exists.
+distinguishable on validation, and K1's success condition is not met. *Validation* (#135,
+merged 5 Dec; `reports/k1-result.json`, section 7). The locked test split is still unopened, so
+no locked-test result exists; T70 is planned for Sun 6 Dec 2026 (section 7.5).
 
 **Other measured results, validation.** The champion uplift forest's Qini is 0.158352
 [0.127605, 0.189846], above zero. On validation it ranks below the T-learner, the X-learner and

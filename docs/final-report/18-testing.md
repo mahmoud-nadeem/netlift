@@ -19,16 +19,14 @@ Generated on this report's branch with `main` at `6bb97f6` merged: **716 tests i
 (`tests/test_test_inventory.py`). The tests in open pull requests are not counted:
 
 - #119: the negative control (`tests/unit/test_negative_control.py`);
-- #135: the K1 comparison (`tests/test_k1_comparison.py`);
-- #143: the PSI drift monitor (`tests/test_feature_drift.py`);
 - #144: the data validation checks (`tests/test_data_validation.py`);
 - #146: the T70 opening (`tests/test_t70.py`, `tests/test_t70_k1_formula.py`,
   `tests/test_profit_example.py`).
 
 #131's tests (decision layer, scoring service, export, deployment files) are counted: it
 merged on 4 Dec. So are #139's (website, input checks, costs and the planner's JavaScript core,
-`tests/js/planner-core.test.js`, run from `tests/test_planner_regressions.py`): it merged on
-5 Dec.
+`tests/js/planner-core.test.js`, run from `tests/test_planner_regressions.py`), #135's (the K1
+comparison) and #143's (the PSI drift monitor): all three merged on 5 Dec.
 
 Examples of test cases, by requirement:
 

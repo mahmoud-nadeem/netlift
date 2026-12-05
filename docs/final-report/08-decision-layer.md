@@ -66,6 +66,6 @@ it scores it, selects targets, and measures their effect by recorded arm. **The 
 control-arm customers among the selected targets.** No separate random holdout is drawn; a
 permanent randomized holdout is a deployment requirement only.
 
-This is how K1 is measured (#135, ADR 0008 in review). The general replay simulator with policy
+This is how K1 is measured (#135 and ADR 0008, merged 5 Dec). The general replay simulator with policy
 curves and SHAP (T61) was cut on 28 Nov and is future work. `POST /policy/simulate` stays a
 labelled mock (`docs/design/api-contract.md`), and K5 (calibration in the replay) is not measured.

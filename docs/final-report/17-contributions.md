@@ -46,9 +46,10 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the user stories (T32, #93);
   - the evaluation literature piece (T28, #110);
   - the evaluation harness with bootstrap intervals and hand-computed tests (T39, #111);
-  - the use cases (T46, #118).
-- In review: the negative control (T43, #119), the K1 comparison (T44, #135) and the T70 opening
-  procedure (#136). His reviews of #27 corrected the specification's
+  - the use cases (T46, #118);
+  - the K1 comparison and its protocol, ADR 0008 (T44, #135).
+- In review: the negative control (T43, #119) and the T70 opening procedure (#136, folded into
+  #146). His reviews of #27 corrected the specification's
   Section 6 (section 19).
 - **A technical decision:** every metric comes from scikit-uplift and is bootstrapped within
   treatment arms through the frozen `within_arm_bootstrap_indices`, with the library's settings
@@ -61,9 +62,10 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the risk register (T8, #11, #90);
   - the functional requirements (#100);
   - the mocked FastAPI service and API contract (T45, #112);
-  - the architecture document (T47, #114).
-- In review: the PSI drift monitor (T64, #143). His reviews of #127, #131 and #139 asked for input
-  validation, a deployment test record and parameter checks.
+  - the architecture document (T47, #114);
+  - the PSI input-feature drift monitor (T64, #143).
+- His reviews of #127, #131 and #139 asked for input validation, a deployment test record and
+  parameter checks.
 - **A technical decision:** CI runs the same five checks on every pull request (lint, format,
   types, tests and the environment check), on Python 3.12, and `main` accepts nothing without them
   (#30).

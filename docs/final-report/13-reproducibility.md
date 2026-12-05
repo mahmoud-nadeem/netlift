@@ -36,8 +36,8 @@ clean tree on `72bfba5` and matched the 29 Nov run on `afd4739` in all 455 field
 seconds on the metrics.
 
 **K1** (#135): `python scripts/run_k1_comparison.py` with the T57 K1 bundle and the response-model
-bundle, whose SHA-256 values are checked (`reports/central-comparison.md` on #135, section 6).
-#140 records the git commit and the working-tree state in `k1-result.json`.
+bundle, whose SHA-256 values are checked (`reports/central-comparison.md`, section 6).
+`reports/k1-result.json` records the git commit and the working-tree state.
 
 **From scratch:**
 - `src/netlift/data/download.py` downloads the two datasets and verifies them;

@@ -36,8 +36,10 @@ The technical documentation is in `docs/design/` and is not repeated here:
 - **Configuration, logging and errors (T58, #132, merged 4 Dec):** `config/data.yaml` is
   validated on load, `setup_logging` reads its `logging` section, and the leakage audit runs as
   tests in CI and as `python -m netlift.data.leakage` on the real data (section 12.3).
-- **Drift monitoring:** a PSI input-feature drift monitor is in #143 (T64, in review). On `main`,
-  `GET /monitor/drift` is the T45 mock.
+- **Drift monitoring:** the PSI input-feature drift monitor (T64, #143, merged 5 Dec) builds a
+  reference profile from the training split and compares a batch with it from the command line
+  (`scripts/monitor_drift.py`, `docs/monitoring.md`). It is not wired into the API:
+  `GET /monitor/drift` is still the T45 mock.
 - **The SHAP explanations (T61) were cut,** so `top_drivers` stays empty.
 
 ## 10.3 The API

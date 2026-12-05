@@ -182,13 +182,17 @@ split (seed 42, 1,000 resamples). **The result is pending #119** and is not repo
 the persistent marker before any row is released, and evaluates everything in one pass. The pass
 scores all four models and reports K1 as pre-registered (the T-learner against the response
 model), the X-learner against the response model, K3's break-even q, the profit example, and the
-champion's decile intervals on test next to validation's. K4 is in the pass only if #119 is
-merged before the freeze.
+champion's decile intervals on test next to validation's. K4 is not re-run in the pass: it comes
+from #119's validation result, and the split is not opened unless that interval contains zero.
 
-It is scheduled for **Sat 5 Dec 2026 at 14:00 Cairo**, with a 17:00 fallback, once the record and
-#146 are approved and merged, the freeze is tagged and a rehearsal on the frozen tag has passed.
+It moved from Sat 5 Dec to **Sun 6 Dec 2026, 15:00 Cairo**, so that neither the final upload nor
+the single opening is rushed. The record and #146 must be approved, merged and tagged by
+Sun 11:00; a rehearsal on the frozen tag runs on Sunday morning; the opening starts as soon as
+the rehearsal has passed, and no later than 18:00.
 A dry-run rehearsal on validation on 4 Dec reproduced the T-learner's, the X-learner's and the
 response model's saved validation scores exactly, the champion's Qini, and K1 to every printed
-digit, in 82 minutes. **No locked-test number exists
-yet, and this report claims none.** If the split is not opened by 17:00 on 5 Dec, it stays locked
-this semester, every result stays labelled validation, and the presentation says so.
+digit, in 82 minutes. The final pass, with every model's Qini, AUUC and uplift@k, takes about
+2 h 50 min at 1,000 resamples (measured on validation on 5 Dec). **No locked-test number exists
+yet, and this report claims none.** If the opening cannot start by 18:00 on 6 Dec, the split stays
+locked this semester, every result stays labelled validation, and the presentation says so. If it
+is opened, this report is updated from `reports/t70/locked-test-result.json` only.

@@ -130,8 +130,8 @@ Open http://localhost:8501.
   API's labelled mock.
 - **Model Evidence:** the served model's version, source and validation metrics with their
   intervals.
-- **Monitoring:** the latest drift report. While drift monitoring is in review (#143), this tab
-  shows the API's labelled mock.
+- **Monitoring:** the latest drift report. The PSI drift monitor (#143) runs from the command line
+  and is not wired into the API yet, so this tab shows the API's labelled mock.
 
 Both abstention verdicts show **No action**, each with its reason.
 
