@@ -642,6 +642,10 @@
   },
   "pending": [],
   "inputs": {
+    "outcomes": {
+      "path": "C:\\Me\\DEPI\\final project\\netlift\\data\\processed\\t57-champion\\validation_outcomes.parquet",
+      "sha256": "acc1fb171ad5d180845a63bedb187be17e74b6e0f5a40a154705e5ee4ff043c0"
+    },
     "uplift_forest": {
       "path": "C:\\Me\\DEPI\\final project\\netlift\\data\\processed\\t57-champion\\validation_scores.parquet",
       "sha256": "bc1f85a3ae1f7c5fe615e5e81a3881bfe99c60b9cd5b6feb78acbf86d29f1eef"
@@ -666,47 +670,47 @@
   },
   "provenance": {
     "qini": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "auuc": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_10": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_20": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_30": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     }
   },
   "response_model_run": "63e214a596574d16a67b467d8b272ebd",
   "seconds": {
-    "uplift_forest/qini": 945.8,
-    "t_learner/qini": 859.3,
-    "x_learner/qini": 774.3,
-    "response_model/qini": 942.4,
-    "uplift_forest/auuc": 927.2,
-    "t_learner/auuc": 831.6,
-    "x_learner/auuc": 789.4,
-    "response_model/auuc": 932.1,
-    "uplift_forest/uplift_at_10": 176.2,
-    "t_learner/uplift_at_10": 168.2,
-    "x_learner/uplift_at_10": 175.9,
-    "response_model/uplift_at_10": 172.8,
-    "uplift_forest/uplift_at_20": 182.0,
-    "t_learner/uplift_at_20": 180.1,
-    "x_learner/uplift_at_20": 181.2,
-    "response_model/uplift_at_20": 181.0,
-    "uplift_forest/uplift_at_30": 179.1,
-    "t_learner/uplift_at_30": 182.4,
-    "x_learner/uplift_at_30": 187.9,
-    "response_model/uplift_at_30": 175.5
+    "uplift_forest/qini": 746.8,
+    "t_learner/qini": 659.2,
+    "x_learner/qini": 619.3,
+    "response_model/qini": 876.6,
+    "uplift_forest/auuc": 940.4,
+    "t_learner/auuc": 888.6,
+    "x_learner/auuc": 848.2,
+    "response_model/auuc": 848.9,
+    "uplift_forest/uplift_at_10": 153.2,
+    "t_learner/uplift_at_10": 181.3,
+    "x_learner/uplift_at_10": 196.2,
+    "response_model/uplift_at_10": 182.9,
+    "uplift_forest/uplift_at_20": 204.2,
+    "t_learner/uplift_at_20": 200.8,
+    "x_learner/uplift_at_20": 203.6,
+    "response_model/uplift_at_20": 198.7,
+    "uplift_forest/uplift_at_30": 203.6,
+    "t_learner/uplift_at_30": 207.3,
+    "x_learner/uplift_at_30": 215.1,
+    "response_model/uplift_at_30": 204.9
   }
 }

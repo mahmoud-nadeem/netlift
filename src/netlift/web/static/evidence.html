@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetLift · Model evidence</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="mock-banner" class="banner" hidden></div>
+  <header class="site">
+    <a class="brand" href="index.html">NetLift</a>
+    <nav>
+      <a href="index.html">Campaign planner</a>
+      <a href="evidence.html" aria-current="page">Model evidence</a>
+      <a href="how.html">How it works</a>
+      <a href="team.html">Team</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Model evidence</h1>
+    <p class="lead">How well each model ranks customers by the effect of contacting them, on data none of
+      them was trained or tuned on.</p>
+
+    <section class="panel">
+      <h2>The model the API is serving</h2>
+      <p id="served">Loading…</p>
+    </section>
+
+    <section class="panel">
+      <h2>Champion–challenger table</h2>
+      <p class="note" id="table-note">Loading…</p>
+      <div class="table-wrap"><table id="metrics"></table></div>
+      <h2>Each challenger minus the forest</h2>
+      <p class="note">The same resamples for every model, so each difference has its own interval. An interval
+        that doesn't contain zero means the difference is unlikely to be noise.</p>
+      <div class="table-wrap"><table id="differences"></table></div>
+    </section>
+
+    <section class="panel">
+      <h2>How to read it</h2>
+      <ul>
+        <li><strong>Qini and AUUC</strong> measure how well a ranking puts the customers the contact persuades at
+          the top. Higher is better.</li>
+        <li><strong>uplift@k</strong> is the treated conversion rate minus the control conversion rate among the
+          top <em>k</em>% of customers. Scores tied at the cut share the remaining places (ADR 0007).</li>
+        <li>Accuracy, F1 and ROC-AUC are not reported: they measure predicting conversion, not the effect of
+          the contact.</li>
+        <li><strong>The forest stays the champion</strong> even though it ranks lower here. It was chosen before
+          these results, by out-of-fold Qini inside the training data (ADR 0006). Choosing on these numbers
+          would make them optimistic. The final confirmation is on the locked test split, opened once (T70).</li>
+      </ul>
+    </section>
+  </main>
+  <footer>NetLift · DEPI capstone, team NHA-5-174</footer>
+  <script src="common.js"></script>
+  <script src="evidence.js"></script>
+</body>
+</html>

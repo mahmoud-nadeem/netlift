@@ -233,3 +233,15 @@ mlruns/
 mlartifacts/
 mlflow.db
 mlflow.db-journal
+
+# T70 (#136): the scored inputs hold rows and outcomes, so they stay out of git.
+# Their SHA-256 is in the result file. The marker and the results are committed.
+reports/t70/*.npz
+reports/t70/rehearsal/
+
+# External data bundles are not committed (large files)
+data/external/criteo-conversion-log_loss/
+
+# T59: the exported champion folder (scripts/export_champion.py); shared as a zip with its SHA-256
+artifacts/
+
