@@ -15,9 +15,8 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the ERD and schema (T48, #109);
   - the randomization integrity check (T40, #105);
   - the configuration validation, logging setup and CI leakage audit (T58, #132);
-  - the score-logging models (T60, #142).
-- Approved, not merged at 19:30 on 5 Dec: the data validation tests, dataset cards and data
-  dictionary (T66, #144).
+  - the score-logging models (T60, #142);
+  - the data validation tests, dataset cards and data dictionaries (T66, #144).
 - **A technical decision:** the split is stratified jointly on (treatment, conversion), 60/20/20
   with seed 42, so the split never depends on the target being modelled (#103).
 
@@ -49,8 +48,8 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the evaluation harness with bootstrap intervals and hand-computed tests (T39, #111);
   - the use cases (T46, #118);
   - the K1 comparison and its protocol, ADR 0008 (T44, #135).
-- Not merged at 19:30 on 5 Dec: the negative control (T43, #119, changes requested) and the T70
-  opening procedure (#136, folded into #146, approved). His reviews of #27 corrected the specification's
+- The T70 opening procedure (#136) is folded into ADR 0010, merged with #146 on 5 Dec.
+- Not merged at 20:15 on 5 Dec: the negative control (T43, #119, changes requested). His reviews of #27 corrected the specification's
   Section 6 (section 19).
 - **A technical decision:** every metric comes from scikit-uplift and is bootstrapped within
   treatment arms through the frozen `within_arm_bootstrap_indices`, with the library's settings
@@ -86,9 +85,10 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the M4 index (T53, #125);
   - the scoring service, the decision layer and Docker Compose (T55/T59, #131);
   - the README (T67, #133);
-  - the website, its input checks and the planner's cost accounting (T77, #139).
-- Approved, not merged at 19:30 on 5 Dec: the T70 record and script (ADR 0010, #146) and the
-  trees literature piece (T27, #124).
+  - the website, its input checks and the planner's cost accounting (T77, #139);
+  - the T70 record and opening script, ADR 0010 (#146);
+  - the trees literature piece (T27, #124).
+- Not merged at 20:15 on 5 Dec: the notebook fix (#148, awaiting review).
 - **A technical decision:** every model family is tuned on out-of-fold Qini inside the training
   split with the same budget of 30 trials, and the search refuses any split but `train`, so the
   validation numbers stay honest (ADR 0006, #122).

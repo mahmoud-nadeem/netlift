@@ -9,7 +9,9 @@ Owner: Aliaa Gomaa. Drafted by Mahmoud, reviewed by the owner.
 - **No data leaves in the artefacts.** The exported champion holds no data rows: MLflow's saved
   input example is removed, and the manifest records `contains_data_rows: false` (#131). The
   website's synthetic demo rows are random numbers, labelled as such. The repository and the DEPI
-  upload contain no data files (`.gitignore`; the M5 snapshot's exclusion check).
+  upload contain no data files (`.gitignore`; the history scan before each DEPI upload). One
+  notebook, `notebooks/01_hillstrom_exploration.ipynb`, stored five rows of the public Hillstrom
+  dataset in a cell output; #148 clears it (open, awaiting review at 20:15 on 5 Dec).
 - **Effects belong to groups, not labels on individuals.** An uplift score places a customer in a
   decile. The recommendation comes from that decile's measured effect and interval on held-out
   data. It is not a statement about the individual. When the evidence is too weak, the system

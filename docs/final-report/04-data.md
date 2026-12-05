@@ -64,7 +64,7 @@ From `config/data.yaml` and ADR 0003 (`docs/decisions/0003-split-design.md`):
 - **The locked test split** (`LockedTestSplit`, `src/netlift/data/contracts.py`): its metadata and
   row IDs can be read while it is closed. `open(reason)` needs a reason and refuses a second call
   in the same process. A persistent marker across processes is the T70 procedure (ADR 0010,
-  #146, approved by Mohammed and Mazen, not yet merged at 19:30 on 5 Dec). **The test split has not been opened.**
+  #146, merged on 5 Dec, `70054b8`; the freeze and the `t70-freeze` tag follow on Sunday morning). **The test split has not been opened.**
 - **The evaluation fingerprint** (ADR 0004) hashes the dataset, the ordered row IDs, y and t, so a
   paired comparison refuses results computed on different rows.
 
@@ -94,5 +94,4 @@ From `config/data.yaml` and ADR 0003 (`docs/decisions/0003-split-design.md`):
 - **No separate cleaning log exists in the repository.** The specification asks for one (§24); the
   facts above are what the repository records instead.
 
-The dataset cards and data dictionaries (T66) are in #144, approved by Mohammed and not yet
-merged at 19:30 on 5 Dec.
+The dataset cards and data dictionaries (T66, #144, merged 5 Dec) are in `docs/datasets/`.

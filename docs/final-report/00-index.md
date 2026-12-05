@@ -3,11 +3,9 @@
 **A Causal Decision System for Incremental Profit Optimization.** DEPI graduation project,
 Microsoft Machine Learning Engineer track, team NHA-5-174.
 
-**Status: draft of 4 Dec 2026, under review by the section owners.** At the 4 Dec 16:00 deadline,
-Mohammed had confirmed sections 5 and 11 and his paragraph in 17; Aliaa, Ali and Mazen had not
-reviewed yet. Every result is on the
-validation split and preliminary. The locked test split has not been opened; T70 is planned for
-Sun 6 Dec 2026 (section 7.5).
+**Status: final version of 5 Dec 2026, submitted for DEPI phase 6.** Every result is on the
+validation split. The locked test split has not been opened; T70 is planned for Sun 6 Dec 2026
+(section 7.5).
 
 Rules for every section (`docs/final-report-outline.md`):
 - every number is named next to the `reports/` file and script that produced it;

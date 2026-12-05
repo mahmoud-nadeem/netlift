@@ -3,7 +3,7 @@
 Owner: Ali Alaa. Drafted by Mahmoud, reviewed by the owner.
 
 **Every number in this section is on the validation split and is preliminary.** The locked test
-split has not been opened: T70 (the one opening; its procedure is ADR 0010 in #146, approved by Mohammed and Mazen, not yet merged at 19:30 on 5 Dec) has not run, so no
+split has not been opened: T70 (the one opening; its procedure is ADR 0010, #146, merged on 5 Dec, `70054b8`; the freeze and the `t70-freeze` tag follow on Sunday morning) has not run, so no
 locked-test confirmation is reported here.
 
 ## 7.1 How every metric is computed
@@ -60,8 +60,8 @@ response model's strong showing is reported as a finding.
 |---|---|---|
 | **K1** incremental conversions against the response model at equal budget | **Inconclusive on validation:** uplift minus response = **−46.5 incremental conversions, 95% CI [−150.1, +71.2]** at k = 0.2 (559,183 contacts). The interval contains zero, so K1's success condition (interval entirely above zero) is not met. *Validation (#135, merged 5 Dec).* | `reports/k1-result.json` and `reports/central-comparison.md`, `scripts/run_k1_comparison.py` |
 | **K2** Qini and AUUC | The champion's validation Qini is 0.158352 [0.127605, 0.189846] and AUUC 0.005110 [0.004186, 0.006051]; both intervals lie above zero. *Validation; the success condition is judged on the locked test split, which is unopened.* | `reports/t57-champion-challenger.json` |
-| **K3** incremental profit per unit of spend | Reported as a break-even value, with no cost or margin assumed (below), and beside it a profit example with stated assumptions. | `reports/t57-champion-challenger.json`; `reports/validation-comparisons.json` on #146 |
-| **K4** negative control | **Pending #119.** #119 is open with changes requested at 19:30 on 5 Dec, so its validation run is not reported here. | — |
+| **K3** incremental profit per unit of spend | Reported as a break-even value, with no cost or margin assumed (below), and beside it a profit example with stated assumptions. | `reports/t57-champion-challenger.json`; `reports/validation-comparisons.json` (#146) |
+| **K4** negative control | **Pending #119.** #119 is open with changes requested at 20:15 on 5 Dec, so its validation run is not reported here. | — |
 | **K5** calibration | **Not measured.** K5 needs the replay simulator (T61), which was cut from this semester. | — |
 | **K6** randomization integrity | See section 4. | `reports/randomization-integrity.md` |
 | **K7** leakage control | See sections 4 and 12. | `src/netlift/data/contracts.py` |
@@ -96,7 +96,7 @@ c and m as inputs (section 11 and the user manual).
 
 K1's uplift model is the T-learner (ADR 0006). The X-learner, the best uplift model on validation,
 was also compared with the response model, on the table's same 1,000 within-arm resamples
-(`reports/validation-comparisons.json` and `.md`, `scripts/validation_comparisons.py`, on #146).
+(`reports/validation-comparisons.json` and `.md`, `scripts/validation_comparisons.py`, #146).
 Validation, preliminary.
 
 | Metric | X-learner | Response model | X-learner minus response |
@@ -173,14 +173,14 @@ contacting fewer, higher-uplift customers, not from a better ranking at 20%.
 The negative control re-runs the pipeline with the treatment indicator permuted; the measured
 uplift must then vanish, and its interval must contain zero. Ali's implementation is in #119
 (`scripts/run_negative_control.py`), and Mohammed asked on #119 for the run on the full validation
-split (seed 42, 1,000 resamples). At 19:30 on 5 Dec #119 is open with changes requested (a stray
-file to remove), so **its result is not reported here.** T70 takes K4 from #119's validation
+split (seed 42, 1,000 resamples). At 20:15 on 5 Dec #119 is open with changes requested (a stray
+file to remove, and a conflict with `main`), so **its result is not reported here.** T70 takes K4 from #119's validation
 result once it merges, and does not open the split unless that interval contains zero
 (ADR 0010, P7).
 
 ## 7.5 The locked-test confirmation (T70)
 
-**The locked test split is still unopened.** The procedure is ADR 0010 (#146, approved by Mohammed and Mazen, not yet merged at 19:30 on 5 Dec): Ali's record from
+**The locked test split is still unopened.** The procedure is ADR 0010 (#146, merged on 5 Dec, `70054b8`; the freeze and the `t70-freeze` tag follow on Sunday morning): Ali's record from
 #136 with the corrections of the 1 Dec review, and the script that opens the split once, writes
 the persistent marker before any row is released, and evaluates everything in one pass. The pass
 scores all four models and reports K1 as pre-registered (the T-learner against the response
@@ -189,8 +189,8 @@ champion's decile intervals on test next to validation's. K4 is not re-run in th
 from #119's validation result, and the split is not opened unless that interval contains zero.
 
 It moved from Sat 5 Dec to **Sun 6 Dec 2026, 15:00 Cairo**, so that neither the final upload nor
-the single opening is rushed. The record and #146 must be approved, merged and tagged by
-Sun 11:00; a rehearsal on the frozen tag runs on Sunday morning; the opening starts as soon as
+the single opening is rushed. #146 merged on 5 Dec; the freeze record and the `t70-freeze` tag
+are made on Sunday morning, by 11:00; a rehearsal on the frozen tag runs on Sunday morning; the opening starts as soon as
 the rehearsal has passed, and no later than 18:00.
 A dry-run rehearsal on validation on 4 Dec reproduced the T-learner's, the X-learner's and the
 response model's saved validation scores exactly, the champion's Qini, and K1 to every printed
