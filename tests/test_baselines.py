@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from netlift.data.contracts import validate_features
-from netlift.models.baselines import BASELINE_NAMES, build_baseline
+from netlift.models.baselines import BASELINE_NAMES, build_baseline, ranking_metrics
 from netlift.utils.errors import ContractError
 
 PARAMS = {"n_estimators": 10, "min_child_samples": 5, "n_jobs": 1, "verbosity": -1}
@@ -62,6 +62,17 @@ def test_training_membership_scores_and_locked_test(synthetic_splits, monkeypatc
     assert "qini_coefficient" not in blanket.metrics
     assert "auuc" not in blanket.metrics
     assert not synthetic_splits.test.is_open
+
+
+def test_fractional_ties_at_cut_include_both_arms():
+    t = np.repeat([0, 1], 20).astype(np.int8)
+    y = np.tile([0, 1], 20).astype(np.int8)
+    y[20:] = 1
+    scores = np.ones(40)
+    for order in (np.arange(40), np.arange(39, -1, -1)):
+        result = ranking_metrics(y[order], scores[order], t[order])
+        for percent in (10, 20, 30):
+            assert result[f"uplift_at_{percent}pct_overall"] == pytest.approx(0.5)
 
 
 def test_random_reproducible_and_seed_sensitive(synthetic_splits):
