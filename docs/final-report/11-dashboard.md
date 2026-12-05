@@ -31,7 +31,7 @@ All four tabs were exercised locally against the [T45 mock API](https://github.c
 
 ### 11.5 The website (T77)
 
-A second interface is served by the API itself at `/` (#139, in review). It is meant for a
+A second interface is served by the API itself at `/` (#139, merged 5 Dec). It is meant for a
 non-technical audience in the final presentation. Plain HTML, CSS and JavaScript, with no build
 step. It has four pages:
 

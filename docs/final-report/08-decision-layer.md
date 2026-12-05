@@ -44,7 +44,7 @@ validation's (ADR 0010, `measure_with_edges`). Nothing is re-set from the test n
 ## 8.2 Policy modes
 
 `src/netlift/decision/policy.py` (#131), and the planner's cost accounting
-`src/netlift/decision/costs.py` (#139, in review):
+`src/netlift/decision/costs.py` (#139, merged 5 Dec):
 
 - **Fixed budget:** customers recommended `contact`, in descending score order, until the next
   customer's expected cost would take the expected total cost over the budget. The planner

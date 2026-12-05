@@ -27,7 +27,7 @@ The technical documentation is in `docs/design/` and is not repeated here:
   - the bundle holds no data rows (#131, merged 4 Dec).
 - **The scoring service against the champion** (T59, #131) and the decision layer (T55, #131),
   merged on 4 Dec. `/policy/simulate` and `/monitor/drift` stay labelled mocks.
-- **The website at `/`** and the JSON planning mode of `/score/batch` (T77, #139, in review). The
+- **The website at `/`** and the JSON planning mode of `/score/batch` (T77, #139, merged 5 Dec). The
   API keeps its six endpoints.
 - **The scoring log (T60) was cut** from the plan on 28 Nov. Aliaa's #142 (merged 4 Dec) adds
   the SQLAlchemy models for `data-model.md`'s scoring tables and `log_scoring_run`, which records

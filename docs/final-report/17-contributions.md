@@ -82,8 +82,9 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the uplift forest and the Optuna search with the champion–challenger table (T57, #122);
   - the M4 index (T53, #125);
   - the scoring service, the decision layer and Docker Compose (T55/T59, #131);
-  - the README (T67, #133).
-- In review: the website (T77, #139) and the trees literature piece (T27, #124).
+  - the README (T67, #133);
+  - the website, its input checks and the planner's cost accounting (T77, #139).
+- In review: the trees literature piece (T27, #124).
 - **A technical decision:** every model family is tuned on out-of-fold Qini inside the training
   split with the same budget of 30 trials, and the search refuses any split but `train`, so the
   validation numbers stay honest (ADR 0006, #122).

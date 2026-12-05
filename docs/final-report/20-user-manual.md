@@ -78,7 +78,7 @@ It opens on http://localhost:8501. Start the API first.
 
 ## 20.5 The campaign planner website
 
-Open http://localhost:8000/ (#139, in review until it merges).
+Open http://localhost:8000/ (#139).
 
 1. **Your campaign.** Choose a policy:
    - **Fixed budget** contacts the persuadable customers in order of score until the expected
