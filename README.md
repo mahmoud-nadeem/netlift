@@ -1,27 +1,94 @@
+<div align="center">
+
 # NetLift
 
-**A causal decision system for incremental profit optimization.** DEPI capstone, Microsoft Machine Learning Engineer track.
+### A Causal Decision System for Incremental Profit Optimization
+
+**Spend the campaign budget on the customers the offer actually persuades, and say so only when the evidence holds.**
+
+[![CI](https://github.com/mahmoud-nadeem/netlift/actions/workflows/ci.yml/badge.svg)](https://github.com/mahmoud-nadeem/netlift/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-13233A)
+![Tests](https://img.shields.io/badge/tests-872-1E7A68)
+![MLflow](https://img.shields.io/badge/tracking-MLflow-0194E2)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
+![Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED)
+![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-C9671E)
+
+DEPI capstone · Microsoft Machine Learning Engineer Track · Team NHA-5-174
+
+<img src="docs/assets/netlift-overview.gif" alt="A walk through NetLift: the problem, the pipeline, the results, the decision layer, the profit example, the system and its tests" width="900">
+
+[Submission repository](https://github.com/nhahub/NHA-5-174) ·
+[Champion release](https://github.com/mahmoud-nadeem/netlift/releases/tag/champion-v1) ·
+[Decisions (ADRs)](docs/decisions/) ·
+[Quick start](#docker-compose)
+
+</div>
+
+---
+
+## The idea
 
 A conventional campaign model asks *who is likely to buy?* NetLift asks *who buys **because** we contacted them?* It estimates each customer's uplift: the change in conversion probability caused by the contact (CATE, on the intention-to-treat scale). It then decides who to contact, who to leave alone, and who must not be contacted at all:
 
-- **Contact** customers whose decile's uplift interval is above zero.
-- **Suppress** customers whose decile's interval is below zero (sleeping dogs: contacting them lowers conversion).
-- **Abstain** (`no_action`) when the interval straddles zero, or when the decile holds too few control-group conversions to say. The response always gives the reason.
+| ✅ Contact | ⛔ Suppress | ⏸️ No action |
+|---|---|---|
+| The decile's uplift interval is entirely above zero. | The interval is entirely below zero: sleeping dogs, whom the contact makes less likely to convert. | The interval straddles zero, or the decile holds too few control-group conversions to say. The response always gives the reason. |
 
 Every reported uplift number carries a 95% bootstrap interval, resampled within treatment arms. Accuracy, F1 and ROC-AUC are not uplift measures; NetLift reports Qini, AUUC and uplift@k.
 
 **Data:** the [Criteo Uplift Prediction Dataset v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/) (13,979,592 rows, the primary dataset) and [Hillstrom's MineThatData e-mail challenge](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html) (the sensitivity leg). Their licences are in [Data and licences](#data-and-licences).
 
-**The system:**
+## At a glance
 
+| Number | What it means |
+|---|---|
+| **13,979,592** Criteo rows · **64,000** Hillstrom customers | two randomized marketing experiments; 60/20/20 split, test locked |
+| **+0.115 pp** [+0.100, +0.131] | the offer's average effect on conversion (Criteo, validation) |
+| **4 models · 1,000 paired resamples** | uplift forest (champion), T-learner, X-learner, tuned response model |
+| **872 tests · 5 CI gates** | lint, format, type check, tests and environment check on every pull request |
+
+## Results on the validation split
+
+| Model | Qini [95% interval] | uplift@20% | Qini minus the forest, paired |
+|---|---|---|---|
+| Uplift forest (champion) | 0.158 [0.128, 0.190] | 0.00437 | reference |
+| T-learner | 0.175 [0.145, 0.205] | 0.00480 | +0.017 [+0.004, +0.029] |
+| X-learner | 0.193 [0.163, 0.224] | 0.00499 | +0.035 [+0.018, +0.052] |
+| Response model | 0.183 [0.154, 0.215] | 0.00489 | +0.025 [+0.015, +0.034] |
+
+- **Every model ranks customers better than random:** every Qini interval is above zero.
+- **The champion was chosen by a rule fixed before any result** (out-of-fold Qini inside the training split, [ADR 0006](docs/decisions/)). On validation it ranks below every challenger. It was kept, because switching after seeing validation would make every validation number optimistic. The locked test split, opened once at T70, settles it.
+- **On Criteo, uplift targeting is not distinguishable from a tuned response model:** at the top 20% (559,183 customers) the T-learner minus the response model is **−46.5 [−150.1, +71.2]** incremental conversions (K1, `reports/k1-result.json`).
+
+<details>
+<summary><b>The project on one page (infographic)</b></summary>
+<br>
+<img src="docs/assets/netlift-infographic.png" alt="NetLift infographic" width="900">
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Criteo and Hillstrom<br/>randomized experiments"] --> B["Checked data<br/>joint stratified split<br/>test split locked"]
+    B --> C["Models<br/>S-, T-, X-learners<br/>uplift forest<br/>response baseline"]
+    C --> D["Evaluation<br/>Qini, AUUC, uplift@k<br/>within-arm bootstrap"]
+    D --> E["MLflow registry<br/>@champion"]
+    E --> F["Decision layer<br/>contact, suppress<br/>or no action"]
+    F --> G["FastAPI<br/>scoring service"]
+    G --> H["Streamlit dashboard<br/>and planning website"]
+    classDef data fill:#E9EEF0,stroke:#13233A,color:#13233A
+    classDef model fill:#7FD6B8,stroke:#1E7A68,color:#13233A
+    classDef serve fill:#13233A,stroke:#13233A,color:#F6F5F0
+    class A,B data
+    class C,D,E,F model
+    class G,H serve
 ```
-data/raw  →  load_splits (stratified on treatment × outcome; test split locked)
-          →  models: S/T/X-learners, uplift random forest, response model
-          →  evaluation harness: Qini, AUUC, uplift@k with within-arm bootstrap intervals
-          →  champion in the MLflow Model Registry
-          →  decision layer: decile intervals, verdicts, policy modes
-          →  FastAPI service  →  Streamlit dashboard
-```
+
+## Contents
+
+[System requirements](#system-requirements) · [Installation](#installation) · [Getting the data](#getting-the-data) · [Configuration](#configuration) · [Running the pipeline](#running-the-pipeline) · [The API](#the-api) · [The dashboard](#the-dashboard) · [Docker Compose](#docker-compose) · [Tests](#tests) · [Documentation](#documentation) · [Team](#team) · [Licence](#licence)
 
 ## System requirements
 
@@ -63,7 +130,7 @@ The first command downloads both datasets into `data/raw/` and verifies each fil
 
 - **We use Criteo v2.1, as Criteo recommends.** The first version (25,309,483 rows) had a leak: the incrementality level varied across advertisers, so a model could inflate uplift by telling advertisers apart from their features. v2.1 is the corrected release with the same fields.
 - **Citation for Criteo:** Eustache Diemert, Artem Betlei, Christophe Renaudin and Massih-Reza Amini, "A Large Scale Benchmark for Uplift Modeling", Proceedings of the AdKDD and TargetAd Workshop, KDD 2018, ACM.
-- **The MIT licence of this repository covers our code only,** not the datasets. The champion model and its decile table are adapted from the Criteo data, so they are shared under CC BY-NC-SA 4.0 (see [Getting the exported champion](#getting-the-exported-champion)).
+- **The repository's licence (all rights reserved, see [LICENSE](LICENSE)) covers our code only,** not the datasets. The champion model and its decile table are adapted from the Criteo data, so they are shared under CC BY-NC-SA 4.0 (see [Getting the exported champion](#getting-the-exported-champion)).
 
 ## Configuration
 
@@ -211,10 +278,15 @@ The tests use synthetic data and need no download. The test plan, keyed to the r
 
 | Member | Role |
 |---|---|
-| Aliaa Gomaa | Data engineering and experiment validity |
-| Mohammed Sherif | Uplift modelling core and the dashboard |
-| Mahmoud Nadeem | Advanced models and experiment tracking; team leader |
-| Ali Alaa | Evaluation, statistics and the decision layer |
-| Mazen Mahmoud | MLOps, backend and deployment |
+| [Aliaa Gomaa](https://github.com/aliaaelrefaey) | Data engineering and experiment validity |
+| [Mohammed Sherif](https://github.com/mohamedshrief44) | Uplift modelling core and the dashboard |
+| [Mahmoud Nadeem](https://github.com/mahmoud-nadeem) | Advanced models and experiment tracking; team leader |
+| [Ali Alaa](https://github.com/Ali-Alaa-Salah) | Evaluation, statistics and the decision layer |
+| [Mazen Mahmoud](https://github.com/MazenSr) | MLOps, backend and deployment |
 
-Code: [MIT License](LICENSE). Data and the champion model: see [Data and licences](#data-and-licences).
+## Licence
+
+Copyright © 2026 the NetLift team. **All rights reserved**: see [LICENSE](LICENSE). The repository is public so that
+DEPI can evaluate it and readers can see the work; it grants no right to copy, modify or reuse the code. The
+champion model and its decile table are shared under CC BY-NC-SA 4.0, as the Criteo dataset's licence requires
+(see [Data and licences](#data-and-licences)). The datasets keep their own licences.

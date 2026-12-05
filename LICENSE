@@ -1,21 +1,23 @@
-MIT License
-
 Copyright (c) 2026 NetLift Team: Mahmoud Nadeem, Aliaa Gomaa, Mohammed Sherif, Ali Alaa, Mazen Mahmoud
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+All rights reserved.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This repository is public so that it can be evaluated as a graduation project of the Digital Egypt
+Pioneers Initiative (DEPI) and read as a record of the team's work. Viewing it, and forking it on
+GitHub as GitHub's Terms of Service allow, is permitted. No other right is granted: no part of this
+repository may be copied, modified, distributed, sublicensed or used in another work without the
+written permission of the copyright holders.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Exceptions:
+
+- The champion model and its decile table (the champion-v1 release) are derived from the Criteo
+  Uplift Prediction Dataset v2.1 and are shared under the Creative Commons
+  Attribution-NonCommercial-ShareAlike 4.0 International licence (CC BY-NC-SA 4.0), as that
+  dataset's licence requires.
+- The datasets and the third-party libraries this project uses keep their own licences.
+
+Earlier versions were released under the MIT License: in the development repository
+(github.com/mahmoud-nadeem/netlift), every version up to the commit that replaced it with this notice;
+in the submission repository (github.com/nhahub/NHA-5-174), the copy in source/ of development commit
+595c0ef. Copies obtained from those versions keep the MIT License. Everything else, and every version
+published from 5 December 2026 on, is under this notice.
