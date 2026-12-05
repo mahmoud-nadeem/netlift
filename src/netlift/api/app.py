@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from netlift.api.champion_service import service_from_environment
@@ -19,6 +22,8 @@ from netlift.api.routes.policy import router as policy_router
 from netlift.api.routes.scoring import router as scoring_router
 from netlift.api.service import NetLiftService
 from netlift.utils.errors import ContractError
+
+WEB_DIR = Path(__file__).resolve().parents[1] / "web" / "static"
 
 
 def create_app(service: NetLiftService | None = None) -> FastAPI:
@@ -47,6 +52,8 @@ def create_app(service: NetLiftService | None = None) -> FastAPI:
     )
     application.add_exception_handler(StarletteHTTPException, http_exception_handler)
     application.add_exception_handler(ContractError, contract_error_handler)
+    # The website (T77), mounted last so every API route above keeps precedence.
+    application.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return application
 
 
