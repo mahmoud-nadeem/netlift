@@ -16,6 +16,14 @@ from netlift.api.schema import FIELDS
 
 UPLOAD = b"customer_id,f0\n001,0.25\nmock-insufficient-evidence:002,1\n"
 DASHBOARD_APP = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
+# AppTest's default timeout is 3 s per script run, which made these tests flaky:
+# a dashboard run sometimes needs longer than that on a busy machine.
+APPTEST_TIMEOUT_SECONDS = 30
+
+
+def open_dashboard() -> AppTest:
+    """Load the dashboard in AppTest with a timeout that tolerates slow machines."""
+    return AppTest.from_file(DASHBOARD_APP, default_timeout=APPTEST_TIMEOUT_SECONDS)
 
 
 def test_prepare_valid_csv_with_bom_and_replace_campaign_economics() -> None:
@@ -166,7 +174,7 @@ def test_campaign_planner_renders_api_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(batch, "post", lambda *args, **kwargs: b"not a zip")
-    dashboard = AppTest.from_file(DASHBOARD_APP).run()
+    dashboard = open_dashboard().run()
     dashboard.radio[0].set_value("Demo customers").run()
     dashboard.button[0].click().run()
     assert not dashboard.exception
@@ -188,7 +196,7 @@ def test_campaign_planner_renders_valid_api_results(
         return response.content
 
     monkeypatch.setattr(batch, "post", post)
-    dashboard = AppTest.from_file(DASHBOARD_APP).run()
+    dashboard = open_dashboard().run()
     dashboard.radio[0].set_value("Demo customers").run()
     dashboard.button[0].click().run()
     assert not dashboard.exception
