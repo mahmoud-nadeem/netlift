@@ -157,7 +157,7 @@ flowchart TB
             Champion["Champion service<br/>NETLIFT_CHAMPION=1"]
             Mock["T45 mock service<br/>explicitly marked mock"]
             API --> Champion
-            API -. "when no valid champion is enabled" .-> Mock
+            API -. "champion loading disabled" .-> Mock
         end
         subgraph DashboardContainer["dashboard container · same image · port 8501"]
             UI["Streamlit dashboard"]
@@ -228,7 +228,7 @@ The semester deployment is **one Docker image and two Docker Compose services/co
 - **Image:** built from `Dockerfile`, based on `python:3.12-slim`. It contains the application code and dependencies for both FastAPI and Streamlit. It does not contain the champion model bundle, datasets, `.env`, `mlflow.db`, `mlruns` or `mlartifacts/`.
 - **`api` service/container:** starts Uvicorn for `netlift.api.app:app`, binds port 8000, and uses the Dockerfile health check against `http://127.0.0.1:8000/health`.
 - **`dashboard` service/container:** uses the same image and runs `streamlit run dashboard/app.py` on port 8501. It sets `NETLIFT_API_URL=http://api:8000` and starts only after the API service is healthy.
-- **Champion mount:** Compose mounts `./artifacts/champion` into `/app/champion` read-only. `NETLIFT_CHAMPION=1` enables the champion service; without a valid bundle enabled, the API serves the T45 mock.
+- **Champion mount:** Compose mounts `./artifacts/champion` into `/app/champion` read-only. With champion loading disabled, the API serves the T45 mock. With `NETLIFT_CHAMPION=1`, startup requires a valid champion bundle and fails if `manifest.json` is missing.
 - **Local access:** the API is at `http://localhost:8000` and the dashboard at `http://localhost:8501`. This is the local M5/final-presentation deployment, not an HTTPS cloud endpoint.
 - **CI:** existing GitHub Actions checks remain unchanged.
 
@@ -246,7 +246,7 @@ flowchart TB
         subgraph API["api service / container"]
             APIRuntime["Uvicorn / FastAPI<br/>port 8000<br/>health check: /health"]
             ChampionSwitch["NETLIFT_CHAMPION=1"]
-            Mock["T45 mock fallback<br/>responses marked mock"]
+            Mock["T45 mock service<br/>responses marked mock"]
             APIRuntime --> ChampionSwitch
             APIRuntime -. "no champion enabled" .-> Mock
         end
@@ -286,7 +286,7 @@ The current `.github/workflows/ci.yml` remains unchanged. On pull requests and p
 1. Install `requirements-dev.txt` and the editable package.
 2. `ruff check .`
 3. `ruff format --check .`
-4. `mypy src scripts`
+4. `mypy src scripts dashboard`
 5. `pytest -q`
 6. `python scripts/verify_environment.py`
 
@@ -360,7 +360,7 @@ The following items are excluded from the M5/final-presentation implementation. 
 |---|---|
 | T60 application scoring log (SQLAlchemy with SQLite) | Cut for this semester on 28 Nov. The local SQLite database `mlflow.db` remains only the MLflow experiment-tracking backend; it is not an application scoring log. |
 | T61 campaign-policy simulator/replay with incremental-profit output | Cut for this semester on 28 Nov. The frozen `POST /policy/simulate` route remains a labelled mock for contract compatibility. |
-| T61 SHAP explainability | Cut with T61; `top_drivers` remains empty rather than implying explanations are available. |
+| T61 SHAP explainability | The champion returns an empty `top_drivers` list. The T45 mock returns synthetic drivers (`f3` and `f7`). |
 | Live drift-monitor calculations | Not delivered in this semester build; `GET /monitor/drift` remains a labelled mock. |
 | PyTorch, TARNet and Dragonnet neural estimator | The neural CATE estimator (T63) was cut from the revised M5 scope. |
 | XGBoost | Not part of the selected estimator path or Compose runtime. Remove an unused dependency pin separately if no remaining task needs it. |

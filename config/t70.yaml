@@ -1,0 +1,78 @@
+# T70: opening the locked test split once (procedure: #136). Frozen at the t70-freeze tag.
+# Nothing here is chosen after the opening.
+
+dataset: criteo
+target: conversion
+
+k1:
+  primary_k: 0.2            # ADR 0008 (#135), fixed for K1 before the test split is opened
+  sensitivity_k: [0.1, 0.3]
+  strategy: overall         # uplift@k with tied scores shared at the cut (ADR 0007)
+
+bootstrap:
+  n_resamples: 1000
+  confidence_level: 0.95
+  seed: 42
+
+models:
+  champion:                 # T57 champion: K2 and the champion-challenger comparison
+    registered_name: netlift-criteo-conversion-champion
+    version: 1
+    run_id: 58df7c9d73614f0dab7f253d23543a7b
+  k1_uplift:                # K1's uplift model, fixed by ADR 0006 before any result: the T-learner
+    family: t_learner
+    run_id: b2a649d9dc764345813be16ef7276dfb
+    validation_scores_sha256: cd71ea42fde9dd193f694e889895415840384c54c153bcacc91dbe03e0f4d24a
+  k1_sensitivity:           # the other learner, reported as sensitivity
+    family: x_learner
+    run_id: 2bd8bff3202f4d31aa33c98855f8acd5
+    validation_scores_sha256: 688d93366cdfdf525710fa58a758f9115c9d80403bed88638e4440eacebb4d52
+  response:                 # the tuned response model (ADR 0005), K1's baseline
+    run_id: 63e214a596574d16a67b467d8b272ebd
+    bundle_sha256: 2b41f120a4e7c6dbd899a4e9e87241ff276c0bdf188460fd639e078710ae3363
+
+# The champion's validation decile table (ADR 0009), from the champion-v1 bundle
+# (netlift-champion.zip, SHA-256 c2ebfe3a...). The verdicts stay as this table sets them;
+# on test, the same edges place each customer in a decile (ADR 0010, section 5.6).
+decile_table: artifacts/champion/decile_table.json
+decile_table_sha256: 9313b78f717ca74b6d285e12b491d34d9711ecdc1d32c7d567a5b821cc6fb3a4
+
+# The profit example (ADR 0010, section 5.5), fixed before the freeze. Assumptions, not
+# measurements; the report cites the sources. m = median order value x gross margin;
+# c = impressions per contacted customer x CPM / 1000.
+profit_example:
+  median_order_value: 61.22     # USD, median AOV, paid channels, Aug 2025-Jul 2026 (Triple Whale)
+  gross_margin: 0.40            # our choice, within Flowium's DTC category ranges (15-30% to 50-70%)
+  cpm: 11.66                    # USD, lowest sector CPM in the same Triple Whale page (Automotive)
+  impressions_per_contact: 10   # our assumption
+  sensitivity_impressions: [5, 20]
+  k: 0.2                        # the top-k policies contact int(k N) customers, as K1
+
+# K4, the negative control (ADR 0010, P7): not re-run in the pass. Once #119 is merged, and
+# before the freeze, record its validation result from reports/central-comparison.md
+# (section 7): source, source_sha256, pull_request (119), metric (qini_coefficient), value
+# and ci. preflight refuses to open unless that interval contains zero. null means #119 was
+# not merged before the freeze, and the result says K4 is not in this pass.
+k4: null
+
+search_report: reports/t57-criteo-conversion-search.json
+# SHA-256 of the file as git stores it (LF). The champion's registry tag records
+# d62005f5..., the same content with CRLF line endings, as the Windows checkout had it at
+# the 22 Nov refit; the file has one commit (c6d1a77) and never changed.
+search_report_sha256: 809cf5719bc93375759a315c5f2b5b2ffb2733e5d7f1928520ac66d787475341
+
+# The rehearsal on validation must reproduce K1 as #135 reports it with #140
+# (reports/k1-result.json on #140). Point values and fingerprints are compared exactly;
+# interval bounds with a relative tolerance of 1e-9 (rehearsal_check).
+rehearsal_expected_k1:
+  uplift:
+    value: 2685.467434689625
+    ci: [2288.8128105629435, 3073.704886650803]
+  response:
+    value: 2732.0018127500384
+    ci: [2337.7614102636853, 3136.3731579606306]
+  difference:
+    value: -46.534378060413474
+    ci: [-150.07058949539527, 71.1951887627851]
+  resample_fingerprint: 94902b4f35d75acfcf22b07bda04fff28f9352ff5955aa1bd7f3bda0b0b907ee
+  evaluation_fingerprint: b34c2af09f718c1b826b5ac5a33248a35139532e254cbb6b82fbe43631a8dddf

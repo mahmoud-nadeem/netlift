@@ -7,21 +7,50 @@ from time import perf_counter
 
 import numpy as np
 import pandas as pd
-from sklift.metrics import qini_auc_score, uplift_at_k, uplift_auc_score
+from sklift.metrics import qini_auc_score, uplift_auc_score
 
 from netlift.data.pipeline import load_splits
-from netlift.evaluation.contracts import fingerprint_evaluation_set
+from netlift.evaluation.contracts import fingerprint_evaluation_set, paired_difference
+from netlift.evaluation.metrics import uplift_at_k
 from netlift.utils.tracking import tracking_client
 
-METRICS = ("qini", "auuc", "uplift_10", "uplift_20", "uplift_30")
+CURVE_METRICS = ("qini", "auuc")
+PAIRS = (("S", "T"), ("S", "X"), ("T", "X"))
 
 
-def measure(y, score, t):
-    return (
-        qini_auc_score(y, score, t, negative_effect=True),
-        uplift_auc_score(y, score, t),
-        *(uplift_at_k(y, score, t, strategy="overall", k=k) for k in (0.1, 0.2, 0.3)),
-    )
+def uplift_results(y, t, row_ids, predictions, n_resamples):
+    estimates = {name: {} for name in predictions}
+    intervals = {name: {} for name in predictions}
+    paired = {f"{a} minus {b}": {} for a, b in PAIRS}
+    for percent in (10, 20, 30):
+        key = f"uplift_{percent}"
+        results = {}
+        for name, scores in predictions.items():
+            result = uplift_at_k(
+                y,
+                scores,
+                t,
+                k=percent / 100,
+                strategy="overall",
+                row_ids=row_ids,
+                dataset="criteo",
+                split_name="validation",
+                n_resamples=n_resamples,
+                confidence_level=0.95,
+                seed=42,
+            )
+            if result.settings.get("ties") != "fractional":
+                raise RuntimeError(
+                    "The T56 report requires the ADR 0007 evaluation harness."
+                )
+            estimates[name][key] = result.value
+            intervals[name][key] = [result.ci_low, result.ci_high]
+            results[name] = result
+            print(f"{name}: {key} complete", flush=True)
+        for a, b in PAIRS:
+            difference = paired_difference(results[a], results[b])
+            paired[f"{a} minus {b}"][key] = [difference.ci_low, difference.ci_high]
+    return estimates, intervals, paired
 
 
 def main() -> None:
@@ -60,10 +89,14 @@ def main() -> None:
             raise ValueError(f"{name}: invalid scores")
         predictions[name] = score
 
+    start = perf_counter()
+    estimates, uplift_intervals, paired_uplift = uplift_results(
+        y, t, val.row_id, predictions, args.resamples
+    )
+    # Preserve the historical Qini and AUUC draws for the published curve intervals.
     rng = np.random.default_rng(42)
     control, treated = np.flatnonzero(t == 0), np.flatnonzero(t == 1)
-    samples = {name: np.empty((args.resamples, len(METRICS))) for name in run_ids}
-    start = perf_counter()
+    samples = {name: np.empty((args.resamples, len(CURVE_METRICS))) for name in run_ids}
     for i in range(args.resamples):
         idx = np.concatenate(
             (
@@ -74,7 +107,11 @@ def main() -> None:
         rng.shuffle(idx)
         sample_y, sample_t = y[idx], t[idx]
         for name, score in predictions.items():
-            samples[name][i] = measure(sample_y, score[idx], sample_t)
+            sample_score = score[idx]
+            samples[name][i] = (
+                qini_auc_score(sample_y, sample_score, sample_t, negative_effect=True),
+                uplift_auc_score(sample_y, sample_score, sample_t),
+            )
         if i < 3 or (i + 1) % 25 == 0:
             print(f"Bootstrap {i + 1}/{args.resamples}", flush=True)
 
@@ -85,7 +122,9 @@ def main() -> None:
         return
 
     def intervals(values):
-        return dict(zip(METRICS, np.percentile(values, [2.5, 97.5], axis=0).T.tolist()))
+        return dict(
+            zip(CURVE_METRICS, np.percentile(values, [2.5, 97.5], axis=0).T.tolist())
+        )
 
     result = {
         "split": "validation",
@@ -94,10 +133,16 @@ def main() -> None:
         "seed": 42,
         "n_resamples": args.resamples,
         "confidence_level": 0.95,
-        "intervals": {name: intervals(values) for name, values in samples.items()},
+        "uplift_at_k_settings": {"strategy": "overall", "ties": "fractional"},
+        "uplift_point_estimates": estimates,
+        "intervals": {
+            name: intervals(values) | uplift_intervals[name]
+            for name, values in samples.items()
+        },
         "paired_difference_intervals": {
             f"{a} minus {b}": intervals(samples[a] - samples[b])
-            for a, b in (("S", "T"), ("S", "X"), ("T", "X"))
+            | paired_uplift[f"{a} minus {b}"]
+            for a, b in PAIRS
         },
     }
     output = (
