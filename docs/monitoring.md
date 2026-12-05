@@ -25,7 +25,14 @@ The script consumes only `splits.train.X` from `load_splits()`. It does not call
 Each feature is binned using boundaries learned **only from its training-reference values**. Low-
 cardinality numeric features (including binary/one-hot columns) use exact-value bins plus an
 unseen-value bin. Higher-cardinality features use reference quantile bins plus separate
-underflow/overflow bins. The current batch never determines the reference bin edges.
+underflow/overflow bins. Quantile edges may equal the training minimum or maximum when many rows
+share an extreme value; those tied boundary edges are valid and are retained in the profile. The
+current batch never determines the reference bin edges.
+
+The saved reference profile stores each feature's training dtype as well as its bin boundaries and
+reference counts. Current values are cast back to that training dtype before bin assignment. This is
+important for CSV batches: a float32 training value may be parsed from CSV as a nearby float64 value,
+and without restoring float32 precision it can fall on the wrong side of a frozen edge.
 
 PSI is the sum across bins of `(current_share - reference_share) * ln(current_share /
 reference_share)`. A configurable additive pseudocount prevents zero-frequency bins from producing
@@ -56,9 +63,12 @@ python scripts/monitor_drift.py \
 
 When `--reference` is omitted, the script calls the canonical data pipeline and uses only
 `train.X`. `--save-reference` writes a compact JSON profile containing the training row count,
-feature names, reference bin boundaries and reference bin counts. It does **not** write the raw
-training rows or the full feature matrix. The `data/` directory is git-ignored; do not commit
-reference profiles unless the team explicitly chooses to version one.
+feature names, each feature's training dtype, reference bin boundaries and reference bin counts. It
+does **not** write the raw training rows or the full feature matrix. The `data/` directory is
+git-ignored; do not commit reference profiles unless the team explicitly chooses to version one.
+
+The reference profile format is schema 2. Rebuild profiles created with schema 1 after updating this
+monitor because they do not contain the training dtypes needed for safe CSV comparisons.
 
 For Hillstrom, choose `--dataset hillstrom` and `--hillstrom-arm mens` or `womens` to compare the
 selected email arm with the no-email control.

@@ -2,8 +2,8 @@
 
 The reference distribution is always the training feature matrix. Bins are fitted
 from that reference and reused for each current scoring batch; current data never
-influences the reference bins. A saved reference profile contains only bin counts
-and boundaries, not the training rows.
+influences the reference bins. A saved reference profile contains only bin counts,
+boundaries and training dtypes, not the training rows.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from netlift.utils.errors import ContractError
 
 DriftLevel = Literal["stable", "warning", "alert"]
 BinningMethod = Literal["discrete", "quantile"]
+REFERENCE_PROFILE_SCHEMA_VERSION = 2
 
 
 class DriftConfigError(ValueError):
@@ -73,16 +74,19 @@ class PSIReferenceFeature:
     reference_min: float
     reference_max: float
     reference_counts: tuple[int, ...]
+    reference_dtype: str
     categories: tuple[float, ...] = ()
     internal_edges: tuple[float, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
+        """Return this feature's compact, JSON-serializable reference profile."""
         return {
             "feature": self.feature,
             "binning": self.binning,
             "reference_min": self.reference_min,
             "reference_max": self.reference_max,
             "reference_counts": list(self.reference_counts),
+            "reference_dtype": self.reference_dtype,
             "categories": list(self.categories),
             "internal_edges": list(self.internal_edges),
         }
@@ -98,8 +102,9 @@ class PSIReferenceProfile:
     features: tuple[PSIReferenceFeature, ...]
 
     def to_dict(self) -> dict[str, Any]:
+        """Return the complete versioned profile without including training rows."""
         return {
-            "schema_version": 1,
+            "schema_version": REFERENCE_PROFILE_SCHEMA_VERSION,
             "method": "population_stability_index",
             "reference_split": "train",
             "source": self.source,
@@ -160,6 +165,7 @@ def load_psi_settings(path: Path) -> PSISettings:
 
 
 def _validate_feature_frame(frame: pd.DataFrame, name: str) -> None:
+    """Validate frame shape, column names and the frozen numeric-feature contract."""
     if not isinstance(frame, pd.DataFrame):
         raise ContractError(f"{name} must be a pandas DataFrame.")
     if frame.empty:
@@ -174,7 +180,7 @@ def _validate_feature_frame(frame: pd.DataFrame, name: str) -> None:
 
 
 def _fit_reference_feature(
-    feature: str, values: np.ndarray, bins: int
+    feature: str, values: np.ndarray, bins: int, reference_dtype: str
 ) -> PSIReferenceFeature:
     """Fit one feature's bins using reference values only."""
     unique_values = np.unique(values)
@@ -191,6 +197,7 @@ def _fit_reference_feature(
             reference_min=reference_min,
             reference_max=reference_max,
             reference_counts=tuple(int(value) for value in counts),
+            reference_dtype=reference_dtype,
             categories=categories,
         )
 
@@ -205,6 +212,7 @@ def _fit_reference_feature(
         reference_min=reference_min,
         reference_max=reference_max,
         reference_counts=tuple(int(value) for value in counts),
+        reference_dtype=reference_dtype,
         internal_edges=tuple(float(value) for value in internal_edges),
     )
 
@@ -224,6 +232,7 @@ def build_reference_profile(
             str(feature),
             reference[feature].to_numpy(dtype=np.float64, copy=False),
             settings.bins,
+            str(reference[feature].dtype),
         )
         for feature in reference.columns
     )
@@ -246,6 +255,26 @@ def save_reference_profile(path: Path, profile: PSIReferenceProfile) -> None:
     temporary.replace(path)
 
 
+def _load_reference_dtype(raw_dtype: Any, path: Path, feature: str) -> str:
+    """Validate and normalize a saved NumPy-compatible numeric dtype."""
+    if not isinstance(raw_dtype, str) or not raw_dtype.strip():
+        raise DriftConfigError(
+            f"{path}: missing or invalid reference_dtype for {feature!r}."
+        )
+    try:
+        dtype = np.dtype(raw_dtype)
+    except (TypeError, ValueError) as exc:
+        raise DriftConfigError(
+            f"{path}: invalid reference_dtype for {feature!r}: {raw_dtype!r}."
+        ) from exc
+    if dtype.kind not in "biuf":
+        raise DriftConfigError(
+            f"{path}: reference_dtype for {feature!r} must be numeric, "
+            f"got {raw_dtype!r}."
+        )
+    return dtype.name
+
+
 def load_reference_profile(path: Path) -> PSIReferenceProfile:
     """Read and validate a previously generated training-only PSI profile."""
     try:
@@ -255,9 +284,13 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
             f"Cannot read PSI reference profile {path}: {exc}"
         ) from exc
 
-    if not isinstance(document, dict) or document.get("schema_version") != 1:
+    if (
+        not isinstance(document, dict)
+        or document.get("schema_version") != REFERENCE_PROFILE_SCHEMA_VERSION
+    ):
         raise DriftConfigError(
-            f"{path} is not a supported PSI reference profile (schema 1)."
+            f"{path} is not a supported PSI reference profile "
+            f"(schema {REFERENCE_PROFILE_SCHEMA_VERSION}); rebuild it from train.X."
         )
     if document.get("method") != "population_stability_index":
         raise DriftConfigError(
@@ -316,6 +349,9 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
             raise DriftConfigError(
                 f"{path}: malformed feature profile for {name!r}: {exc}"
             ) from exc
+        reference_dtype = _load_reference_dtype(
+            raw.get("reference_dtype"), path, name
+        )
         if (
             not math.isfinite(minimum)
             or not math.isfinite(maximum)
@@ -340,7 +376,7 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
             raise DriftConfigError(f"{path}: invalid discrete bins for {name!r}.")
         if binning == "quantile" and (
             len(counts) != len(edges) + 3
-            or any(edge <= minimum or edge >= maximum for edge in edges)
+            or any(edge < minimum or edge > maximum for edge in edges)
             or categories
         ):
             raise DriftConfigError(f"{path}: invalid quantile bins for {name!r}.")
@@ -351,6 +387,7 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
                 reference_min=minimum,
                 reference_max=maximum,
                 reference_counts=counts,
+                reference_dtype=reference_dtype,
                 categories=categories,
                 internal_edges=edges,
             )
@@ -366,6 +403,7 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
 
 
 def _current_counts(values: np.ndarray, reference: PSIReferenceFeature) -> np.ndarray:
+    """Count current values using the reference feature's fixed bins."""
     if reference.binning == "discrete":
         categories = np.asarray(reference.categories, dtype=np.float64)
         indices = np.searchsorted(categories, values)
@@ -410,11 +448,46 @@ def _psi_from_counts(
 
 
 def _level(value: float, settings: PSISettings) -> DriftLevel:
+    """Map a PSI value to its configured operational level."""
     if value >= settings.alert_threshold:
         return "alert"
     if value >= settings.warning_threshold:
         return "warning"
     return "stable"
+
+
+def _cast_current_to_reference_dtype(
+    current: pd.Series, reference: PSIReferenceFeature
+) -> np.ndarray:
+    """Restore the training dtype before assigning current values to reference bins."""
+    source_values = current.to_numpy(dtype=np.float64, copy=False)
+    dtype = np.dtype(reference.reference_dtype)
+    if dtype.kind in "iu" and not np.equal(
+        source_values, np.trunc(source_values)
+    ).all():
+        raise ContractError(
+            f"Current feature {reference.feature!r} contains fractional values but "
+            f"the training dtype was {reference.reference_dtype}."
+        )
+    if dtype.kind == "b" and not np.isin(source_values, [0.0, 1.0]).all():
+        raise ContractError(
+            f"Current feature {reference.feature!r} contains values outside 0/1 but "
+            "the training dtype was bool."
+        )
+    with np.errstate(over="ignore", invalid="ignore"):
+        cast_values = source_values.astype(dtype, copy=False)
+    values = cast_values.astype(np.float64, copy=False)
+    if not np.isfinite(values).all():
+        raise ContractError(
+            f"Current feature {reference.feature!r} cannot be represented as "
+            f"the training dtype {reference.reference_dtype}."
+        )
+    if dtype.kind in "iu" and not np.equal(values, source_values).all():
+        raise ContractError(
+            f"Current feature {reference.feature!r} contains values outside the "
+            f"range of training dtype {reference.reference_dtype}."
+        )
+    return values
 
 
 def compare_with_profile(
@@ -435,7 +508,9 @@ def compare_with_profile(
 
     results: list[FeaturePSI] = []
     for reference in profile.features:
-        values = current[reference.feature].to_numpy(dtype=np.float64, copy=False)
+        values = _cast_current_to_reference_dtype(
+            current[reference.feature], reference
+        )
         current_counts = _current_counts(values, reference)
         reference_counts = np.asarray(reference.reference_counts, dtype=np.float64)
         value = _psi_from_counts(reference_counts, current_counts, settings.smoothing)
