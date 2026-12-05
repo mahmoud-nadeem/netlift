@@ -349,9 +349,7 @@ def load_reference_profile(path: Path) -> PSIReferenceProfile:
             raise DriftConfigError(
                 f"{path}: malformed feature profile for {name!r}: {exc}"
             ) from exc
-        reference_dtype = _load_reference_dtype(
-            raw.get("reference_dtype"), path, name
-        )
+        reference_dtype = _load_reference_dtype(raw.get("reference_dtype"), path, name)
         if (
             not math.isfinite(minimum)
             or not math.isfinite(maximum)
@@ -462,9 +460,10 @@ def _cast_current_to_reference_dtype(
     """Restore the training dtype before assigning current values to reference bins."""
     source_values = current.to_numpy(dtype=np.float64, copy=False)
     dtype = np.dtype(reference.reference_dtype)
-    if dtype.kind in "iu" and not np.equal(
-        source_values, np.trunc(source_values)
-    ).all():
+    if (
+        dtype.kind in "iu"
+        and not np.equal(source_values, np.trunc(source_values)).all()
+    ):
         raise ContractError(
             f"Current feature {reference.feature!r} contains fractional values but "
             f"the training dtype was {reference.reference_dtype}."
@@ -508,9 +507,7 @@ def compare_with_profile(
 
     results: list[FeaturePSI] = []
     for reference in profile.features:
-        values = _cast_current_to_reference_dtype(
-            current[reference.feature], reference
-        )
+        values = _cast_current_to_reference_dtype(current[reference.feature], reference)
         current_counts = _current_counts(values, reference)
         reference_counts = np.asarray(reference.reference_counts, dtype=np.float64)
         value = _psi_from_counts(reference_counts, current_counts, settings.smoothing)
