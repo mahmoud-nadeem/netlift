@@ -4,14 +4,15 @@ Within-arm bootstrap, 1000 resamples, seed 42, 95% percentile intervals; scikit-
 
 Code (commit that computed each column):
 
-- qini: `afd4739c1717c06776f5cea2859b2ce9574de71b`
-- auuc: `afd4739c1717c06776f5cea2859b2ce9574de71b`
-- uplift_at_10: `afd4739c1717c06776f5cea2859b2ce9574de71b`
-- uplift_at_20: `afd4739c1717c06776f5cea2859b2ce9574de71b`
-- uplift_at_30: `afd4739c1717c06776f5cea2859b2ce9574de71b`
+- qini: `72bfba5400185a06a06221f6036f8cdafaa67f4e`
+- auuc: `72bfba5400185a06a06221f6036f8cdafaa67f4e`
+- uplift_at_10: `72bfba5400185a06a06221f6036f8cdafaa67f4e`
+- uplift_at_20: `72bfba5400185a06a06221f6036f8cdafaa67f4e`
+- uplift_at_30: `72bfba5400185a06a06221f6036f8cdafaa67f4e`
 
 Inputs (SHA-256):
 
+- outcomes: `acc1fb171ad5d180845a63bedb187be17e74b6e0f5a40a154705e5ee4ff043c0`
 - uplift_forest: `bc1f85a3ae1f7c5fe615e5e81a3881bfe99c60b9cd5b6feb78acbf86d29f1eef`
 - t_learner: `cd71ea42fde9dd193f694e889895415840384c54c153bcacc91dbe03e0f4d24a`
 - x_learner: `688d93366cdfdf525710fa58a758f9115c9d80403bed88638e4440eacebb4d52`

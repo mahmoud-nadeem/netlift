@@ -95,7 +95,7 @@ gantt
 
     section M6
     Report drafts per component               :e1, 2026-11-21, 7d
-    Locked test split opened once             :crit, e2, 2026-12-02, 1d
+    Locked test split opened once             :crit, e2, 2026-12-05, 1d
     Test cases, bug log, manual, demo video   :e3, 2026-12-01, 2d
     Presentation, infographic, rehearsals     :e4, 2026-12-01, 3d
     Final upload                              :e5, 2026-12-04, 1d
@@ -268,7 +268,7 @@ Report drafts start in the last week of M5, so the final week is for assembly, n
 | T65 | Error analysis report and behavioural and invariance tests. Moved from M5 (28 Nov) | Ali | Aliaa | Thu 3 Dec |
 | T66 | Data validation tests, dataset cards, data dictionary. Moved from M5 (28 Nov) | Aliaa | Mohammed | Thu 3 Dec |
 | T69 | Final report: each member drafts their component section by Fri 27 Nov; assembly | Mahmoud | all | Thu 3 Dec |
-| T70 | Champion confirmed on the locked test split, opened once, procedure written down first; K1–K3 confirmed here. Runs Wed 2 Dec at 21:00 Cairo; if any pre-condition fails at the 18:00 check, it moves to Thu 3 Dec at 21:00, and no later (1 Dec) | Ali | Mahmoud | Wed 2 Dec |
+| T70 | Champion confirmed on the locked test split, opened once, procedure written down first; K1–K4 confirmed here in one pass. Runs Sat 5 Dec at 21:00 Cairo, only if #135, #136 and #119 are merged and the T70 script PR is approved by Sat 12:00; otherwise the test split stays locked this semester, and the report and the presentation say so (4 Dec) | Ali | Mahmoud | Sat 5 Dec |
 | T71 | Test-case document and bug log | Mazen | all | Wed 2 Dec |
 | T72 | User manual and recorded demo video (fallback for the live demo) | Mohammed | Mazen | Wed 2 Dec |
 | T73 | Technical documentation: architecture, schema, API | Mazen | Aliaa | Thu 3 Dec |

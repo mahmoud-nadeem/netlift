@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetLift · How it works</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="mock-banner" class="banner" hidden></div>
+  <header class="site">
+    <a class="brand" href="index.html">NetLift</a>
+    <nav>
+      <a href="index.html">Campaign planner</a>
+      <a href="evidence.html">Model evidence</a>
+      <a href="how.html" aria-current="page">How it works</a>
+      <a href="team.html">Team</a>
+    </nav>
+  </header>
+  <main>
+    <h1>How it works</h1>
+
+    <section class="panel">
+      <h2>The question: whose behaviour does the contact change?</h2>
+      <p>A usual marketing model predicts who will buy. Many of those customers would buy anyway, so contacting
+        them spends money for nothing. NetLift estimates <strong>uplift</strong>: how much a contact raises a
+        customer's chance of converting, compared with not contacting them.</p>
+      <p>Uplift can't be seen for one person, since nobody is both contacted and not contacted. It can be
+        estimated from a <strong>randomised experiment</strong>, where chance alone decided who was contacted.
+        NetLift learns from two public ones: Criteo-UPLIFT (13,979,592 rows) and Hillstrom MineThatData (64,000
+        rows).</p>
+    </section>
+
+    <section class="panel">
+      <h2>Four kinds of customer</h2>
+      <ul>
+        <li><strong>Persuadables</strong> convert because they were contacted. These are worth the money.</li>
+        <li><strong>Sure things</strong> convert either way. Contacting them wastes the budget.</li>
+        <li><strong>Lost causes</strong> don't convert either way.</li>
+        <li><strong>Sleeping dogs</strong> convert less <em>because</em> they were contacted. NetLift never
+          contacts them.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Saying "I don't know"</h2>
+      <p>Every customer is placed in one of ten groups by their uplift score. For each group, NetLift measured
+        the real effect of contact on held-out validation data, with a 95% interval.</p>
+      <ul>
+        <li>If the interval lies above zero, the recommendation is <strong>contact</strong>.</li>
+        <li>If it lies below zero, it's <strong>suppress</strong> (sleeping dog).</li>
+        <li>If it contains zero, the evidence is not strong enough either way: <strong>no action</strong>, and
+          the planner says so.</li>
+        <li>If the group has too few control conversions to measure anything (fewer than 10), it's also
+          <strong>no action</strong>, with the count.</li>
+      </ul>
+      <p>"No action" always comes with its reason. NetLift doesn't turn a guess into a recommendation.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Money</h2>
+      <p>You give the cost per contact, the offer cost per redemption and the margin per conversion: they are
+        business inputs, not estimates. For each contacted customer, the planner expects:</p>
+      <ul>
+        <li>incremental conversions = the group's measured uplift;</li>
+        <li>redemptions = the group's conversion rate when contacted;</li>
+        <li>cost = cost per contact + offer cost × redemptions;</li>
+        <li>profit = margin × incremental conversions − cost.</li>
+      </ul>
+      <p>Totals come with 95% intervals from the same validation data. A fixed budget limits the expected total
+        cost, offers included, not just the number of contacts.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Keeping the numbers honest</h2>
+      <ul>
+        <li>Models are tuned only inside the training data. Validation is for reporting.</li>
+        <li>The test split is locked and opened exactly once, at the end, to confirm the champion (T70).</li>
+        <li>Every metric has a bootstrap interval, resampled within the contacted and not-contacted groups.</li>
+        <li>A negative control re-runs the pipeline with the contact flag shuffled; the measured effect must
+          vanish.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>NetLift · DEPI capstone, team NHA-5-174</footer>
+  <script src="common.js"></script>
+</body>
+</html>
