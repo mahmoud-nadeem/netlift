@@ -39,7 +39,7 @@ The specification's list (§52) first, then what this project's own work adds.
   profiles (`docs/unit-of-observation.md`). If rows cluster by user, the intervals are too narrow.
 - **Half of the champion's deciles abstain for too few control conversions** (section 8.1).
   Criteo's control arm is 15%, and conversions are rare.
-- **K4, K5 and K9 are not reported:** the negative control is in review (#119), the replay was cut,
+- **K4, K5 and K9 are not reported:** the negative control is not merged (#119, changes requested), the replay was cut,
   and no load test was run.
 - **K1's pre-registration cannot be shown from the history.** The primary k is in ADR 0008, but
   that record was committed together with the first result (#135).

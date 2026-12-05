@@ -19,7 +19,7 @@ Thu 3 Dec and **has no merged work yet**. This section states what exists and wh
 
 | Test | Status |
 |---|---|
-| Permuted treatment gives zero uplift ("the primary invariant") | The K4 negative control, #119, in review. The run on the full validation split is pending (section 7.4). |
+| Permuted treatment gives zero uplift ("the primary invariant") | The K4 negative control, #119, open with changes requested at 19:30 on 5 Dec; its result is not reported (section 7.4). |
 | Rank stability under reseeding | Not tested. |
 | Uplift ordering differs from response ordering | Not tested as such. The K1 comparison (#135) and the class-transformation demonstration (section 5.3) measure the two policies side by side. |
 | Monotone budget response | Not tested on the models. The planner's tests check that the budget limits the expected total cost (`tests/test_decision_costs.py`, #139). |

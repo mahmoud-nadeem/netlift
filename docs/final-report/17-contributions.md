@@ -16,7 +16,8 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the randomization integrity check (T40, #105);
   - the configuration validation, logging setup and CI leakage audit (T58, #132);
   - the score-logging models (T60, #142).
-- In review: the data validation tests, dataset cards and data dictionary (T66, #144).
+- Approved, not merged at 19:30 on 5 Dec: the data validation tests, dataset cards and data
+  dictionary (T66, #144).
 - **A technical decision:** the split is stratified jointly on (treatment, conversion), 60/20/20
   with seed 42, so the split never depends on the target being modelled (#103).
 
@@ -48,8 +49,8 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the evaluation harness with bootstrap intervals and hand-computed tests (T39, #111);
   - the use cases (T46, #118);
   - the K1 comparison and its protocol, ADR 0008 (T44, #135).
-- In review: the negative control (T43, #119) and the T70 opening procedure (#136, folded into
-  #146). His reviews of #27 corrected the specification's
+- Not merged at 19:30 on 5 Dec: the negative control (T43, #119, changes requested) and the T70
+  opening procedure (#136, folded into #146, approved). His reviews of #27 corrected the specification's
   Section 6 (section 19).
 - **A technical decision:** every metric comes from scikit-uplift and is bootstrapped within
   treatment arms through the frozen `within_arm_bootstrap_indices`, with the library's settings
@@ -86,7 +87,8 @@ their paragraphs on 4 Dec 2026; the other paragraphs await their owners.
   - the scoring service, the decision layer and Docker Compose (T55/T59, #131);
   - the README (T67, #133);
   - the website, its input checks and the planner's cost accounting (T77, #139).
-- In review: the trees literature piece (T27, #124).
+- Approved, not merged at 19:30 on 5 Dec: the T70 record and script (ADR 0010, #146) and the
+  trees literature piece (T27, #124).
 - **A technical decision:** every model family is tuned on out-of-fold Qini inside the training
   split with the same budget of 30 trials, and the search refuses any split but `train`, so the
   validation numbers stay honest (ADR 0006, #122).

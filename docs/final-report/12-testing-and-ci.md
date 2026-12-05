@@ -50,5 +50,5 @@ up to date, and one approval that is not from the last pusher. Five gates, in or
     `test_criteo_schema_rejects_exposed_control`, `test_schema_rejects_non_numeric_feature`);
   - the feature-matrix checks for missing, infinite, nullable and non-numeric values
     (`tests/test_data_contracts.py`).
-- **In #144 (T66, in review):** the configured null-rate and range checks, the dataset cards and
+- **In #144 (T66, approved, not merged at 19:30 on 5 Dec):** the configured null-rate and range checks, the dataset cards and
   the data dictionary.
