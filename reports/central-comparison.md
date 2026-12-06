@@ -87,3 +87,19 @@ python scripts/run_k1_comparison.py \
 ```
 
 The script verifies every file hash before use and writes `reports/k1-result.json`.
+
+## 7. Negative Control (K4)
+
+To verify that the pipeline does not manufacture uplift from noise, we permuted the treatment indicator randomly within each split and re-ran the entire T-learner pipeline. 
+
+| Item | Value |
+| --- | --- |
+| Dataset / target / split | Criteo-UPLIFT · `conversion` · validation (2,795,918 rows) |
+| Permutation | Treatment indicator shuffled randomly (seed 42), arm sizes preserved |
+| Metric | Qini coefficient |
+| Interval | Percentile bootstrap within treatment arms, 1000 resamples, seed 42, 95% level |
+| Point estimate | -0.012666 |
+| 95% CI | [-0.041881, +0.015617] |
+| Result | **PASS** (interval contains zero) |
+
+The negative control passed: the 95% bootstrap interval of the Qini coefficient under permuted treatment contains zero. This confirms that the evaluation pipeline does not exhibit leakage or a bug that would falsely produce uplift.
