@@ -69,9 +69,9 @@ ROC-AUC are not uplift measures, so NetLift reports Qini, AUUC and uplift@k.
 > 2. **The champion was chosen by a rule fixed before any result** (out-of-fold Qini inside the training
 >    split, [ADR 0006](docs/decisions/0006-uplift-model-search.md)). On validation it ranks below every challenger. It was kept, because switching after
 >    seeing validation would make every validation number optimistic. The locked test settles it.
-> 3. **On Criteo, uplift targeting is not distinguishable from a tuned response model:** at the top 20%
->    (559,183 customers) the T-learner minus the response model is **−46.5 [−150.1, +71.2]** incremental
->    conversions (K1, `reports/k1-result.json`). The decision layer's value shows when contacts are costly, because it contacts
+> 3. **At the 20% contact budget on Criteo validation, we found no clear difference between the T-learner
+>    and the tuned response model.** For those 559,183 customers, the T-learner minus the response model is
+>    **−46.5 [−150.1, +71.2]** incremental conversions (K1, `reports/k1-result.json`). The decision layer's value shows when contacts are costly, because it contacts
 >    fewer customers.
 
 > [!IMPORTANT]
