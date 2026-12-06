@@ -75,8 +75,9 @@ ROC-AUC are not uplift measures, so NetLift reports Qini, AUUC and uplift@k.
 >    fewer customers.
 
 > [!IMPORTANT]
-> **The locked test split is opened once, on Sun 6 Dec 2026 (T70). The locked-test numbers are added from `reports/t70/locked-test-result.json` only.** Until then every
-> reported result is on the validation split.
+> **The locked test split was not opened this semester.** The opening could not start by 18:00 on
+> 6 Dec 2026, the latest start in the final report (section 7.5). Every reported result is on the
+> validation split; the procedure (ADR 0010) and the opening script are merged and ready.
 
 <details>
 <summary><b>🧭 The project on one page (infographic)</b></summary>
