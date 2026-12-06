@@ -1,5 +1,7 @@
 # 5. Methods — Baselines and meta-learners
 
+Owner: Mohammed Sherif. Drafted by Mohammed (#128), reviewed by Mahmoud. Confirmed by Mohammed (review of 4 Dec 2026 on `344f6f0`).
+
 NetLift ranks eligible records by the estimated change in conversion probability caused by treatment assignment. Let $X$ be the pre-treatment features, $T$ the randomized assignment, and $Y$ the observed conversion outcome. The estimand is the intention-to-treat (ITT) contrast $\tau(x)=\mu_1(x)-\mu_0(x)$, where $\mu_t(x)=\mathbb{E}[Y\mid X=x,T=t]$. For Criteo, treatment assignment and observed ad exposure are distinct. The feature contract excludes exposure, treatment and outcomes from the input feature table. The S-learner receives assignment internally as a model input so it can score both arms for the same record. [Data and exposure notes](https://github.com/mahmoud-nadeem/netlift/blob/main/docs/unit-of-observation.md) · [Meta-learner implementation](https://github.com/mahmoud-nadeem/netlift/blob/0709392815b8fd7d75d1576111afb3180b5897c0/src/netlift/models/meta_learners.py)
 
 ## 5.1 Targeting baselines
