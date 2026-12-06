@@ -200,7 +200,8 @@ def test_the_evaluation_comes_from_the_inputs_file(tmp_path: Path) -> None:
         k1["uplift"]["value"] / contacts
     )
     assert result["settings"]["ties"] == "fractional"
-    assert result["K4"].startswith("not in this pass")
+    assert result["K4"]["pull_request"] == 119
+    assert result["K4"]["contains_zero"] is True
     deciles = result["deciles"]
     assert deciles["measured_on_validation"] == deciles["validation_table"]
     assert set(result["profit_example"]["scenarios"]) == {
@@ -456,7 +457,7 @@ def test_without_119_k4_is_not_in_the_pass_and_does_not_block(
 ) -> None:
     module = load_script()
     settings = config()
-    assert settings["k4"] is None
+    settings["k4"] = None
     _, ok, note = preflight_k4(module, settings, monkeypatch)
     assert ok
     assert module.k4_result(settings) == note == module.K4_NOT_IN_PASS

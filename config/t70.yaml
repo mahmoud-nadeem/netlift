@@ -53,7 +53,13 @@ profit_example:
 # (section 7): source, source_sha256, pull_request (119), metric (qini_coefficient), value
 # and ci. preflight refuses to open unless that interval contains zero. null means #119 was
 # not merged before the freeze, and the result says K4 is not in this pass.
-k4: null
+k4:
+  source: reports/central-comparison.md
+  source_sha256: 5ce8c9fb3f3a7740d95a33e457a46b2c908be340d0838698133ff98d5a2bccdc
+  pull_request: 119
+  metric: qini_coefficient
+  value: -0.012666
+  ci: [-0.041881, 0.015617]
 
 search_report: reports/t57-criteo-conversion-search.json
 # SHA-256 of the file as git stores it (LF). The champion's registry tag records
