@@ -9,6 +9,7 @@ const NetLift = {
       const response = await fetch("/health", { headers: { Accept: "application/json" } });
       const body = await response.json();
       const mock = body.mode !== "live";
+      NetLift.status(mock ? "mock" : "live", mock ? "Mock API: synthetic scores" : "Live: champion model");
       if (banner) {
         banner.hidden = !mock;
         banner.textContent = mock
@@ -17,12 +18,21 @@ const NetLift = {
       }
       return body;
     } catch (error) {
+      NetLift.status("", "API not reachable");
       if (banner) {
         banner.hidden = false;
         banner.textContent = "The NetLift API is not reachable.";
       }
       return null;
     }
+  },
+
+  // The small status chip in the planner, if the page has one.
+  status(kind, text) {
+    const chip = document.getElementById("api-status");
+    if (!chip) return;
+    chip.className = `status ${kind}`;
+    chip.textContent = text;
   },
 
   number(value, digits = 2) {
