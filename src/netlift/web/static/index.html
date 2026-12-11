@@ -4,102 +4,405 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NetLift · Campaign planner</title>
+  <link rel="icon" href="img/logo-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="mock-banner" class="banner" hidden></div>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  </svg>
+  <div id="mock-banner" class="banner" role="status" hidden></div>
   <header class="site">
-    <a class="brand" href="index.html">NetLift</a>
-    <nav>
-      <a href="index.html" aria-current="page">Campaign planner</a>
-      <a href="evidence.html">Model evidence</a>
-      <a href="how.html">How it works</a>
-      <a href="team.html">Team</a>
-    </nav>
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="img/logo-mark.svg" alt="" width="30" height="30"><span>NetLift</span></a>
+      <nav aria-label="Main">
+        <a href="index.html" aria-current="page">Product</a>
+        <a href="evidence.html">Model evidence</a>
+        <a href="how.html">How it works</a>
+        <a href="team.html">Team</a>
+        <a class="cta" href="index.html#planner">Campaign planner</a>
+      </nav>
+    </div>
   </header>
   <main>
-    <h1>Campaign planner</h1>
-    <p class="lead">Who should get the offer? NetLift contacts the customers whose conversion the contact is
-      expected to change, leaves out the ones it would push away, and says when it doesn't know.</p>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Make every campaign count.</h1>
+          <p class="lead">NetLift tells you which customers are worth contacting, which ones a campaign would push away,
+            and where your marketing budget actually changes what people do.</p>
+          <div class="actions">
+            <a class="btn" href="#planner">Plan a campaign</a>
+            <a class="btn quiet" href="evidence.html">Explore the evidence</a>
+          </div>
+          <p class="tagline">Measure what you cause</p>
+        </div>
 
-    <section class="panel" aria-labelledby="assumptions-title">
-      <h2 id="assumptions-title">Your campaign</h2>
-      <p class="note">The costs and the margin are your assumptions. NetLift doesn't estimate them.</p>
-      <div class="grid">
+        <figure class="ledger" aria-label="Illustrative preview of NetLift's customer decisions">
+          <div class="ledger-head">
+            <strong>Customer decisions</strong>
+            <span>Illustrative example, not model output</span>
+          </div>
+          <div class="ledger-scale" aria-hidden="true">
+            <span>Customer</span>
+            <span class="axis"><span>Lowers buying</span><b>0</b><span>Raises buying</span></span>
+            <span>Decision</span>
+          </div>
+          <ul class="ledger-rows">
+            <li style="--n:0"><span class="id">#1042</span>
+              <span class="track contact" style="--lo:63.75%;--hi:98.75%;--pt:82.5%"><span class="ci"></span><span class="pt"></span></span>
+              <span class="tag contact"><svg class="i"><use href="#i-check"/></svg>Contact</span></li>
+            <li style="--n:1"><span class="id">#2318</span>
+              <span class="track contact" style="--lo:55%;--hi:88.75%;--pt:72.5%"><span class="ci"></span><span class="pt"></span></span>
+              <span class="tag contact"><svg class="i"><use href="#i-check"/></svg>Contact</span></li>
+            <li style="--n:2"><span class="id">#0877</span>
+              <span class="track no_action" style="--lo:35%;--hi:75%;--pt:56.25%"><span class="ci"></span><span class="pt"></span></span>
+              <span class="tag no_action"><svg class="i"><use href="#i-minus"/></svg>No action</span></li>
+            <li style="--n:3"><span class="id">#3301</span>
+              <span class="track no_action" style="--lo:27.5%;--hi:66.25%;--pt:47.5%"><span class="ci"></span><span class="pt"></span></span>
+              <span class="tag no_action"><svg class="i"><use href="#i-minus"/></svg>No action</span></li>
+            <li style="--n:4"><span class="id">#1529</span>
+              <span class="track suppress" style="--lo:5%;--hi:41.25%;--pt:23.75%"><span class="ci"></span><span class="pt"></span></span>
+              <span class="tag suppress"><svg class="i"><use href="#i-xcircle"/></svg>Suppress</span></li>
+          </ul>
+          <figcaption class="ledger-foot">
+            <span>Dot: estimated effect of contacting the customer</span>
+            <span>Bar: 95% interval</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section white">
+      <div class="wrap split">
         <div>
-          <label for="mode">Policy</label>
-          <select id="mode">
-            <option value="fixed_budget">Fixed budget</option>
-            <option value="profit_maximising">Profit-maximising</option>
-            <option value="suppression_only">Suppression only (everyone but sleeping dogs)</option>
-          </select>
+          <span class="kicker">The problem</span>
+          <h2>Most targeting pays for sales that would have happened anyway.</h2>
+          <p>A usual model predicts who will buy. Many of those customers buy with or without the offer, so the
+            discount goes to people who never needed it. Some customers even buy less when you contact them.</p>
+          <p>NetLift asks a different question: <strong>does contacting this customer change what they do?</strong>
+            That difference is called uplift, and it is what your budget can actually buy.</p>
         </div>
-        <div>
-          <label for="budget">Budget <span class="tag">your assumption</span></label>
-          <input id="budget" type="number" min="0" step="0.01" value="100">
-        </div>
-        <div>
-          <label for="contact-cost">Cost per contact <span class="tag">your assumption</span></label>
-          <input id="contact-cost" type="number" min="0.01" step="0.01" value="0.10">
-        </div>
-        <div>
-          <label for="offer-cost">Offer cost per redemption <span class="tag">your assumption</span></label>
-          <input id="offer-cost" type="number" min="0" step="0.01" value="0">
-        </div>
-        <div>
-          <label for="margin">Margin per conversion <span class="tag">your assumption</span></label>
-          <input id="margin" type="number" min="0.01" step="0.01" value="50">
+        <div class="matrix-wrap">
+          <div class="matrix" role="table" aria-label="Four kinds of customer">
+            <span></span>
+            <span class="ax" role="columnheader">Buys if contacted</span>
+            <span class="ax" role="columnheader">Doesn't buy if contacted</span>
+            <span class="ax v" role="rowheader">Buys if left alone</span>
+            <div class="cell" role="cell"><h3>Sure things</h3><p>Buy either way. Contacting them spends money for nothing.</p></div>
+            <div class="cell harm" role="cell"><h3>Sleeping dogs</h3><p>Buy less because they were contacted.</p><p class="verdict suppress">NetLift suppresses them</p></div>
+            <span class="ax v" role="rowheader">Doesn't buy if left alone</span>
+            <div class="cell win" role="cell"><h3>Persuadables</h3><p>Buy because they were contacted. This is where the budget pays off.</p><p class="verdict contact">NetLift contacts them</p></div>
+            <div class="cell" role="cell"><h3>Lost causes</h3><p>Don't buy either way.</p></div>
+          </div>
+          <p class="note">A concept, not a label NetLift can see: nobody is both contacted and left alone, so these
+            kinds are estimated from randomised experiments, never observed for one person.</p>
         </div>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="customers-title">
-      <h2 id="customers-title">Customers</h2>
-      <div class="grid">
-        <div>
-          <label for="file">Upload a CSV: <code>customer_id</code> and the model's feature columns (<code>f0</code> to <code>f11</code>)</label>
-          <input id="file" type="file" accept=".csv,text/csv">
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">How it decides</span>
+          <h2>It contacts only where the evidence is clear, and says when it isn't.</h2>
+          <p>Every customer gets an estimated effect and a 95% interval, measured on held-out validation data for
+            their score group. The decision follows from where that interval sits against zero.</p>
         </div>
-        <div>
-          <label for="demo-size">Or use synthetic demo rows</label>
-          <div class="row">
-            <input id="demo-size" type="number" min="10" max="5000" step="10" value="500" style="max-width: 120px">
-            <button id="demo" class="secondary" type="button">Generate synthetic rows</button>
+        <div class="rules">
+          <div class="rule">
+            <div><span class="tag contact"><svg class="i"><use href="#i-check"/></svg>Contact</span></div>
+            <div><h3>The whole interval is above zero</h3><p>Contacting is expected to raise buying.</p></div>
+            <span class="track contact" aria-hidden="true" style="--lo:58%;--hi:86%;--pt:71%"><span class="ci"></span><span class="pt"></span></span>
+          </div>
+          <div class="rule">
+            <div><span class="tag suppress"><svg class="i"><use href="#i-xcircle"/></svg>Suppress</span></div>
+            <div><h3>The whole interval is below zero</h3><p>Contacting is expected to lower buying, so the customer is left alone.</p></div>
+            <span class="track suppress" aria-hidden="true" style="--lo:14%;--hi:42%;--pt:29%"><span class="ci"></span><span class="pt"></span></span>
+          </div>
+          <div class="rule">
+            <div><span class="tag no_action"><svg class="i"><use href="#i-minus"/></svg>No action</span></div>
+            <div><h3>The interval crosses zero, or there is too little data</h3><p>The evidence is not strong enough either way.
+              NetLift says so, with the reason, instead of turning a guess into a recommendation.</p></div>
+            <span class="track no_action" aria-hidden="true" style="--lo:34%;--hi:72%;--pt:54%"><span class="ci"></span><span class="pt"></span></span>
           </div>
         </div>
       </div>
-      <p id="source" class="note">No customers loaded.</p>
-      <div class="row">
-        <button id="plan" type="button" disabled>Plan the campaign</button>
-      </div>
-      <p id="error" class="error" role="alert"></p>
     </section>
 
-    <section id="results" class="panel" hidden aria-labelledby="results-title">
-      <h2 id="results-title">The plan</h2>
-      <p id="estimates-line"><strong>Estimates: each customer is given the validation results of their score decile. Cost, offer cost and margin are your assumptions. This is not realised money.</strong></p>
-      <p id="result-note" class="note"></p>
-      <div id="stats" class="stats"></div>
-      <h2>Verdicts</h2>
-      <div id="verdicts" class="row"></div>
-      <h2>Customers</h2>
-      <div class="row">
-        <button id="download" class="secondary" type="button" disabled>Download the target list (CSV)</button>
+    <section class="section white">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">The product</span>
+          <h2>From a customer list to a target list in four steps.</h2>
+        </div>
+        <div class="tour">
+          <ol class="tour-steps" role="tablist" aria-label="Product tour">
+            <li><button role="tab" id="tab-1" aria-selected="true" aria-controls="step-1"><span class="num">1</span><strong>Load your customers</strong><small>Upload a CSV, or try synthetic demo rows.</small></button></li>
+            <li><button role="tab" id="tab-2" aria-selected="false" aria-controls="step-2" tabindex="-1"><span class="num">2</span><strong>Set the economics</strong><small>Your cost per contact, offer cost, margin and budget.</small></button></li>
+            <li><button role="tab" id="tab-3" aria-selected="false" aria-controls="step-3" tabindex="-1"><span class="num">3</span><strong>Review every decision</strong><small>Contact, suppress or no action, each with its reason.</small></button></li>
+            <li><button role="tab" id="tab-4" aria-selected="false" aria-controls="step-4" tabindex="-1"><span class="num">4</span><strong>Export the target list</strong><small>A CSV of the customers to contact.</small></button></li>
+          </ol>
+          <div class="screen">
+            <div class="screen-bar"><i></i><i></i><i></i><span>Illustrative screens · numbers are examples</span></div>
+            <div class="screen-body" id="step-1" role="tabpanel" aria-labelledby="tab-1">
+              <div class="drop"><svg class="i"><use href="#i-sheet"/></svg><strong>customers.csv</strong><span class="note">customer_id and the model's feature columns f0 to f11</span></div>
+              <p class="note" style="margin-top:16px">The planner checks the header before anything is sent, and never alters your rows.</p>
+            </div>
+            <div class="screen-body" id="step-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+              <div class="fake-fields">
+                <div class="fake-field"><small>Policy</small><b>Fixed budget</b></div>
+                <div class="fake-field"><small>Budget</small><b>1,000.00</b></div>
+                <div class="fake-field"><small>Cost per contact</small><b>0.50</b></div>
+                <div class="fake-field"><small>Margin per conversion</small><b>20.00</b></div>
+              </div>
+              <p class="note" style="margin-top:16px">These are your business assumptions. NetLift never estimates them, and labels them everywhere they appear.</p>
+            </div>
+            <div class="screen-body" id="step-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+              <table class="mini-table">
+                <thead><tr><th>Customer</th><th>Effect</th><th>Decision</th></tr></thead>
+                <tbody>
+                  <tr><td>#1042</td><td>+2.6 pp</td><td><span class="pill contact">Contact</span></td></tr>
+                  <tr><td>#0877</td><td>+0.5 pp</td><td><span class="pill no_action">No action</span></td></tr>
+                  <tr><td>#1529</td><td>−2.1 pp</td><td><span class="pill suppress">Suppress</span></td></tr>
+                </tbody>
+              </table>
+              <p class="note" style="margin-top:16px">Open any row to see why: the estimate, its uncertainty, your economics and the policy.</p>
+            </div>
+            <div class="screen-body" id="step-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+              <div class="figure-row">
+                <div><small>Customers contacted</small><b>2,000</b></div>
+                <div><small>Expected extra conversions</small><b>52.0</b></div>
+                <div><small>Expected profit</small><b>40.00</b></div>
+              </div>
+              <p class="note" style="margin-top:16px">Every total is an estimate with a 95% interval, not money already earned. The download lists each contacted customer with its reason.</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Customer</th><th>Uplift</th><th>Decile</th><th>Recommendation</th><th>Contact?</th><th>Reason</th></tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Why it pays</span>
+          <h2>See how budget, cost and margin play against each other.</h2>
+          <p>A simplified sketch with one constant effect for everyone. The real planner below uses the model's
+            estimate for each customer and its actual policy.</p>
+        </div>
+        <div class="sim" id="simulator">
+          <div class="sim-in">
+            <div><label for="sim-budget">Campaign budget <output id="sim-budget-out">1,000</output></label>
+              <input type="range" id="sim-budget" min="100" max="5000" step="100" value="1000"></div>
+            <div><label for="sim-cost">Cost per contact <output id="sim-cost-out">0.50</output></label>
+              <input type="range" id="sim-cost" min="0.05" max="3" step="0.05" value="0.5"></div>
+            <div><label for="sim-margin">Margin per conversion <output id="sim-margin-out">20</output></label>
+              <input type="range" id="sim-margin" min="1" max="100" step="1" value="20"></div>
+            <div><label for="sim-uplift">Assumed effect of contact <output id="sim-uplift-out">2.6 pp</output></label>
+              <input type="range" id="sim-uplift" min="0.2" max="10" step="0.2" value="2.6"></div>
+          </div>
+          <div class="sim-out" aria-live="polite">
+            <dl>
+              <dt>Customers contacted <span class="note">of 10,000</span></dt><dd id="sim-contacts">2,000</dd>
+              <dt>Extra conversions</dt><dd id="sim-conv">52.0</dd>
+              <dt>Extra revenue</dt><dd id="sim-rev">1,040.00</dd>
+              <dt>Contact cost</dt><dd id="sim-spend">1,000.00</dd>
+            </dl>
+            <div class="bars" aria-hidden="true"><div id="sim-bar-rev"></div><div class="cost" id="sim-bar-cost"></div></div>
+            <div class="total"><span>Expected profit</span><b id="sim-profit">40.00</b></div>
+            <p class="note" style="margin:0">Illustrative only: constant effect, no offer cost, not model output.</p>
+          </div>
+        </div>
       </div>
-      <p class="note" id="rows-note"></p>
+    </section>
+
+    <section class="section white">
+      <div class="wrap split">
+        <div>
+          <span class="kicker">Where it fits</span>
+          <h2>Any campaign where contact costs money and can backfire.</h2>
+          <p>NetLift needs one thing to learn from: a past campaign where chance decided who was contacted.</p>
+        </div>
+        <dl class="uses">
+          <div><dt>Retention offers</dt><dd>Spend the save budget on customers an offer can keep, and leave alone the ones a reminder would push to cancel.</dd></div>
+          <div><dt>Promotions and discounts</dt><dd>Stop giving discounts to people who would have paid full price.</dd></div>
+          <div><dt>Win-back and re-engagement</dt><dd>Contact lapsed customers whose return a message can actually change.</dd></div>
+          <div><dt>Ad and email targeting</dt><dd>Rank an audience by the effect of the exposure, not by who was going to click anyway.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section night">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker" style="color:#9ec0ff">The evidence</span>
+          <h2>Tested on 2.8 million customers it never saw in training.</h2>
+          <p>NetLift learns from Criteo's public randomised experiment (13,979,592 rows). These numbers come from the
+            held-out validation split, each with a 95% bootstrap interval.</p>
+        </div>
+        <div class="facts">
+          <div><b>0.158</b><span>Qini score of the champion model</span><small>95% interval 0.128 to 0.190. Above zero means the ranking finds persuadable customers better than chance.</small></div>
+          <div><b>+0.72 pp</b><span>Extra conversion rate in its top 10%</span><small>Contacted minus not contacted among the 10% it ranks highest. Interval +0.58 to +0.87 pp.</small></div>
+          <div><b>2,795,918</b><span>Validation customers</span><small>Never used for training or tuning. The locked test split is opened once, at the end (T70).</small></div>
+        </div>
+        <div class="limits">
+          <h3>What these numbers don't say</h3>
+          <ul>
+            <li>They are validation results, preliminary until the locked test split is opened once (T70).</li>
+            <li>They come from Criteo's advertising experiment. Another business needs its own randomised campaign to trust the estimates.</li>
+            <li>Expected profit is an estimate under your cost and margin assumptions, never money already earned.</li>
+          </ul>
+        </div>
+        <p style="margin-top:32px"><a href="evidence.html">See the full comparison and how to read it</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="planner">
+      <div class="wrap">
+        <div class="workspace-head">
+          <div>
+            <span class="kicker">Workspace</span>
+            <h2>Campaign planner</h2>
+            <p>Who should get the offer? NetLift contacts the customers whose conversion the contact is expected to
+              change, leaves out the ones it would push away, and says when it doesn't know.</p>
+          </div>
+          <span class="status" id="api-status">Checking the API…</span>
+        </div>
+
+        <div class="workspace">
+          <div class="config">
+            <section class="panel" aria-labelledby="assumptions-title">
+              <h3 id="assumptions-title"><span class="step">1</span>Your campaign</h3>
+              <p class="note">The costs and the margin are your assumptions. NetLift doesn't estimate them.</p>
+              <div class="field">
+                <label for="mode">Policy</label>
+                <select id="mode">
+                  <option value="fixed_budget">Fixed budget</option>
+                  <option value="profit_maximising">Profit-maximising</option>
+                  <option value="suppression_only">Suppression only (everyone but sleeping dogs)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="budget">Budget <span class="tag">your assumption</span></label>
+                <input id="budget" type="number" min="0" step="0.01" value="100" inputmode="decimal" aria-describedby="budget-help">
+                <p class="note field-help" id="budget-help">Caps the expected total cost, offers included. Used by the fixed-budget policy only.</p>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label for="contact-cost">Cost per contact <span class="tag">your assumption</span></label>
+                  <input id="contact-cost" type="number" min="0.01" step="0.01" value="0.10" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="margin">Margin per conversion <span class="tag">your assumption</span></label>
+                  <input id="margin" type="number" min="0.01" step="0.01" value="50" inputmode="decimal">
+                </div>
+              </div>
+              <div class="field">
+                <label for="offer-cost">Offer cost per redemption <span class="tag">your assumption</span></label>
+                <input id="offer-cost" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="customers-title">
+              <h3 id="customers-title"><span class="step">2</span>Customers</h3>
+              <div class="field">
+                <label for="file">Upload a CSV</label>
+                <input id="file" type="file" accept=".csv,text/csv">
+                <p class="note" style="margin:6px 0 0">Columns: <code>customer_id</code> and the model's features <code>f0</code> to <code>f11</code>.
+                  <button type="button" class="link" id="template"><svg class="i" style="width:14px;height:14px;display:inline"><use href="#i-download"/></svg> CSV template</button></p>
+              </div>
+              <div class="or">or</div>
+              <label for="demo-size">Use synthetic demo rows</label>
+              <div class="row">
+                <input id="demo-size" type="number" min="10" max="5000" step="10" value="500" style="max-width: 110px">
+                <button id="demo" class="secondary" type="button">Generate rows</button>
+              </div>
+              <p id="source" class="note">No customers loaded.</p>
+              <div class="run">
+                <button id="plan" type="button" disabled>Plan the campaign</button>
+                <p id="error" class="error" role="alert"></p>
+              </div>
+            </section>
+          </div>
+
+          <div class="output">
+            <div class="empty" id="empty">
+              <svg class="i"><use href="#i-target"/></svg>
+              <h3>Your plan will appear here</h3>
+              <p>Set your campaign economics, load customers, then choose <strong>Plan the campaign</strong>. Each
+                customer gets a decision you can open and check.</p>
+            </div>
+
+            <section id="results" class="panel" hidden aria-labelledby="results-title">
+              <div class="block">
+                <h3 id="results-title">The plan</h3>
+                <p id="estimates-line"><strong>Estimates: each customer is given the validation results of their score decile. Cost, offer cost and margin are your assumptions. This is not realised money.</strong></p>
+                <p id="result-note" class="note"></p>
+                <div id="stats" class="stats"></div>
+              </div>
+              <div class="block">
+                <h3>Decisions</h3>
+                <div id="mix" class="mix" aria-hidden="true"></div>
+                <div id="verdicts" class="row"></div>
+              </div>
+              <div class="block">
+                <div class="toolbar">
+                  <h3 style="margin:0">Customers</h3>
+                  <div class="row">
+                    <div class="filters" role="group" aria-label="Filter by decision">
+                      <button type="button" data-filter="all" aria-pressed="true">All</button>
+                      <button type="button" data-filter="contact" aria-pressed="false">Contact</button>
+                      <button type="button" data-filter="suppress" aria-pressed="false">Suppress</button>
+                      <button type="button" data-filter="no_action" aria-pressed="false">No action</button>
+                    </div>
+                    <button id="download" class="secondary" type="button" disabled><svg class="i"><use href="#i-download"/></svg>Download the target list (CSV)</button>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Customer</th><th aria-sort="descending"><button type="button" class="sort" data-sort="uplift">Uplift</button></th><th aria-sort="none"><button type="button" class="sort" data-sort="decile">Decile</button></th><th>Recommendation</th><th>Contact?</th><th><span class="sr">Explain</span></th><th>Reason</th></tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                  </table>
+                </div>
+                <p class="note" id="rows-note"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
-  <footer>NetLift · DEPI capstone, team NHA-5-174 · Results are on the validation split and preliminary until the locked test split is opened once (T70).</footer>
+
+  <div class="drawer" id="drawer" hidden>
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-top">
+        <div><p class="note" style="margin:0 0 4px">Why this decision?</p><h3 id="drawer-title">Customer</h3><span id="drawer-tag"></span></div>
+        <button type="button" id="drawer-close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="drawer-body"></div>
+    </aside>
+  </div>
+  <footer>
+    <div class="wrap">
+      <span><strong>NetLift</strong> · Measure what you cause</span>
+      <span>DEPI capstone, team NHA-5-174 · Results are on the validation split and preliminary until the locked test split is opened once (T70).</span>
+    </div>
+  </footer>
   <script src="common.js"></script>
   <script src="planner-core.js"></script>
   <script src="planner.js"></script>
+  <script src="site.js"></script>
 </body>
 </html>

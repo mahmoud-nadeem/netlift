@@ -4,85 +4,126 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NetLift · How it works</title>
+  <link rel="icon" href="img/logo-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="mock-banner" class="banner" hidden></div>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  </svg>
+  <div id="mock-banner" class="banner" role="status" hidden></div>
   <header class="site">
-    <a class="brand" href="index.html">NetLift</a>
-    <nav>
-      <a href="index.html">Campaign planner</a>
-      <a href="evidence.html">Model evidence</a>
-      <a href="how.html" aria-current="page">How it works</a>
-      <a href="team.html">Team</a>
-    </nav>
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="img/logo-mark.svg" alt="" width="30" height="30"><span>NetLift</span></a>
+      <nav aria-label="Main">
+        <a href="index.html">Product</a>
+        <a href="evidence.html">Model evidence</a>
+        <a href="how.html" aria-current="page">How it works</a>
+        <a href="team.html">Team</a>
+        <a class="cta" href="index.html#planner">Campaign planner</a>
+      </nav>
+    </div>
   </header>
   <main>
-    <h1>How it works</h1>
-
-    <section class="panel">
-      <h2>The question: whose behaviour does the contact change?</h2>
-      <p>A usual marketing model predicts who will buy. Many of those customers would buy anyway, so contacting
-        them spends money for nothing. NetLift estimates <strong>uplift</strong>: how much a contact raises a
-        customer's chance of converting, compared with not contacting them.</p>
-      <p>Uplift can't be seen for one person, since nobody is both contacted and not contacted. It can be
-        estimated from a <strong>randomised experiment</strong>, where chance alone decided who was contacted.
-        NetLift learns from two public ones: Criteo-UPLIFT (13,979,592 rows) and Hillstrom MineThatData (64,000
-        rows).</p>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="kicker">How it works</span>
+        <h1>Whose behaviour does the contact change?</h1>
+        <p class="lead">A usual marketing model predicts who will buy. Many of those customers would buy anyway, so
+          contacting them spends money for nothing. NetLift estimates <strong>uplift</strong>: how much a contact
+          raises a customer's chance of converting, compared with not contacting them.</p>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>Four kinds of customer</h2>
-      <ul>
-        <li><strong>Persuadables</strong> convert because they were contacted. These are worth the money.</li>
-        <li><strong>Sure things</strong> convert either way. Contacting them wastes the budget.</li>
-        <li><strong>Lost causes</strong> don't convert either way.</li>
-        <li><strong>Sleeping dogs</strong> convert less <em>because</em> they were contacted. NetLift never
-          contacts them.</li>
-      </ul>
+    <section class="section white">
+      <div class="wrap split">
+        <div>
+          <h2>Learned from randomised experiments</h2>
+          <p>Uplift can't be seen for one person, since nobody is both contacted and not contacted. It can be
+            estimated from a <strong>randomised experiment</strong>, where chance alone decided who was contacted.
+            NetLift learns from two public ones: Criteo-UPLIFT (13,979,592 rows) and Hillstrom MineThatData (64,000
+            rows).</p>
+        </div>
+        <div class="matrix-wrap">
+          <div class="matrix" role="table" aria-label="Four kinds of customer">
+            <span></span>
+            <span class="ax" role="columnheader">Buys if contacted</span>
+            <span class="ax" role="columnheader">Doesn't buy if contacted</span>
+            <span class="ax v" role="rowheader">Buys if left alone</span>
+            <div class="cell" role="cell"><h3>Sure things</h3><p>Convert either way. Contacting them wastes the budget.</p></div>
+            <div class="cell harm" role="cell"><h3>Sleeping dogs</h3><p>Convert less <em>because</em> they were contacted. NetLift never contacts them.</p></div>
+            <span class="ax v" role="rowheader">Doesn't buy if left alone</span>
+            <div class="cell win" role="cell"><h3>Persuadables</h3><p>Convert because they were contacted. These are worth the money.</p></div>
+            <div class="cell" role="cell"><h3>Lost causes</h3><p>Don't convert either way.</p></div>
+          </div>
+          <p class="note">Concepts, not labels in the data: they are estimated, never observed for one person.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>Saying "I don't know"</h2>
-      <p>Every customer is placed in one of ten groups by their uplift score. For each group, NetLift measured
-        the real effect of contact on held-out validation data, with a 95% interval.</p>
-      <ul>
-        <li>If the interval lies above zero, the recommendation is <strong>contact</strong>.</li>
-        <li>If it lies below zero, it's <strong>suppress</strong> (sleeping dog).</li>
-        <li>If it contains zero, the evidence is not strong enough either way: <strong>no action</strong>, and
-          the planner says so.</li>
-        <li>If the group has too few control conversions to measure anything (fewer than 10), it's also
-          <strong>no action</strong>, with the count.</li>
-      </ul>
-      <p>"No action" always comes with its reason. NetLift doesn't turn a guess into a recommendation.</p>
+    <section class="section">
+      <div class="wrap split">
+        <div><h2>Saying "I don't know"</h2>
+          <p>Every customer is placed in one of ten groups by their uplift score. For each group, NetLift measured
+            the real effect of contact on held-out validation data, with a 95% interval.</p></div>
+        <div class="prose">
+          <ul class="checks">
+            <li><svg class="i" style="color:var(--positive)"><use href="#i-check"/></svg><span>If the interval lies above zero, the recommendation is <strong>contact</strong>.</span></li>
+            <li><svg class="i" style="color:var(--negative)"><use href="#i-xcircle"/></svg><span>If it lies below zero, it's <strong>suppress</strong> (sleeping dog).</span></li>
+            <li><svg class="i" style="color:var(--neutral)"><use href="#i-minus"/></svg><span>If it contains zero, the evidence is not strong enough either way: <strong>no action</strong>, and the planner says so.</span></li>
+            <li><svg class="i" style="color:var(--neutral)"><use href="#i-minus"/></svg><span>If the group has too few control conversions to measure anything (fewer than 10), it's also <strong>no action</strong>, with the count.</span></li>
+          </ul>
+          <p style="margin-top:18px">"No action" always comes with its reason. NetLift doesn't turn a guess into a recommendation.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>Money</h2>
-      <p>You give the cost per contact, the offer cost per redemption and the margin per conversion: they are
-        business inputs, not estimates. For each contacted customer, the planner expects:</p>
-      <ul>
-        <li>incremental conversions = the group's measured uplift;</li>
-        <li>redemptions = the group's conversion rate when contacted;</li>
-        <li>cost = cost per contact + offer cost × redemptions;</li>
-        <li>profit = margin × incremental conversions − cost.</li>
-      </ul>
-      <p>Totals come with 95% intervals from the same validation data. A fixed budget limits the expected total
-        cost, offers included, not just the number of contacts.</p>
+    <section class="section white">
+      <div class="wrap split">
+        <div><h2>Money</h2>
+          <p>You give the cost per contact, the offer cost per redemption and the margin per conversion: they are
+            business inputs, not estimates. For each contacted customer, the planner expects:</p></div>
+        <div>
+          <div class="formula">
+            <div><b>Incremental conversions</b><span>the group's measured uplift</span></div>
+            <div><b>Redemptions</b><span>the group's conversion rate when contacted</span></div>
+            <div><b>Cost</b><span>cost per contact + offer cost × redemptions</span></div>
+            <div><b>Profit</b><span>margin × incremental conversions − cost</span></div>
+          </div>
+          <p class="note">Totals come with 95% intervals from the same validation data. A fixed budget limits the
+            expected total cost, offers included, not just the number of contacts.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2>Keeping the numbers honest</h2>
-      <ul>
-        <li>Models are tuned only inside the training data. Validation is for reporting.</li>
-        <li>The test split is locked and opened exactly once, at the end, to confirm the champion (T70).</li>
-        <li>Every metric has a bootstrap interval, resampled within the contacted and not-contacted groups.</li>
-        <li>A negative control re-runs the pipeline with the contact flag shuffled; the measured effect must
-          vanish.</li>
-      </ul>
+    <section class="section">
+      <div class="wrap split">
+        <div><h2>Keeping the numbers honest</h2></div>
+        <ul class="checks">
+          <li><svg class="i"><use href="#i-check"/></svg><span>Models are tuned only inside the training data. Validation is for reporting.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span>The test split is locked and opened exactly once, at the end, to confirm the champion (T70).</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span>Every metric has a bootstrap interval, resampled within the contacted and not-contacted groups.</span></li>
+          <li><svg class="i"><use href="#i-check"/></svg><span>A negative control re-runs the pipeline with the contact flag shuffled; the measured effect must vanish.</span></li>
+        </ul>
+      </div>
     </section>
   </main>
-  <footer>NetLift · DEPI capstone, team NHA-5-174</footer>
+  <footer>
+    <div class="wrap">
+      <span><strong>NetLift</strong> · Measure what you cause</span>
+      <span>DEPI capstone, team NHA-5-174 · Results are on the validation split and preliminary until the locked test split is opened once (T70).</span>
+    </div>
+  </footer>
   <script src="common.js"></script>
 </body>
 </html>
