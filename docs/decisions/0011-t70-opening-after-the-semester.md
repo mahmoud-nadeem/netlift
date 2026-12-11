@@ -1,7 +1,7 @@
 # ADR 0011: T70, opening the locked test split after the DEPI semester
 
-Status: proposed. Accepted when a teammate other than the witness approves the pull request and
-it is merged to `main`. It is merged **after** the `t70-freeze` tag and **before** the opening.
+Status: proposed. Accepted when a teammate who is neither the operator nor the witness approves
+the pull request and it is merged to main. It is merged **after** the `t70-freeze` tag and **before** the opening.
 Date: 2026-12-11
 Deciders: Mahmoud (operator), Ali (witness)
 Task: T70, issue #82. Amends ADR 0010 (section 3 and P10 only), which by its own P1 is changed
@@ -45,7 +45,8 @@ records `--operator "Mahmoud Nadeem"` and `--witness "Ali Alaa"`.
 the split was built (#103, 1 Nov 2026, `src/netlift/data/split.py`), to check the joint
 stratification. From those counts the test split's average treatment effect was computable
 without opening it. No model score on the test split has been computed: no model has scored a
-test row, and no uplift metric (Qini, AUUC, uplift@k) or decile has been measured on it. The
+test row, and no uplift metric (Qini, AUUC, uplift@k) or decile has been measured on it. ADR
+0010's P11 check of the MLflow store confirms this before the opening. The
 average effect selects nothing, since every T70 model and setting was fixed before the freeze,
 but it is recorded here so that the claim "untouched" is exact.
 
