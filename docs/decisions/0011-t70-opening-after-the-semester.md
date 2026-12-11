@@ -57,6 +57,10 @@ but it is recorded here so that the claim "untouched" is exact.
 - **Frozen code.** ADR 0010's P4 holds: no change to `src/netlift/evaluation/`,
   `src/netlift/decision/`, `src/netlift/models/`, `config/` or `scripts/t70_*` after the tag. The
   opening runs on the tag, which does not contain this record; this record adds no code.
+  #162 (the synthetic campaign generator, outside every P4 path) merged before the freeze
+  record, so the tagged tree differs from `94cf5ed`, the commit the freeze record names as
+  `git_commit`, only by `src/netlift/data/synthetic_campaign.py`, its tests and the freeze
+  record itself.
 - **The registered metrics.** Everything ADR 0010, section 5, reports, with the settings in
   `config/t70.yaml` and `config/kpis.yaml` as frozen. K4 stays #119's validation result (P7).
 - **No change of champion because of the test result.** The champion is
