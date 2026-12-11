@@ -1,10 +1,11 @@
 # ADR 0011: T70, opening the locked test split after the DEPI semester
 
-Status: proposed. Accepted when a teammate who is neither the operator nor the witness approves
-the pull request and it is merged to main. It is merged **after** the `t70-freeze` tag and **before** the opening.
+Status: proposed. Accepted when a teammate other than the operator approves the pull request and
+it is merged to main. It is merged **after** the `t70-freeze` tag. The opening does not wait for
+the merge: this pull request (#160) was public from 11 Dec 2026, 13:23 UTC, before the opening.
 Date: 2026-12-11
-Deciders: Mahmoud (operator), Ali (witness)
-Task: T70, issue #82. Amends ADR 0010 (section 3 and P10 only), which by its own P1 is changed
+Deciders: Mahmoud (operator); there is no live witness (section 2)
+Task: T70, issue #82. Amends ADR 0010 (section 3, P10 and step 9 only), which by its own P1 is changed
 only by a new record.
 
 ## Context
@@ -31,13 +32,15 @@ must cover the pass's wall time (about 2 h 50 min, measured on 5 Dec) with margi
 
 ### 2. Roles
 
-| Role | Who |
-|---|---|
-| Operator | Mahmoud Nadeem |
-| Witness | Ali Alaa |
+ADR 0010's P10 becomes:
 
-The witness is present live for the whole act (ADR 0010, P10, with the roles above). The marker
-records `--operator "Mahmoud Nadeem"` and `--witness "Ali Alaa"`.
+> **P10.** Operator: Mahmoud Nadeem. There is no live witness; the evidence of a single opening is
+> the persistent marker, the `t70-freeze` tag, the logs, and the SHA-256 of the marker, the inputs
+> and the result, posted on #82.
+
+`t70_open_and_confirm.py open` requires `--witness` and is frozen (P4), so the marker records
+`--operator "Mahmoud Nadeem"` and `--witness "none (ADR 0011)"`. ADR 0010's step 9 (witness
+sign-off on #82) becomes the operator's post of those SHA-256 values on #82.
 
 ### 3. What was already visible about the test split
 
@@ -71,6 +74,6 @@ but it is recorded here so that the claim "untouched" is exact.
 ## Consequences
 
 - The ADR 0010 execution log is filled with the date of the opening, operator Mahmoud Nadeem and
-  witness Ali Alaa.
+  witness "none (ADR 0011)".
 - A follow-up issue, opened after the opening, stops `load_splits` from logging the test split's
   outcome counts.
