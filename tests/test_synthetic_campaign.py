@@ -101,6 +101,20 @@ def test_persuadables_gain_and_sleeping_dogs_lose(campaign: pd.DataFrame) -> Non
     assert estimate - Z * se > 0
 
 
+def test_the_segment_shares_suit_the_demo(campaign: pd.DataFrame) -> None:
+    """About 10% sleeping dogs, 20% persuadables, 15% sure things, 15% lost causes."""
+    targets = {
+        "sleeping_dog": 0.10,
+        "persuadable": 0.20,
+        "sure_thing": 0.15,
+        "lost_cause": 0.15,
+        "steady": 0.40,
+    }
+    shares = campaign["segment"].value_counts(normalize=True)
+    for name, target in targets.items():
+        assert abs(shares[name] - target) < 0.02, name
+
+
 def test_randomisation_balances_the_covariates(campaign: pd.DataFrame) -> None:
     columns = {
         name: campaign[name].astype(float)

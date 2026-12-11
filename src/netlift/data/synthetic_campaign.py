@@ -51,17 +51,17 @@ SIZE_ESTIMATE_ROWS = 2_000  # rows written to memory to estimate the bytes per r
 SIZE_MARGIN = 1.10  # safety factor on the size estimate
 
 # ---------------------------------------------------------------- the customers
-TENURE_MEAN_MONTHS = 30.0  # mean months since the first order (exponential)
+TENURE_MEAN_MONTHS = 24.0  # mean months since the first order (exponential)
 TENURE_MAX_MONTHS = 120  # tenure is capped at ten years
-NEW_CUSTOMER_MAX_TENURE = 3  # a customer is new for their first three months
-RECENCY_MEAN_DAYS = 75.0  # mean days since the last order (exponential)
+NEW_CUSTOMER_MAX_TENURE = 6  # a customer is new for their first six months
+RECENCY_MEAN_DAYS = 108.0  # mean days since the last order (exponential)
 RECENCY_MAX_DAYS = 730  # recency is capped at two years
-ORDERS_MEAN_RECENT = 6.0  # mean orders in 12 months for a customer who just ordered
+ORDERS_MEAN_RECENT = 8.5  # mean orders in 12 months for a customer who just ordered
 ORDERS_RECENCY_DECAY_DAYS = 150.0  # order frequency falls with recency at this scale
 BASKET_MEDIAN = 45.0  # median average basket, in currency units
 BASKET_SIGMA = 0.6  # spread of the average basket (log-normal sigma)
 CHANNELS = ("email", "sms", "app")  # the channel each customer is reached through
-CHANNEL_SHARES = (0.5, 0.3, 0.2)  # share of customers per channel
+CHANNEL_SHARES = (0.35, 0.45, 0.2)  # share per channel; SMS sets the sleeping dogs
 CATEGORIES = ("fashion", "home", "beauty", "sports", "electronics", "grocery")  # noise
 VISITS_MEAN_30D = 2.0  # mean site visits in 30 days, independent of everything else
 
@@ -75,7 +75,7 @@ BASELINE_BASKET_COEF = 0.2  # per unit of log(average basket / median)
 BASELINE_VISITS_COEF = 0.9  # per unit of log(1 + site visits): purchase, not uplift
 
 # ------------------------------------------------------------------ the uplift
-LAPSING_DAYS = 60  # from here a customer is lapsing: the contact can win them back
+LAPSING_DAYS = 95  # from here a customer is lapsing: the contact can win them back
 LAPSED_DAYS = 180  # beyond this a customer is gone: the contact changes nothing
 LOYAL_ORDERS = 8  # this many orders in 12 months: they buy anyway
 SLEEPING_DOG_CHANNEL = "sms"  # new customers reached by SMS are put off by the contact
