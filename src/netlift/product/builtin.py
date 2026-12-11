@@ -7,6 +7,10 @@
 - ``simulated``: the synthetic campaign generator's 1,000,000-row sample with seed 7,
   and its truth file. It is the demo's campaign; Hillstrom stays in the code but is not
   offered in the demo for now.
+
+The simulated store also has a built-in next campaign list (``next_customer_list``):
+new customers from the same generator with another seed, without treatment or outcome,
+so the demo can score a list without an upload.
 """
 
 from __future__ import annotations
@@ -15,11 +19,12 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from netlift.data.loaders import HILLSTROM_CSV
 from netlift.data.schema import check_hillstrom
-from netlift.data.synthetic_campaign import make_campaign
+from netlift.data.synthetic_campaign import generate_customers, make_campaign
 from netlift.product.schema import ID_COLUMN, OUTCOME_COLUMN, TREATMENT_COLUMN
 from netlift.utils.errors import ContractError
 
@@ -27,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 SIMULATED_ROWS = 1_000_000  # the demo sample: the size of a mid-size online store
 SIMULATED_SEED = 7  # the generator's demo seed
+NEXT_LIST_ROWS = 10_000  # customers in the simulated store's next campaign list
+NEXT_LIST_SEED = 11  # not 7 (the campaign) and not 8 (used to choose LGBM_PARAMS)
+NEXT_LIST_ID_PREFIX = "N"  # next-list ids (N0001...) never match campaign ids (C...)
 HILLSTROM_TREATED = "Mens E-Mail"  # the course's comparison: Mens E-Mail ...
 HILLSTROM_CONTROL = "No E-Mail"  # ... against No E-Mail
 HILLSTROM_FEATURES = (
@@ -93,6 +101,20 @@ def simulated_campaign(
     training, truth = make_campaign(n_rows, seed)
     frame = training.rename(columns={"conversion": OUTCOME_COLUMN})
     return Campaign("simulated", "synthetic", "conversions", frame, truth)
+
+
+def next_customer_list(
+    campaign_name: str, n_rows: int = NEXT_LIST_ROWS, seed: int = NEXT_LIST_SEED
+) -> pd.DataFrame:
+    """The simulated store's next campaign list: new customers, features only."""
+    if campaign_name != "simulated":
+        raise ContractError(
+            f"Only the simulated campaign has a built-in next list, not {campaign_name!r}."
+        )
+    customers = generate_customers(n_rows, np.random.default_rng(seed))
+    width = len(str(n_rows))
+    ids = [f"{NEXT_LIST_ID_PREFIX}{i:0{width}d}" for i in range(1, n_rows + 1)]
+    return customers.assign(**{ID_COLUMN: ids}).reset_index(drop=True)
 
 
 def builtin_campaign(name: str) -> Campaign:

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from netlift.api import app as app_module
 from netlift.api.app import create_app
 from netlift.api.routes import campaigns
+from netlift.product import builtin
 from netlift.product.builtin import simulated_campaign
 from netlift.product.jobs import CampaignStore
 from netlift.product.pipeline import ProductSettings
@@ -144,6 +145,8 @@ def test_upload_train_report_score_and_plan(
         headers=CSV,
     )
     assert missing.status_code == 422
+    no_list = client.get(f"/campaigns/{body['campaign_id']}/next-list")
+    assert no_list.status_code == 404  # only the simulated store has a built-in list
 
     plan = client.post(
         f"/campaigns/{body['campaign_id']}/plan",
@@ -171,3 +174,12 @@ def test_the_simulated_built_in_campaign_starts(
     assert job.status == "ready", job.error
     report = client.get(f"/campaigns/{job.campaign_id}/report").json()
     assert report["truth"] is not None
+    monkeypatch.setattr(
+        "netlift.api.routes.campaigns.next_customer_list",
+        lambda name: builtin.next_customer_list(name, n_rows=300),
+    )
+    listed = client.get(f"/campaigns/{job.campaign_id}/next-list")
+    assert listed.status_code == 200
+    customers = listed.json()["customers"]
+    assert len(customers) == 300
+    assert {"customer_id", "action_label", "reason"} <= set(customers[0])

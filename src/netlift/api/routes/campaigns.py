@@ -1,4 +1,8 @@
-"""Campaign endpoints of the golden path: start, status, report, score and plan."""
+"""Campaign endpoints of the golden path: start, status, report, score and plan.
+
+The simulated campaign also scores its built-in next campaign list (``/next-list``),
+so the demo needs no upload.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +11,12 @@ from typing import Any, Literal, NoReturn
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from netlift.product.builtin import BUILTIN_NAMES, Campaign, builtin_campaign
+from netlift.product.builtin import (
+    BUILTIN_NAMES,
+    Campaign,
+    builtin_campaign,
+    next_customer_list,
+)
 from netlift.product.jobs import CampaignStore
 from netlift.product.plan import PlanRequest, make_plan, score_customers
 from netlift.product.schema import MAX_ROWS, UploadError, read_csv, validate_campaign
@@ -124,6 +133,20 @@ async def score(campaign_id: str, request: Request) -> dict[str, Any]:
         scored = score_customers(job.result, frame)
     except UploadError as error:
         refuse(422, "The customer list cannot be scored.", error.problems)
+    return {"customers": scored.to_dict(orient="records")}
+
+
+@router.get("/{campaign_id}/next-list", summary="Score the built-in next list")
+def next_list(campaign_id: str, request: Request) -> dict[str, Any]:
+    """The simulated store's next campaign list, scored: no upload needed."""
+    job = job_or_404(store_of(request), campaign_id)
+    if job.status != "ready":
+        refuse(409, f"Campaign {campaign_id} is {job.status}, not ready.")
+    try:
+        frame = next_customer_list(job.result.campaign.name)
+    except ContractError as error:
+        refuse(404, str(error))
+    scored = score_customers(job.result, frame)
     return {"customers": scored.to_dict(orient="records")}
 
 

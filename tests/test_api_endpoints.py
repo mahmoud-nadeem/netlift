@@ -43,6 +43,7 @@ def test_api_exposes_exactly_the_six_specification_endpoints() -> None:
         "/campaigns/{campaign_id}",
         "/campaigns/{campaign_id}/report",
         "/campaigns/{campaign_id}/score",
+        "/campaigns/{campaign_id}/next-list",
         "/campaigns/{campaign_id}/plan",
     }
     assert paths - campaigns == {

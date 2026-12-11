@@ -67,6 +67,7 @@ def test_the_report_has_every_section(simulated: CampaignResult) -> None:
         "split",
         "bootstrap",
         "models",
+        "uplift_curve",
         "deciles",
         "decisions",
         "decision_labels",
@@ -232,3 +233,34 @@ def test_built_in_campaigns_are_not_limited_by_the_upload_row_cap() -> None:
 def test_an_unknown_built_in_campaign_is_refused() -> None:
     with pytest.raises(ContractError, match="Unknown built-in"):
         builtin.builtin_campaign("criteo")
+
+
+def test_the_uplift_curves_share_a_grid_and_an_end_point(
+    simulated: CampaignResult,
+) -> None:
+    curve = simulated.report["uplift_curve"]
+    grid = curve["share_contacted"]
+    assert len(grid) == pipeline.CURVE_POINTS + 1
+    assert grid[0] == 0.0 and grid[-1] == 1.0
+    for name in (*pipeline.MODEL_NAMES, "random"):
+        assert len(curve[name]) == len(grid)
+        assert curve[name][0] == 0.0
+    ends = {curve[name][-1] for name in (*pipeline.MODEL_NAMES, "random")}
+    assert max(ends) - min(ends) < 1e-3  # contacting everyone is the same for all
+    holdout = simulated.holdout
+    ate = holdout.y[holdout.t == 1].mean() - holdout.y[holdout.t == 0].mean()
+    assert curve["random"][-1] == pytest.approx(ate * pipeline.CURVE_SCALE, abs=1e-3)
+
+
+def test_the_next_list_is_new_customers_without_treatment_or_outcome(
+    simulated: CampaignResult,
+) -> None:
+    frame = builtin.next_customer_list("simulated", n_rows=500)
+    assert len(frame) == 500
+    assert frame["customer_id"].str.startswith(builtin.NEXT_LIST_ID_PREFIX).all()
+    assert {"treatment", "outcome", "conversion"}.isdisjoint(frame.columns)
+    scored = score_customers(simulated, frame)
+    assert len(scored) == 500
+    pd.testing.assert_frame_equal(frame, builtin.next_customer_list("simulated", 500))
+    with pytest.raises(ContractError, match="Only the simulated campaign"):
+        builtin.next_customer_list("upload")

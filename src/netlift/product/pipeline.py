@@ -6,8 +6,9 @@
    classifier of the outcome, without the treatment) on train.
 4. Fit the decile table and its verdicts on calibration (``netlift.decision``).
 5. Report Qini and uplift@20% with within-arm bootstrap intervals on holdout
-   (``netlift.evaluation``), the decisions' shares, and, for a simulated campaign, how
-   well the found segments match the true ones.
+   (``netlift.evaluation``), both models' uplift curves on holdout (scikit-uplift), the
+   decisions' shares, and, for a simulated campaign, how well the found segments match
+   the true ones.
 
 The holdout part is passed to ``netlift.evaluation`` as split "validation" (interface 1
 knows train, validation and test); the decile table is fitted on a part named
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import time
+import warnings
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -27,6 +29,7 @@ from typing import Any, cast
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+import sklift.metrics as sk_metrics  # type: ignore[import-untyped]
 from lightgbm import LGBMClassifier
 from scipy.stats import spearmanr
 from sklearn.model_selection import train_test_split
@@ -79,6 +82,8 @@ LGBM_PARAMS: dict[str, Any] = {
 MODEL_NAMES = ("uplift_model", "response_model")  # T-learner, response baseline
 MIN_LEAF_SHARE = 20  # small campaigns: a leaf needs at least 1/20 of an arm's rows
 MIN_LEAF_FLOOR = 20  # and never fewer than 20 rows
+CURVE_POINTS = 50  # the uplift curve is reported at 0%, 2%, ..., 100% contacted
+CURVE_SCALE = 1000  # the curve's unit: extra outcomes per 1,000 customers
 
 
 def lgbm_params(rows: int) -> dict[str, Any]:
@@ -240,6 +245,39 @@ def holdout_metrics(
     return out
 
 
+def uplift_curves(
+    part: Part, scores: dict[str, FloatArray], n_points: int = CURVE_POINTS
+) -> dict[str, Any]:
+    """Both models' uplift curves on holdout, and the random line, on a share grid.
+
+    scikit-uplift's ``uplift_curve`` gives, after the top x customers, (treated rate -
+    control rate among them) x x: the extra outcomes the contact caused among them. It
+    is rescaled to extra outcomes per 1,000 customers of the holdout, so campaigns of
+    any size read alike. Random targeting is the straight line to the same end point.
+    """
+    grid = np.linspace(0.0, 1.0, n_points + 1)
+    n_rows = float(part.y.size)
+    curves: dict[str, Any] = {
+        "share_contacted": [round(float(g), 4) for g in grid],
+        "unit": f"extra outcomes per {CURVE_SCALE:,} customers",
+    }
+    end = 0.0
+    for name in MODEL_NAMES:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            x, values = sk_metrics.uplift_curve(part.y, scores[name], part.t)
+        curve = np.interp(
+            grid * n_rows,
+            np.asarray(x, dtype=np.float64),
+            np.asarray(values, dtype=np.float64),
+        )
+        scaled = curve / n_rows * CURVE_SCALE
+        curves[name] = [round(float(v), 4) for v in scaled]
+        end = float(scaled[-1])
+    curves["random"] = [round(float(g) * end, 4) for g in grid]
+    return curves
+
+
 def truth_block(
     campaign: Campaign,
     part: Part,
@@ -360,6 +398,8 @@ def run_campaign(
         )
     with timer.phase("holdout_metrics"):
         metrics = holdout_metrics(holdout, holdout_scores, campaign.dataset, settings)
+    with timer.phase("curves"):
+        curves = uplift_curves(holdout, holdout_scores)
     holdout_deciles = calibration_table.decile_of(holdout_scores["uplift_model"])
     recommendations = [decisions[int(d) - 1].recommendation for d in holdout_deciles]
     with timer.phase("truth"):
@@ -380,6 +420,7 @@ def run_campaign(
         t,
         y,
         metrics,
+        curves,
         calibration_table,
         holdout_table,
         decisions,
@@ -411,6 +452,7 @@ def build_report(
     t: IntArray,
     y: IntArray,
     metrics: dict[str, dict[str, dict[str, float]]],
+    curves: dict[str, Any],
     calibration_table: DecileTable,
     holdout_table: DecileTable,
     decisions: tuple[Decision, ...],
@@ -418,7 +460,7 @@ def build_report(
     truth: dict[str, Any] | None,
     timings: dict[str, float],
 ) -> dict[str, Any]:
-    """The JSON report: data, split, bootstrap, metrics, deciles, decisions and truth."""
+    """The JSON report: data, split, metrics, curves, deciles, decisions and truth."""
     deciles = []
     for calibration_row, holdout_row, decision in zip(
         calibration_table.rows, holdout_table.rows, decisions, strict=True
@@ -473,6 +515,7 @@ def build_report(
         },
         "top_k": settings.top_k,
         "models": metrics,
+        "uplift_curve": curves,
         "deciles": deciles,
         "decisions": shares,
         "decision_labels": dict(ACTION_LABELS),
