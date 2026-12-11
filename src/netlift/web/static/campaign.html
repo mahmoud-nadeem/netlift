@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetLift · Run a campaign</title>
+  <link rel="icon" href="img/logo-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  </svg>
+  <header class="site">
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="img/logo-mark.svg" alt="" width="30" height="30"><span>NetLift</span></a>
+      <nav aria-label="Main">
+        <a href="index.html">Product</a>
+        <a href="evidence.html">Model evidence</a>
+        <a href="how.html">How it works</a>
+        <a class="cta" href="campaign.html" aria-current="page">Run a campaign</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="page-head">
+      <div class="wrap">
+        <span class="kicker">Run a campaign</span>
+        <h1>From a past campaign to your next target list.</h1>
+        <p class="lead">NetLift learns from a campaign where chance decided who was contacted, then tells you whom to
+          contact next time, whom to leave alone, and what the plan is worth, with a 95% interval on every number.</p>
+      </div>
+    </section>
+
+    <!-- 1. Choose a campaign -->
+    <section class="section white tight" id="choose" aria-labelledby="choose-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Step 1</span>
+          <h2 id="choose-title">Choose a campaign</h2>
+        </div>
+        <div class="choices">
+          <article class="panel choice">
+            <h3><svg class="i"><use href="#i-target"/></svg>Try the simulated store</h3>
+            <p>1,000,000 customers of a simulated online store, half of them contacted at random. Because the data
+              are simulated, the true effect of the contact on every customer is known, so you can check NetLift's
+              answers against the truth.</p>
+            <button type="button" id="run-simulated">Run the simulated store</button>
+          </article>
+          <article class="panel choice">
+            <h3><svg class="i"><use href="#i-upload"/></svg>Upload your campaign</h3>
+            <p>A CSV of one past campaign with a random control group. Three columns are required; every other
+              column is used as a customer feature (numbers as they are, text as categories).</p>
+            <pre class="format" aria-label="The file format">customer_id,treatment,outcome,&lt;your features…&gt;
+C0001,1,0,…
+C0002,0,1,…</pre>
+            <ul class="small-list">
+              <li><code>treatment</code>: 1 if contacted, 0 if in the control group</li>
+              <li><code>outcome</code>: 1 if the customer converted, 0 if not</li>
+              <li>1,000 to 500,000 rows, at most 20 MB</li>
+            </ul>
+            <label for="campaign-file">Campaign file (CSV)</label>
+            <input type="file" id="campaign-file" accept=".csv,text/csv">
+            <button type="button" id="run-upload" class="secondary">Upload and train</button>
+          </article>
+        </div>
+        <div id="choose-error" class="problems" role="alert" hidden></div>
+      </div>
+    </section>
+
+    <!-- 2. Progress -->
+    <section class="section tight" id="progress" aria-labelledby="progress-title" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Step 2</span>
+          <h2 id="progress-title">Training</h2>
+        </div>
+        <div class="panel progress-panel">
+          <p class="progress-line"><span id="job-status" class="status">Waiting</span>
+            <span id="job-text" aria-live="polite">Starting…</span></p>
+          <ol class="phases" id="job-phases"></ol>
+          <div id="job-error" class="problems" role="alert" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Report -->
+    <section class="section white" id="report" aria-labelledby="report-title" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Step 3</span>
+          <h2 id="report-title">What the campaign shows</h2>
+        </div>
+        <p class="summary" id="report-summary"></p>
+
+        <figure class="panel chart-panel">
+          <figcaption>
+            <h3>Extra conversions by share of customers contacted</h3>
+            <p class="note" id="curve-note">Held-out customers, contacted in the order each method ranks them. Higher
+              is better: the gap to the grey line is what targeting adds over contacting at random.</p>
+          </figcaption>
+          <div class="legend" aria-hidden="true">
+            <span class="key netlift">NetLift</span>
+            <span class="key response">Purchase likelihood</span>
+            <span class="key random">Random</span>
+          </div>
+          <svg id="curve" class="curve" viewBox="0 0 760 340" role="img" aria-labelledby="curve-desc">
+            <desc id="curve-desc"></desc>
+          </svg>
+        </figure>
+
+        <div class="compare">
+          <h3>NetLift against purchase likelihood</h3>
+          <p class="note">Purchase likelihood ranks customers by how likely they are to buy, the usual way to target.
+            NetLift ranks them by how much the contact changes that. Both were trained on the same customers.</p>
+          <table class="compare-table">
+            <thead><tr><th scope="col">Measure, on held-out customers</th><th scope="col">NetLift</th><th scope="col">Purchase likelihood</th></tr></thead>
+            <tbody id="compare-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="tiles" id="decision-tiles"></div>
+
+        <div class="deciles-block">
+          <h3>The ten groups behind the advice</h3>
+          <p class="note">Customers are split into ten equal groups by NetLift's score (1 = highest). Each group's
+            effect of contact was measured on calibration customers, with a 95% interval; the advice follows the
+            interval. The held-out effect is shown beside it.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Group</th><th scope="col">Effect of contact (calibration)</th><th scope="col">95% interval</th><th scope="col">Held-out effect</th><th scope="col">Advice</th></tr></thead>
+              <tbody id="decile-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="truth" id="truth" hidden>
+          <h3 id="truth-title">Checked against the truth: possible only because this campaign is simulated</h3>
+          <p class="note">In real data nobody's true response to a contact can be seen. In the simulated store it is
+            known for every customer, so these figures check NetLift's advice against it. A real campaign has no
+            such check.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">True type of customer</th><th scope="col">Customers</th><th scope="col">True effect</th><th scope="col">Contact</th><th scope="col">Do not contact</th><th scope="col">Save: no proven benefit</th></tr></thead>
+              <tbody id="truth-rows"></tbody>
+            </table>
+          </div>
+          <div class="stats" id="truth-stats"></div>
+        </div>
+
+        <p class="note footnote" id="report-footnote"></p>
+      </div>
+    </section>
+
+    <!-- 4. Target list -->
+    <section class="section" id="targets" aria-labelledby="targets-title" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Step 4</span>
+          <h2 id="targets-title">Your next target list</h2>
+          <p>Score the customers of your next campaign. Each one gets NetLift's advice and the reason for it.</p>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <button type="button" id="next-list" hidden>Score the next campaign list (10,000 new customers)</button>
+            <label class="inline" for="list-file">Or upload a customer list (CSV, same feature columns, no
+              treatment or outcome)</label>
+            <input type="file" id="list-file" accept=".csv,text/csv">
+            <button type="button" id="score-list" class="secondary">Score the list</button>
+          </div>
+          <div id="list-error" class="problems" role="alert" hidden></div>
+        </div>
+        <div id="list-results" hidden>
+          <div class="toolbar">
+            <div class="filters" role="group" aria-label="Show customers" id="list-filters"></div>
+            <button type="button" id="download-contacts" class="secondary"><svg class="i"><use href="#i-download"/></svg>Download the Contact list (CSV)</button>
+          </div>
+          <div class="table-wrap list-wrap">
+            <table>
+              <thead><tr><th scope="col">Customer</th><th scope="col">Advice</th><th scope="col">Effect of contact</th><th scope="col">Group</th><th scope="col">Reason</th></tr></thead>
+              <tbody id="list-rows"></tbody>
+            </table>
+          </div>
+          <p class="note" id="list-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Budget plan -->
+    <section class="section white" id="plan" aria-labelledby="plan-title" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">Step 5</span>
+          <h2 id="plan-title">Budget plan</h2>
+          <p>Your costs and margin turn the advice into a plan. The values filled in are examples: replace them
+            with yours.</p>
+        </div>
+        <div class="workspace">
+          <form class="panel" id="plan-form" novalidate>
+            <div class="field">
+              <label for="currency">Currency</label>
+              <select id="currency"></select>
+            </div>
+            <div class="field">
+              <label for="cost">Cost per contact <span class="tag">example</span></label>
+              <input id="cost" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="margin">Margin per conversion <span class="tag">example</span></label>
+              <input id="margin" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="offer">Offer cost per redemption <span class="tag">example</span></label>
+              <input id="offer" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="mode">Goal</label>
+              <select id="mode">
+                <option value="profit_maximising">Best expected profit</option>
+                <option value="fixed_budget">Spend at most a budget</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="budget">Budget <span class="tag">example</span></label>
+              <input id="budget" inputmode="decimal" autocomplete="off" disabled>
+            </div>
+            <button type="submit" id="make-plan">Make the plan</button>
+            <div id="plan-error" class="problems" role="alert" hidden></div>
+          </form>
+          <div class="panel" id="plan-result" aria-live="polite">
+            <p class="note">Make a plan to see what it is worth.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span><strong>NetLift</strong> · Measure what you cause</span>
+    </div>
+  </footer>
+  <script src="common.js"></script>
+  <script src="campaign-core.js"></script>
+  <script src="campaign.js"></script>
+</body>
+</html>
