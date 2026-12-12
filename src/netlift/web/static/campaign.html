@@ -51,11 +51,11 @@
         </div>
         <div class="choices">
           <article class="panel choice">
-            <h3><svg class="i"><use href="#i-target"/></svg>Try the simulated store</h3>
-            <p>1,000,000 customers of a simulated online store, half of them contacted at random. Because the data
-              are simulated, the true effect of the contact on every customer is known, so you can check NetLift's
-              answers against the truth.</p>
-            <button type="button" id="run-simulated">Run the simulated store</button>
+            <h3><svg class="i"><use href="#i-target"/></svg>Sample campaign: online shoe store</h3>
+            <p>1,000,000 customers of an online shoe store, half of them contacted at random. In this sample the
+              true effect of the contact on every customer is known, so you can check NetLift's answers against
+              the truth.</p>
+            <button type="button" id="run-simulated">Run the sample campaign</button>
           </article>
           <article class="panel choice">
             <h3><svg class="i"><use href="#i-upload"/></svg>Upload your campaign</h3>
@@ -110,7 +110,7 @@ C0002,0,1,…</pre>
               is better: the gap to the grey line is what targeting adds over contacting at random.</p>
           </figcaption>
           <div class="legend" aria-hidden="true">
-            <span class="key netlift">NetLift</span>
+            <span class="key netlift">Uplift model</span>
             <span class="key response">Purchase likelihood</span>
             <span class="key random">Random</span>
           </div>
@@ -120,20 +120,27 @@ C0002,0,1,…</pre>
         </figure>
 
         <div class="compare">
-          <h3>NetLift against purchase likelihood</h3>
+          <h3>Uplift model against purchase likelihood</h3>
           <p class="note">Purchase likelihood ranks customers by how likely they are to buy, the usual way to target.
-            NetLift ranks them by how much the contact changes that. Both were trained on the same customers.</p>
+            The uplift model ranks them by how much the contact changes that. Both were trained on the same
+            customers.</p>
           <table class="compare-table">
-            <thead><tr><th scope="col">Measure, on held-out customers</th><th scope="col">NetLift</th><th scope="col">Purchase likelihood</th></tr></thead>
+            <thead><tr><th scope="col">Measure, on held-out customers</th><th scope="col">Uplift model</th><th scope="col">Purchase likelihood</th></tr></thead>
             <tbody id="compare-rows"></tbody>
           </table>
+        </div>
+
+        <div class="panel targeting" id="targeting" aria-labelledby="targeting-title">
+          <h3 id="targeting-title">The ranking NetLift uses: <span id="targeting-kept"></span></h3>
+          <p id="targeting-rule"></p>
+          <p class="note" id="targeting-qini"></p>
         </div>
 
         <div class="tiles" id="decision-tiles"></div>
 
         <div class="deciles-block">
           <h3>The ten groups behind the advice</h3>
-          <p class="note">Customers are split into ten equal groups by NetLift's score (1 = highest). Each group's
+          <p class="note">Customers are split into ten equal groups by the ranking NetLift uses (1 = highest). Each group's
             effect of contact was measured on calibration customers, with a 95% interval; the advice follows the
             interval. The held-out effect is shown beside it.</p>
           <div class="table-wrap">
@@ -240,6 +247,17 @@ C0002,0,1,…</pre>
           <div class="panel" id="plan-result" aria-live="polite">
             <p class="note">Make a plan to see what it is worth.</p>
           </div>
+        </div>
+        <div class="panel policy-compare" id="plan-compare" aria-labelledby="plan-compare-title" hidden>
+          <h3 id="plan-compare-title">The plan against the usual alternatives</h3>
+          <p class="note" id="plan-compare-scale"></p>
+          <div class="table-wrap">
+            <table class="compare-table">
+              <thead id="plan-compare-head"></thead>
+              <tbody id="plan-compare-rows"></tbody>
+            </table>
+          </div>
+          <p class="note" id="plan-compare-method"></p>
         </div>
       </div>
     </section>

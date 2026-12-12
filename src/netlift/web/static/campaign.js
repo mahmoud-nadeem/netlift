@@ -10,9 +10,10 @@
   const PHASES = {
     validate_and_encode: "Check and encode the data",
     split: "Split into train, calibration and holdout",
-    train_uplift_model: "Train NetLift",
+    train_uplift_model: "Train the uplift model",
     train_response_model: "Train purchase likelihood",
-    score: "Score the held-out customers",
+    score: "Score the calibration and held-out customers",
+    choose_model: "Choose the ranking NetLift uses",
     deciles_and_verdicts: "Form ten groups and their advice",
     holdout_metrics: "Measure on held-out customers, with intervals",
     curves: "Draw the uplift curves",
@@ -106,6 +107,7 @@
     problems("list-error", null);
     problems("plan-error", null);
     $("plan-result").innerHTML = '<p class="note">Make a plan to see what it is worth.</p>';
+    $("plan-compare").hidden = true;
     state.report = null;
     state.customers = [];
     state.plan = null;
@@ -190,6 +192,7 @@
     $("report-summary").textContent = report.summary;
     renderCurve(report);
     renderCompare(report);
+    renderTargeting(report);
     renderTiles(report);
     renderDeciles(report);
     renderTruth(report);
@@ -230,7 +233,7 @@
     parts.push(`<text class="axis-title" x="${(g.plot.left + g.plot.right) / 2}" y="${g.plot.bottom + 34}" text-anchor="middle">Share of customers contacted, best-ranked first</text>`);
     parts.push(`<text class="axis-title" transform="translate(14 ${(g.plot.top + g.plot.bottom) / 2}) rotate(-90)" text-anchor="middle">${esc(unit)}</text>`);
     const desc =
-      `Contacting the top ${Math.round(k * 100)}% of customers: NetLift's ranking gives ${NetLift.number(at("uplift_model"), 1)} ` +
+      `Contacting the top ${Math.round(k * 100)}% of customers: the uplift model's ranking gives ${NetLift.number(at("uplift_model"), 1)} ` +
       `extra ${report.outcome_label} per 1,000 customers, purchase likelihood ${NetLift.number(at("response_model"), 1)}, ` +
       `and random targeting ${NetLift.number(at("random"), 1)}.`;
     svg.innerHTML = `<desc id="curve-desc">${esc(desc)}</desc>${parts.join("")}`;
@@ -244,13 +247,25 @@
     const up = report.models.uplift_model;
     const resp = report.models.response_model;
     const qini = (v) => NetLift.number(v, 4);
+    const kept = (name) => (report.targeting_model.kept === name ? ' class="kept"' : "");
     const row = (title, help, a, b, format) =>
       `<tr><th scope="row">${esc(title)}<small>${esc(help)}</small></th>` +
-      `<td><b>${esc(format(a.value))}</b><small>${esc(C.interval(a, format))}</small></td>` +
-      `<td><b>${esc(format(b.value))}</b><small>${esc(C.interval(b, format))}</small></td></tr>`;
+      `<td${kept("uplift_model")}><b>${esc(format(a.value))}</b><small>${esc(C.interval(a, format))}</small></td>` +
+      `<td${kept("response_model")}><b>${esc(format(b.value))}</b><small>${esc(C.interval(b, format))}</small></td></tr>`;
     $("compare-rows").innerHTML =
       row(`Effect of contact in the top ${k}%`, `${report.outcome_label} gained by contacting the ${k}% each method ranks highest`, up.uplift_at_k, resp.uplift_at_k, (v) => C.points(v)) +
       row("Qini coefficient", "how well the whole ranking finds the customers the contact moves (higher is better)", up.qini, resp.qini, qini);
+  }
+
+  function renderTargeting(report) {
+    const t = report.targeting_model;
+    const labels = report.model_labels;
+    const q = (name) => NetLift.number(t.calibration_qini[name], 4);
+    $("targeting-kept").textContent = t.label;
+    $("targeting-rule").textContent = t.rule;
+    $("targeting-qini").textContent =
+      `Qini on the calibration customers: ${labels.uplift_model} ${q("uplift_model")}, ` +
+      `${labels.response_model} ${q("response_model")}.`;
   }
 
   function renderTiles(report) {
@@ -286,9 +301,9 @@
     const stat = (label, value, note, key = false) =>
       `<div class="stat${key ? " key" : ""}"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="ci">${esc(note)}</div></div>`;
     $("truth-stats").innerHTML =
-      stat(`True effect in NetLift's top ${k}%`, C.points(top.uplift_model), "average over those customers", true) +
+      stat(`True effect in the uplift model's top ${k}%`, C.points(top.uplift_model), "average over those customers", true) +
       stat(`True effect in the top ${k}% by purchase likelihood`, C.points(top.response_model), "average over those customers") +
-      stat("Rank agreement with the truth", `${NetLift.number(rank.uplift_model, 2)} vs ${NetLift.number(rank.response_model, 2)}`, "Spearman: NetLift vs purchase likelihood (1 = perfect)");
+      stat("Rank agreement with the truth", `${NetLift.number(rank.uplift_model, 2)} vs ${NetLift.number(rank.response_model, 2)}`, "Spearman: uplift model vs purchase likelihood (1 = perfect)");
   }
 
   // --- 4. Target list -------------------------------------------------------------------
@@ -401,6 +416,41 @@
       `</div><p class="note plan-note">Estimated on ${C.count(result.customers)} held-out customers, never used to train ` +
       "the models or to set the advice. Cost, offer cost and margin are your assumptions, in the currency you chose " +
       "(NetLift does not convert currencies). Estimates, not realised money.</p>";
+    renderComparison(result.comparison, (v) => C.money(v, cur, 0), outcome); // whole units: totals run to millions
+  }
+
+  function renderComparison(comparison, m, outcome) {
+    const box = $("plan-compare");
+    if (!comparison) {
+      box.hidden = true;
+      return;
+    }
+    const columns = comparison.policies;
+    const cell = (e, format) => (e.value === null
+      ? "–"
+      : `<b>${esc(format(e.value))}</b><small>${esc(C.interval(e, format))}</small>`);
+    $("plan-compare-head").innerHTML =
+      `<tr><th scope="col">For all ${esc(C.count(comparison.scale.customers))} customers</th>` +
+      columns.map((p) => `<th scope="col">${esc(p.label)}</th>`).join("") + "</tr>";
+    const rows = [
+      ["Customers contacted", columns.map((p) => `<b>${esc(C.count(p.scaled.contacts))}</b>`)],
+      [`Extra ${outcome}`, columns.map((p) => cell(p.scaled.incremental_conversions, (v) => NetLift.number(v, 0)))],
+      ["Expected profit", columns.map((p) => cell(p.scaled.profit, m))],
+    ];
+    const truth = comparison.truth;
+    if (truth) {
+      const known = (policy, key) => (truth[policy] ? `<b>${esc(m(truth[policy].scaled[key]))}</b>` : "–");
+      rows.push(["Spent on contacts that could not pay (known truth)",
+        columns.map((p) => known(p.policy, "spend_on_contacts_that_could_not_pay"))]);
+      rows.push(["Margin lost to sleeping dogs (known truth)",
+        columns.map((p) => known(p.policy, "margin_lost_to_sleeping_dogs"))]);
+    }
+    $("plan-compare-rows").innerHTML = rows.map(([title, cells]) =>
+      `<tr><th scope="row">${esc(title)}</th>${cells.map((c, i) =>
+        `<td${columns[i].policy === "netlift_plan" ? ' class="kept"' : ""}>${c}</td>`).join("")}</tr>`).join("");
+    $("plan-compare-scale").textContent = comparison.scale.note;
+    $("plan-compare-method").textContent = comparison.method + (truth ? ` ${truth.definition}` : "");
+    box.hidden = false;
   }
 
   // --- Wiring ---------------------------------------------------------------------------
@@ -414,7 +464,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     $("run-simulated").addEventListener("click", () =>
-      start(() => api("POST", "/campaigns/builtin/simulated"), "Generating 1,000,000 customers and starting…"));
+      start(() => api("POST", "/campaigns/builtin/simulated"), "Preparing the 1,000,000 customers…"));
     $("run-upload").addEventListener("click", async () => {
       let text;
       try {

@@ -510,7 +510,12 @@ section[hidden] { display: none; }
 .compare-table th, .compare-table td { white-space: normal; vertical-align: top; }
 .compare-table th small, .compare-table td small { display: block; color: var(--muted); font-weight: 400; font-size: 0.8rem; margin-top: 2px; }
 .compare-table td b { font-family: var(--display); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.compare-table tbody td:nth-child(2) b { color: var(--brand-ink); }
+.compare-table td.kept b { color: var(--brand-ink); }
+.targeting { margin: 0 0 32px; }
+.targeting h3 { margin: 0 0 6px; }
+.targeting p { margin: 4px 0 0; }
+.policy-compare { margin-top: 24px; }
+.policy-compare h3 { margin: 0 0 6px; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 36px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px 18px; display: grid; gap: 6px; }
 .tile b { font-family: var(--display); font-size: 2rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
