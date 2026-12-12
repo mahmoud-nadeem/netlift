@@ -4,11 +4,16 @@
 2. Split 60% train, 20% calibration, 20% holdout, stratified on treatment x outcome.
 3. Train a T-learner (two LightGBM classifiers) and a response baseline (one LightGBM
    classifier of the outcome, without the treatment) on train.
-4. Fit the decile table and its verdicts on calibration (``netlift.decision``).
-5. Report Qini and uplift@20% with within-arm bootstrap intervals on holdout
-   (``netlift.evaluation``), both models' uplift curves on holdout (scikit-uplift), the
-   decisions' shares, and, for a simulated campaign, how well the found segments match
-   the true ones.
+4. Keep, as the targeting model, whichever of the two has the higher Qini on
+   calibration. The holdout part takes no part in the choice: on Criteo's locked test
+   split the response model's Qini was higher than every uplift model's (#163), so the
+   product does not assume the uplift model wins.
+5. Fit the decile table and its verdicts on calibration with the kept model's ranking
+   (``netlift.decision``).
+6. Report Qini and uplift@20% of both models with within-arm bootstrap intervals on
+   holdout (``netlift.evaluation``), both models' uplift curves on holdout
+   (scikit-uplift), the decisions' shares, and, for a simulated campaign, how well the
+   found segments match the true ones.
 
 The holdout part is passed to ``netlift.evaluation`` as split "validation" (interface 1
 knows train, validation and test); the decile table is fitted on a part named
@@ -39,9 +44,14 @@ from netlift.decision.config import DecisionSettings
 from netlift.decision.deciles import DecileTable, fit_decile_table, measure_with_edges
 from netlift.decision.verdict import Decision, decide
 from netlift.evaluation.contracts import MetricResult
-from netlift.evaluation.metrics import qini_coefficient, uplift_at_k
+from netlift.evaluation.metrics import (
+    point_qini_coefficient,
+    prepare_inputs,
+    qini_coefficient,
+    uplift_at_k,
+)
 from netlift.models.meta_learners import TLearner
-from netlift.product.builtin import Campaign
+from netlift.product.builtin import Campaign, campaign_label
 from netlift.product.explain import ACTION_LABELS, action_label, summary_sentence
 from netlift.product.schema import (
     ID_COLUMN,
@@ -80,6 +90,14 @@ LGBM_PARAMS: dict[str, Any] = {
     "verbose": -1,
 }
 MODEL_NAMES = ("uplift_model", "response_model")  # T-learner, response baseline
+MODEL_LABELS = {
+    "uplift_model": "Uplift model",
+    "response_model": "Purchase likelihood",
+}
+TARGETING_RULE = (
+    "NetLift ranks customers with whichever model had the higher Qini on the "
+    "calibration customers; the held-out customers take no part in the choice."
+)
 MIN_LEAF_SHARE = 20  # small campaigns: a leaf needs at least 1/20 of an arm's rows
 MIN_LEAF_FLOOR = 20  # and never fewer than 20 rows
 CURVE_POINTS = 50  # the uplift curve is reported at 0%, 2%, ..., 100% contacted
@@ -159,7 +177,8 @@ class CampaignResult:
     encoder: FeatureEncoder
     uplift_model: TLearner
     response_model: LGBMClassifier
-    calibration_table: DecileTable
+    targeting_model: str  # "uplift_model" or "response_model": the kept ranking
+    calibration_table: DecileTable  # fitted on the kept model's ranking
     holdout_table: DecileTable
     decisions: tuple[Decision, ...]  # one per decile, from calibration
     holdout: Part
@@ -168,8 +187,19 @@ class CampaignResult:
     timings: dict[str, float]
 
     def decision_of(self, deciles: IntArray) -> list[Decision]:
-        """The calibration verdict of each decile number (1 = highest uplift)."""
+        """The calibration verdict of each decile number (1 = highest ranked)."""
         return [self.decisions[int(d) - 1] for d in deciles]
+
+    def targeting_scores(self, X: pd.DataFrame) -> FloatArray:
+        """The kept model's ranking score for encoded customers."""
+        if self.targeting_model == "response_model":
+            return response_scores(self.response_model, X)
+        return self.uplift_model.predict_uplift(X)
+
+    @property
+    def holdout_targeting_scores(self) -> FloatArray:
+        """The kept model's scores of the holdout customers."""
+        return self.holdout_scores[self.targeting_model]
 
 
 def split_three_ways(t: IntArray, y: IntArray, seed: int) -> dict[str, IntArray]:
@@ -214,6 +244,29 @@ def fit_response_model(part: Part) -> LGBMClassifier:
 def response_scores(model: LGBMClassifier, X: pd.DataFrame) -> FloatArray:
     """The response baseline's probability of the outcome."""
     return np.asarray(model.predict_proba(X), dtype=np.float64)[:, 1]
+
+
+def choose_targeting_model(
+    part: Part, scores: dict[str, FloatArray]
+) -> tuple[str, dict[str, float]]:
+    """The model with the higher Qini on ``part`` (calibration), and both Qini values.
+
+    scikit-uplift's Qini through ``netlift.evaluation`` (ADR 0001); point values, as
+    the choice needs no interval. A tie keeps the uplift model.
+    """
+    qini: dict[str, float] = {}
+    for name in MODEL_NAMES:
+        y, score, t = prepare_inputs(
+            part.y, scores[name], part.t, require_positive_outcome=True
+        )
+        qini[name] = point_qini_coefficient(y, score, t)
+    kept = (
+        "response_model"
+        if qini["response_model"] > qini["uplift_model"]
+        else "uplift_model"
+    )
+    logger.info("calibration Qini %s; targeting model: %s", qini, kept)
+    return kept, qini
 
 
 def metric_dict(result: MetricResult) -> dict[str, float]:
@@ -368,16 +421,21 @@ def run_campaign(
     with timer.phase("train_response_model"):
         response_model = fit_response_model(parts["train"])
     with timer.phase("score"):
-        calibration_scores = uplift_model.predict_uplift(parts["calibration"].X)
+        calibration = parts["calibration"]
+        calibration_scores = {
+            "uplift_model": uplift_model.predict_uplift(calibration.X),
+            "response_model": response_scores(response_model, calibration.X),
+        }
         holdout = parts["holdout"]
         holdout_scores = {
             "uplift_model": uplift_model.predict_uplift(holdout.X),
             "response_model": response_scores(response_model, holdout.X),
         }
+    with timer.phase("choose_model"):
+        kept, calibration_qini = choose_targeting_model(calibration, calibration_scores)
     with timer.phase("deciles_and_verdicts"):
-        calibration = parts["calibration"]
         calibration_table = fit_decile_table(
-            calibration_scores,
+            calibration_scores[kept],
             calibration.y,
             calibration.t,
             settings.decision_settings(),
@@ -391,7 +449,7 @@ def run_campaign(
         )
         holdout_table = measure_with_edges(
             calibration_table,
-            holdout_scores["uplift_model"],
+            holdout_scores[kept],
             holdout.y,
             holdout.t,
             split_name="holdout",
@@ -400,7 +458,7 @@ def run_campaign(
         metrics = holdout_metrics(holdout, holdout_scores, campaign.dataset, settings)
     with timer.phase("curves"):
         curves = uplift_curves(holdout, holdout_scores)
-    holdout_deciles = calibration_table.decile_of(holdout_scores["uplift_model"])
+    holdout_deciles = calibration_table.decile_of(holdout_scores[kept])
     recommendations = [decisions[int(d) - 1].recommendation for d in holdout_deciles]
     with timer.phase("truth"):
         truth = truth_block(
@@ -421,6 +479,7 @@ def run_campaign(
         y,
         metrics,
         curves,
+        targeting_block(kept, calibration_qini),
         calibration_table,
         holdout_table,
         decisions,
@@ -434,6 +493,7 @@ def run_campaign(
         encoder=encoder,
         uplift_model=uplift_model,
         response_model=response_model,
+        targeting_model=kept,
         calibration_table=calibration_table,
         holdout_table=holdout_table,
         decisions=decisions,
@@ -442,6 +502,16 @@ def run_campaign(
         report=report,
         timings=timer.seconds,
     )
+
+
+def targeting_block(kept: str, calibration_qini: dict[str, float]) -> dict[str, Any]:
+    """The report's account of which model NetLift targets with, and why."""
+    return {
+        "kept": kept,
+        "label": MODEL_LABELS[kept],
+        "calibration_qini": calibration_qini,
+        "rule": TARGETING_RULE,
+    }
 
 
 def build_report(
@@ -453,6 +523,7 @@ def build_report(
     y: IntArray,
     metrics: dict[str, dict[str, dict[str, float]]],
     curves: dict[str, Any],
+    targeting: dict[str, Any],
     calibration_table: DecileTable,
     holdout_table: DecileTable,
     decisions: tuple[Decision, ...],
@@ -460,7 +531,7 @@ def build_report(
     truth: dict[str, Any] | None,
     timings: dict[str, float],
 ) -> dict[str, Any]:
-    """The JSON report: data, split, metrics, curves, deciles, decisions and truth."""
+    """The JSON report: data, split, models, curves, deciles, decisions and truth."""
     deciles = []
     for calibration_row, holdout_row, decision in zip(
         calibration_table.rows, holdout_table.rows, decisions, strict=True
@@ -488,6 +559,7 @@ def build_report(
         )
     report: dict[str, Any] = {
         "campaign": campaign.name,
+        "campaign_label": campaign_label(campaign.name),
         "dataset": campaign.dataset,
         "outcome_label": campaign.outcome_label,
         "data": {
@@ -514,6 +586,8 @@ def build_report(
             "within_arm": True,
         },
         "top_k": settings.top_k,
+        "targeting_model": targeting,
+        "model_labels": dict(MODEL_LABELS),
         "models": metrics,
         "uplift_curve": curves,
         "deciles": deciles,
