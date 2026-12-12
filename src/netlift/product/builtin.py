@@ -48,6 +48,16 @@ HILLSTROM_FEATURES = (
     "channel",
 )
 BUILTIN_NAMES = ("hillstrom", "simulated")
+# What people read; the API keeps the names above.
+CAMPAIGN_LABELS = {
+    "simulated": "Sample campaign: online shoe store",
+    "hillstrom": "Hillstrom e-mail campaign",
+}
+
+
+def campaign_label(name: str) -> str:
+    """The display name of a campaign: a built-in's label, or "Your campaign"."""
+    return CAMPAIGN_LABELS.get(name, "Your campaign")
 
 
 @dataclass(frozen=True)

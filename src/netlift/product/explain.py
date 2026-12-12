@@ -31,19 +31,34 @@ def points(value: float) -> str:
 
 
 def summary_sentence(report: dict[str, Any]) -> str:
-    """One sentence for the top of the report."""
+    """The report's opening sentences, true whichever model NetLift kept.
+
+    Both models' effects are stated with their intervals, and the kept model is named
+    with the reason it was kept; the sentence never says which one won on holdout.
+    """
     k = report["top_k"]
     uplift = report["models"]["uplift_model"]["uplift_at_k"]
     response = report["models"]["response_model"]["uplift_at_k"]
     shares = report["decisions"]
     holdout = report["split"]["rows"]["holdout"]
+    kept = {
+        "uplift_model": "the uplift model",
+        "response_model": "purchase likelihood",
+    }[report["targeting_model"]["kept"]]
+
+    def effect(at_k: dict[str, float]) -> str:
+        """An effect in points with its interval."""
+        return (
+            f"{points(at_k['value'])} points (95% interval {points(at_k['ci_low'])} "
+            f"to {points(at_k['ci_high'])})"
+        )
+
     return (
-        f"On {holdout:,} held-out customers, the contact changed "
-        f"{report['outcome_label']} by {points(uplift['value'])} points in the top "
-        f"{k:.0%} ranked by NetLift (95% interval {points(uplift['ci_low'])} to "
-        f"{points(uplift['ci_high'])}), against {points(response['value'])} in the "
-        f"top {k:.0%} by purchase likelihood. NetLift's advice: "
-        f"{ACTION_LABELS['contact']} {shares['contact']:.0%}, "
+        f"On {holdout:,} held-out customers, contacting the top {k:.0%} ranked by the "
+        f"uplift model changed {report['outcome_label']} by {effect(uplift)}, and the "
+        f"top {k:.0%} by purchase likelihood by {effect(response)}. NetLift targets "
+        f"with {kept}, which had the higher Qini on the calibration customers. "
+        f"NetLift's advice: {ACTION_LABELS['contact']} {shares['contact']:.0%}, "
         f"{ACTION_LABELS['suppress']} {shares['suppress']:.0%}, "
         f"{ACTION_LABELS['no_action']} {shares['no_action']:.0%}."
     )

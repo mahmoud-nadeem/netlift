@@ -66,6 +66,7 @@ def test_the_report_has_every_section(simulated: CampaignResult) -> None:
         "data",
         "split",
         "bootstrap",
+        "targeting_model",
         "models",
         "uplift_curve",
         "deciles",
@@ -139,7 +140,7 @@ def test_the_plan_selects_on_calibration_and_totals_on_holdout(
     profit = totals["profit"]
     assert profit["ci_low"] <= profit["ci_high"]
     # Only deciles the calibration table recommends for contact can be selected.
-    scores = simulated.holdout_scores["uplift_model"]
+    scores = simulated.holdout_targeting_scores
     deciles = simulated.calibration_table.decile_of(scores)
     contact = [d.recommendation == "contact" for d in simulated.decision_of(deciles)]
     assert totals["contacts"] <= sum(contact)
@@ -166,6 +167,7 @@ def test_scoring_gives_a_reason_and_a_display_label(simulated: CampaignResult) -
     assert list(scored.columns) == [
         "customer_id",
         "uplift",
+        "uplift_source",
         "decile",
         "recommendation",
         "action_label",
