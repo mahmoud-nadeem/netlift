@@ -34,7 +34,19 @@ def test_api_exposes_exactly_the_six_specification_endpoints() -> None:
     response = client().get("/openapi.json")
     assert response.status_code == 200
     paths = set(response.json()["paths"])
-    assert paths == {
+    # The golden path's campaign endpoints (src/netlift/api/routes/campaigns.py) sit
+    # beside the six specification endpoints; every other path is one of the six.
+    campaigns = {path for path in paths if path.startswith("/campaigns")}
+    assert campaigns == {
+        "/campaigns",
+        "/campaigns/builtin/{name}",
+        "/campaigns/{campaign_id}",
+        "/campaigns/{campaign_id}/report",
+        "/campaigns/{campaign_id}/score",
+        "/campaigns/{campaign_id}/next-list",
+        "/campaigns/{campaign_id}/plan",
+    }
+    assert paths - campaigns == {
         "/score",
         "/score/batch",
         "/policy/simulate",
