@@ -322,9 +322,10 @@
     $("list-rows").innerHTML = shown.slice(0, C.MAX_ROWS_SHOWN).map((c) =>
       `<tr><td>${esc(c.customer_id)}</td><td>${pill(c.recommendation, labels)}</td><td class="num">${esc(C.points(c.uplift))}</td>` +
       `<td class="num">${esc(c.decile)}</td><td class="reason" title="${esc(c.reason)}">${esc(c.reason)}</td></tr>`).join("");
+    const order = state.filter === "suppress" ? "most harmful contact first" : "largest effect first";
     $("list-note").textContent = shown.length > C.MAX_ROWS_SHOWN
-      ? `Showing the ${C.MAX_ROWS_SHOWN} customers with the highest effect of ${C.count(shown.length)}. The download has every Contact customer.`
-      : `${C.count(shown.length)} customers, highest effect first.`;
+      ? `Showing ${C.MAX_ROWS_SHOWN} of ${C.count(shown.length)} customers, ${order}. The download has every Contact customer.`
+      : `${C.count(shown.length)} customers, ${order}.`;
     $("download-contacts").disabled = n.contact === 0;
   }
 
@@ -393,7 +394,8 @@
       stat("Customers to contact", C.count(p.contacts), `${C.percent(result.contacted_share)} of ${C.count(result.customers)} held-out customers`) +
       stat(`Expected extra ${outcome}`, NetLift.number(p.incremental_conversions.value, 1), C.interval(p.incremental_conversions, (v) => NetLift.number(v, 1))) +
       stat("Expected profit", m(p.profit.value), C.interval(p.profit, m), true) +
-      stat("Expected total cost", m(p.total_cost.value), C.interval(p.total_cost, m)) +
+      stat("Expected total cost", m(p.total_cost.value),
+        p.total_cost.ci_low === p.total_cost.ci_high ? "set by the number of contacts" : C.interval(p.total_cost, m)) +
       stat("Break-even effect", C.points(result.break_even_uplift), "a contact pays only where it adds at least this") +
       stat("Highest cost per contact that still pays", m(result.max_cost_per_contact), "for this selection") +
       `</div><p class="note plan-note">Estimated on ${C.count(result.customers)} held-out customers, never used to train ` +

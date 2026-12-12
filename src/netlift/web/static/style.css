@@ -528,7 +528,7 @@ section[hidden] { display: none; }
 .list-wrap { max-height: 560px; }
 label.inline { margin: 0; font-weight: 500; color: var(--ink-2); }
 .panel .row { gap: 12px; }
-.panel .row input[type="file"] { width: auto; flex: 1 1 240px; }
+.panel .row input[type="file"] { width: auto; flex: 1 1 240px; min-width: 0; max-width: 100%; }
 #list-results { margin-top: 20px; }
 #list-results[hidden] { display: none; }
 #list-results .toolbar button .i { margin-right: 6px; vertical-align: -3px; }

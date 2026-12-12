@@ -99,7 +99,7 @@ const CampaignCore = (() => {
     const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) || raw;
     const ticks = [];
     for (let v = Math.ceil(low / step) * step; v <= high + 1e-12; v += step) {
-      ticks.push(Math.round(v / step) * step);
+      ticks.push(Math.round(v / step) * step + 0); // + 0 turns -0 into 0, so no "-0.0" label
     }
     return ticks;
   }
@@ -123,7 +123,10 @@ const CampaignCore = (() => {
     const kept = recommendation === "all"
       ? customers.slice()
       : customers.filter((c) => c.recommendation === recommendation);
-    return kept.sort((a, b) => b.uplift - a.uplift);
+    // Do not contact lists the most harmful contacts first; every other view the largest effect.
+    return recommendation === "suppress"
+      ? kept.sort((a, b) => a.uplift - b.uplift)
+      : kept.sort((a, b) => b.uplift - a.uplift);
   }
 
   function counts(customers) {

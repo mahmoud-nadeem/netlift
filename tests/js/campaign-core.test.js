@@ -43,6 +43,7 @@ assert.ok(negative.y(-3) <= negative.plot.bottom);
 assert.ok(Math.abs(core.curveAt(curve, "uplift_model", 0.2) - 4.8) < 1e-9);
 assert.equal(core.curveAt(curve, "random", 1), 10);
 assert.deepEqual(core.niceTicks(0, 10, 5), [0, 2, 4, 6, 8, 10]);
+assert.ok(Object.is(core.niceTicks(-0.1, 6.8, 4)[0], 0)); // never -0, which prints as "-0.0"
 
 // The target list: filter, sort by uplift, count, and the Contact CSV with quoting.
 const customers = [
@@ -53,6 +54,10 @@ const customers = [
 ];
 assert.deepEqual(core.filterCustomers(customers, "contact").map((c) => c.customer_id), ["N2", "N4"]);
 assert.deepEqual(core.filterCustomers(customers, "all").map((c) => c.customer_id), ["N2", "N4", "N1", "N3"]);
+assert.deepEqual(
+  core.filterCustomers([...customers, { ...customers[2], customer_id: "N5", uplift: -0.04 }], "suppress").map((c) => c.customer_id),
+  ["N5", "N3"], // the most harmful first
+);
 assert.equal(customers[0].customer_id, "N1"); // the input is not reordered
 assert.deepEqual(core.counts(customers), { all: 4, contact: 2, suppress: 1, no_action: 1 });
 assert.equal(
