@@ -212,11 +212,22 @@ interface 1); a git tag as the lock (needs the network at the burn point).
 
 | Field | Value |
 |---|---|
-| Date and time (UTC) | |
-| Operator / witness | / Mahmoud |
-| Freeze commit and tag | |
-| Marker SHA-256 | |
-| `test-inputs.npz` SHA-256 | |
-| Result file SHA-256 | |
-| Pull request | |
-| Incidents | |
+| Date and time (UTC) | start 2026-12-11T22:25:11Z; marker 2026-12-11T22:27:07+00:00; end 2026-12-12T00:30:21Z; exit 0 |
+| Operator / witness | Mahmoud Nadeem / none (ADR 0011) |
+| Freeze commit and tag | `t70-freeze` → `620a0648966601ff734d003701b02d97781ac42b`; the marker's `git_commit` is `94cf5ed` (note 1) |
+| Marker SHA-256 | `0f907979bf80c5293ab18353d319c4c2aab8037639bb3c1a6b632d77ba36bde4` as written; `fc35535d29afd12410903395980b2de948ea96cad44c91804a2b3d568f5375f6` in git (note 2) |
+| `test-inputs.npz` SHA-256 | `3af65af8faad8725f74e84910f0b3be34803efdb1d789c81f54de8dc2bc2e3fc` (kept out of git) |
+| Result file SHA-256 | `cfd2268c59a659be306ad30be520a5fdc73e048fb73a5eefce2ae355e90ebdf8` as written; `61c645b1d5f0c2546a9e80dd8f066aa60d7e29fb0d86bcd52243fe0f270a1d6e` in git (note 2) |
+| Pull request | #163 (`8f0282e`); the SHA-256 values posted on #82 |
+| Incidents | None during the opening (note 3) |
+
+Notes:
+
+1. The marker copies `git_commit` from the freeze record, which was written on `94cf5ed`. The tagged
+   tree differs from that commit only by #162 (outside every P4 path) and the freeze record itself
+   (ADR 0011, section 2).
+2. `.gitattributes` stores text with LF line endings; the script wrote the JSON files with CRLF on
+   Windows. The two SHA-256 values of each file differ by line endings only.
+3. The first rehearsal attempt, on validation, stopped while loading the champion because MLflow's
+   default tracking URI did not point at `mlflow.db`; no marker existed and nothing was burnt. The
+   rehearsal and the opening both ran with `MLFLOW_TRACKING_URI=sqlite:///mlflow.db`.
