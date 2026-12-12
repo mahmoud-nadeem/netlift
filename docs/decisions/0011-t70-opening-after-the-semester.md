@@ -1,8 +1,10 @@
 # ADR 0011: T70, opening the locked test split after the DEPI semester
 
 Status: proposed. Accepted when a teammate other than the operator approves the pull request and
-it is merged to main. It is merged **after** the `t70-freeze` tag. The opening does not wait for
-the merge: this pull request (#160) was public from 11 Dec 2026, 13:23 UTC, before the opening.
+it is merged to main. This record ratifies an opening that has already happened: the locked test
+split was opened on the `t70-freeze` tag on 11 Dec 2026 (marker written at 22:27:07 UTC; the run
+ended with exit 0 at 00:30:21 UTC on 12 Dec), before this record was approved or merged. This pull
+request (#160) was public from 11 Dec 2026, 13:23 UTC, before the opening.
 Date: 2026-12-11
 Deciders: Mahmoud (operator); there is no live witness (section 2)
 Task: T70, issue #82. Amends ADR 0010 (section 3, P10 and step 9 only), which by its own P1 is changed
@@ -19,37 +21,46 @@ still not been confirmed on data that played no part in choosing it. ADR 0010 lo
 for the semester: its limit tied the opening to the semester's report and presentation. With the
 semester over, that tie no longer holds, and the rest of the procedure still does.
 
+## Deviation from ADR 0010
+
+The opening ran under this record's schedule and roles while the record was still proposed. ADR
+0010 is changed only by a new record (P1), and this one was not accepted when it was used, so
+the amendment came after the act instead of before it. ADR 0010's P10 (Mahmoud present live as
+witness) was not met: the operator is also the author of this record, and no live witness was
+present. This record ratifies both deviations after the fact. The evidence of a single opening is
+listed in section 2.
+
 ## Decision
 
-The locked test split is opened once, with ADR 0010's procedure, on the code frozen at the
-`t70-freeze` tag. Only the schedule and the roles change.
+The locked test split was opened once, with ADR 0010's procedure, on the code frozen at the
+`t70-freeze` tag. Only the schedule and the roles changed.
 
 ### 1. Schedule
 
-The opening starts after the rehearsal on the `t70-freeze` tag has passed (ADR 0010, P8) and
-every pre-condition holds. There is no fixed date or hour. P9 still applies: the time window
-must cover the pass's wall time (about 2 h 50 min, measured on 5 Dec) with margin.
+The opening started after the rehearsal on the `t70-freeze` tag had passed (ADR 0010, P8) and
+every pre-condition held. There was no fixed date or hour. P9 still applied: the time window had
+to cover the pass's wall time (about 2 h 50 min, measured on 5 Dec) with margin.
 
 ### 2. Roles
 
-ADR 0010's P10 becomes:
+ADR 0010's P10 became:
 
 > **P10.** Operator: Mahmoud Nadeem. There is no live witness; the evidence of a single opening is
 > the persistent marker, the `t70-freeze` tag, the logs, and the SHA-256 of the marker, the inputs
 > and the result, posted on #82.
 
-`t70_open_and_confirm.py open` requires `--witness` and is frozen (P4), so the marker records
+`t70_open_and_confirm.py open` requires `--witness` and is frozen (P4), so the marker recorded
 `--operator "Mahmoud Nadeem"` and `--witness "none (ADR 0011)"`. ADR 0010's step 9 (witness
-sign-off on #82) becomes the operator's post of those SHA-256 values on #82.
+sign-off on #82) became the operator's post of those SHA-256 values on #82.
 
 ### 3. What was already visible about the test split
 
 `load_splits` has logged the test split's row counts per arm × outcome every time it ran, since
 the split was built (#103, 1 Nov 2026, `src/netlift/data/split.py`), to check the joint
 stratification. From those counts the test split's average treatment effect was computable
-without opening it. No model score on the test split has been computed: no model has scored a
-test row, and no uplift metric (Qini, AUUC, uplift@k) or decile has been measured on it. ADR
-0010's P11 check of the MLflow store confirms this before the opening. The
+without opening it. Before the opening, no model score on the test split had been computed: no
+model had scored a test row, and no uplift metric (Qini, AUUC, uplift@k) or decile had been
+measured on it. ADR 0010's P11 check of the MLflow store confirmed this before the opening. The
 average effect selects nothing, since every T70 model and setting was fixed before the freeze,
 but it is recorded here so that the claim "untouched" is exact.
 
@@ -73,7 +84,9 @@ but it is recorded here so that the claim "untouched" is exact.
 
 ## Consequences
 
-- The ADR 0010 execution log is filled with the date of the opening, operator Mahmoud Nadeem and
-  witness "none (ADR 0011)".
+- ADR 0010's schedule (its header's planned execution on Sun 6 Dec) and its roles (Mahmoud as
+  witness, P10) are superseded by this record.
+- The ADR 0010 execution log was filled with the date of the opening, operator Mahmoud Nadeem and
+  witness "none (ADR 0011)" (#163).
 - A follow-up issue, opened after the opening, stops `load_splits` from logging the test split's
-  outcome counts.
+  outcome counts: #166.
