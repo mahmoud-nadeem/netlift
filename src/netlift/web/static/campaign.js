@@ -308,7 +308,7 @@
     } catch (error) {
       if (ticket === state.listRequest) problems("list-error", error);
     } finally {
-      ["next-list", "score-list"].forEach((b) => { $(b).disabled = false; });
+      if (ticket === state.listRequest) ["next-list", "score-list"].forEach((b) => { $(b).disabled = false; });
     }
   }
 
@@ -375,7 +375,7 @@
     } catch (error) {
       if (ticket === state.planRequest) problems("plan-error", error);
     } finally {
-      $("make-plan").disabled = false;
+      if (ticket === state.planRequest) $("make-plan").disabled = false;
     }
   }
 
