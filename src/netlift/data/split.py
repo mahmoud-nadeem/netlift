@@ -79,7 +79,7 @@ def assert_cells_balanced(
     (4 cells for two arms, 6 for Hillstrom's three arms).
     A share gap cannot see a rare cell (control-arm conversions are about 0.3% of
     rows), so each cell count must also be within max_gap_rows of its expected count.
-    Returns the cell counts per part so the caller can log them.
+    Returns the cell counts per part. Test diagnostics omit outcome counts.
     """
     key = joint_key(t, y)
     n_cells = int(key.max()) + 1
@@ -89,20 +89,27 @@ def assert_cells_balanced(
         c = np.bincount(key[idx], minlength=n_cells)
         counts[name] = c.tolist()
         worst = float(np.abs(c / len(idx) - overall).max())
-        logger.info(
-            "%s: cell counts (arm0y0, arm0y1, arm1y0, ...)=%s, worst gap %.5f",
-            name,
-            c.tolist(),
-            worst,
-        )
+        if name != "test":
+            logger.info(
+                "%s: cell counts (arm0y0, arm0y1, arm1y0, ...)=%s, worst gap %.5f",
+                name,
+                c.tolist(),
+                worst,
+            )
         if worst > tol:
+            if name == "test":
+                raise ContractError("test: stratification share check failed.")
             raise ContractError(
                 f"{name}: (arm, y) cell shares differ from overall by {worst:.5f} > {tol}."
             )
         gap_rows = float(np.abs(c - overall * len(idx)).max())
         if gap_rows > max_gap_rows:
+            if name == "test":
+                raise ContractError("test: stratification count check failed.")
             raise ContractError(
                 f"{name}: a (arm, y) cell count is {gap_rows:.1f} rows from its "
                 f"expected count (limit {max_gap_rows}); cell counts {c.tolist()}."
             )
+        if name == "test":
+            logger.info("test: stratification check passed")
     return counts

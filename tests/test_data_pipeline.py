@@ -303,3 +303,15 @@ def test_subsample_frac_must_be_between_zero_and_one() -> None:
     for bad in (0.0, 1.0, -0.1, 1.5, float("nan")):
         with pytest.raises(ContractError, match="subsample_frac"):
             plan_split(p, CFG, subsample_frac=bad)
+
+
+def test_stratification_logs_hide_test_outcomes(caplog):
+    caplog.set_level("INFO")
+    rows = np.arange(4)
+    assert_cells_balanced(
+        [0, 0, 1, 1], [0, 1, 0, 1], {"validation": rows, "test": rows}, tol=0
+    )
+    assert any(message.startswith("validation: cell counts") for message in caplog.messages)
+    assert [message for message in caplog.messages if message.startswith("test:")] == [
+        "test: stratification check passed"
+    ]
