@@ -1,42 +1,36 @@
-# System Analysis and Design (M4): index
+# System Analysis and Design (M4): document index
 
-**Task:** T53 ([#65](https://github.com/mahmoud-nadeem/netlift/issues/65)) · **Owner:** Mahmoud ·
-**Status as of 28 Nov 2026**
+**Task:** T53 ([#65](https://github.com/mahmoud-nadeem/netlift/issues/65)) · **T73 technical-documentation pass:** [#85](https://github.com/mahmoud-nadeem/netlift/issues/85)  
+**Status checked:** 5 December 2026
 
-This page lists every part of the M4 document: the task that owns it, the owner, the file and the
-pull request, and whether it is on `main`. The submitted Word and PDF files are built from these
-files. Update the "Merged" column when a pull request merges.
+The Markdown files below are the source documents for the M4 design set. T73 updates the architecture, data model and API contract to match the implementation now on `main`. It does not replace the other M4 deliverables or change their original task ownership.
 
-## The design document
+## Design documents
 
-| # | Section | Task | Owner | File | PR | Merged |
-|---|---|---|---|---|---|---|
-| 1 | Problem statement and objectives | T50 | Mahmoud | `docs/design/behaviour.md` §1–2 | [#108](https://github.com/mahmoud-nadeem/netlift/pull/108) | No |
-| 2 | Use case diagram and descriptions | T46 | Ali | `docs/design/use-cases.md` | [#118](https://github.com/mahmoud-nadeem/netlift/pull/118) | No |
-| 3 | Architecture, technology stack, component and deployment diagrams | T47 | Mazen | `docs/design/architecture.md` | [#114](https://github.com/mahmoud-nadeem/netlift/pull/114) | No (changes requested) |
-| 4 | Data model: ERD, logical and physical schema | T48 | Aliaa | `docs/design/data-model.md` | [#109](https://github.com/mahmoud-nadeem/netlift/pull/109) | Yes |
-| 5 | Data flow diagrams, wireframes, UI/UX guidelines | T49 | Mohammed | `docs/design/dfd-and-ui.md` | [#116](https://github.com/mahmoud-nadeem/netlift/pull/116) | Yes |
-| 6 | Class, sequence, activity and state diagrams | T50 | Mahmoud | `docs/design/behaviour.md` §3–6 | [#108](https://github.com/mahmoud-nadeem/netlift/pull/108) | No |
-| 7 | API contract (OpenAPI) | T45 | Mazen | `docs/design/api-contract.md` | [#112](https://github.com/mahmoud-nadeem/netlift/pull/112) | Yes |
-| 8 | The three frozen interfaces | T36 | Mahmoud | `docs/design/interfaces.md` | [#92](https://github.com/mahmoud-nadeem/netlift/pull/92) | Yes |
-| 9 | Test plan | T51 | Mazen (drafted by Mahmoud) | `docs/design/test-plan.md` | [#120](https://github.com/mahmoud-nadeem/netlift/pull/120) | Yes |
+| Section | Task / owner | Source file | PR status |
+|---|---|---|---|
+| Problem statement, objectives and behavior diagrams | T50 · Mahmoud | [`behaviour.md`](behaviour.md) | PR [#108](https://github.com/mahmoud-nadeem/netlift/pull/108) merged |
+| Use-case diagram and descriptions | T46 · Ali | [`use-cases.md`](use-cases.md) | PR [#118](https://github.com/mahmoud-nadeem/netlift/pull/118) merged |
+| Architecture, technology stack, component and deployment diagrams | T47/T73 · Mazen | [`architecture.md`](architecture.md) | PR [#114](https://github.com/mahmoud-nadeem/netlift/pull/114) merged; T73 final reconciliation prepared |
+| Data model: ERD, logical and physical schema | T48/T73 · Aliaa | [`data-model.md`](data-model.md) | PR [#109](https://github.com/mahmoud-nadeem/netlift/pull/109) merged; T73 final reconciliation prepared |
+| Data flow diagrams, wireframes and UI/UX guidelines | T49 · Mohammed | [`dfd-and-ui.md`](dfd-and-ui.md) | PR [#116](https://github.com/mahmoud-nadeem/netlift/pull/116) merged |
+| API contract | T45/T73 · Mazen | [`api-contract.md`](api-contract.md) | PR [#112](https://github.com/mahmoud-nadeem/netlift/pull/112) merged; T73 final reconciliation prepared |
+| Three frozen interfaces | T36 · Mahmoud | [`interfaces.md`](interfaces.md) | PR [#92](https://github.com/mahmoud-nadeem/netlift/pull/92) merged |
+| Test plan | T51 · Mazen | [`test-plan.md`](test-plan.md) | PR [#120](https://github.com/mahmoud-nadeem/netlift/pull/120) merged |
 
-## Inputs the document builds on
+## Inputs
 
-| Part | Task | Owner | File | PR | Merged |
-|---|---|---|---|---|---|
-| Stakeholders | T31 | Mohammed | `docs/requirements/01-stakeholders.md` | [#97](https://github.com/mahmoud-nadeem/netlift/pull/97) | Yes |
-| User stories and use cases | T32 | Ali | `docs/requirements/02-user-stories-and-use-cases.md` | [#93](https://github.com/mahmoud-nadeem/netlift/pull/93) | Yes |
-| Functional requirements | T33 | Mazen | `docs/requirements/03-functional-requirements.md` | [#100](https://github.com/mahmoud-nadeem/netlift/pull/100) | Yes |
-| Non-functional requirements | T34 | Aliaa | `docs/requirements/04-non-functional-requirements.md` | [#99](https://github.com/mahmoud-nadeem/netlift/pull/99) | Yes |
-| Literature: experiments and the two datasets | T25 | Aliaa | `docs/literature-review/01-experiments-and-data.md` | [#96](https://github.com/mahmoud-nadeem/netlift/pull/96) | Yes |
-| Literature: meta-learners and class transformation | T26 | Mohammed | `docs/literature-review/02-meta-learners.md` | [#91](https://github.com/mahmoud-nadeem/netlift/pull/91) | Yes |
-| Literature: uplift trees, causal forests and neural estimators | T27 | Mahmoud | `docs/literature-review/03-trees-and-neural.md` | [#124](https://github.com/mahmoud-nadeem/netlift/pull/124) | No |
-| Literature: evaluating uplift models | T28 | Ali | `docs/literature-review/04-evaluation.md` | [#110](https://github.com/mahmoud-nadeem/netlift/pull/110) | Yes |
-| Specification aligned with the plan | T52 | Mahmoud | `docs/NetLift_Project_Specification.tex` and `.pdf` | [#94](https://github.com/mahmoud-nadeem/netlift/pull/94) | Yes |
-| Decision records 0001–0004 | — | several | `docs/decisions/` | #28, #95, #103, #104 | Yes |
+| Input | File | PR status |
+|---|---|---|
+| Stakeholders | `docs/requirements/01-stakeholders.md` | PR [#97](https://github.com/mahmoud-nadeem/netlift/pull/97) merged |
+| User stories and use cases | `docs/requirements/02-user-stories-and-use-cases.md` | PR [#93](https://github.com/mahmoud-nadeem/netlift/pull/93) merged |
+| Functional requirements | `docs/requirements/03-functional-requirements.md` | PR [#100](https://github.com/mahmoud-nadeem/netlift/pull/100) merged |
+| Non-functional requirements | `docs/requirements/04-non-functional-requirements.md` | PR [#99](https://github.com/mahmoud-nadeem/netlift/pull/99) merged |
+| Literature review | `docs/literature-review/` | PRs [#96](https://github.com/mahmoud-nadeem/netlift/pull/96), [#91](https://github.com/mahmoud-nadeem/netlift/pull/91), [#124](https://github.com/mahmoud-nadeem/netlift/pull/124), [#110](https://github.com/mahmoud-nadeem/netlift/pull/110); all merged |
+| Project specification | `docs/NetLift_Project_Specification.tex` and `.pdf` | PR [#94](https://github.com/mahmoud-nadeem/netlift/pull/94) merged |
 
-## Still to merge before the M4 files are built
+## T73 completion boundary
 
-#108, #118, #114 and #124. The Word and PDF files are
-built once these are on `main`, and pushed to the company repository.
+T73's scope is the final architecture, schema and API technical documentation. The docs distinguish current code from mock-backed, offline-only, conceptual and future features. They do not claim that all entities in the conceptual ERD are mapped, that API scores are persisted, or that the replay/drift endpoints are live production services.
+
+The M4 Markdown design files are on `main` through their listed PRs. Word/PDF compilation and any company-repository upload should be treated as a separate packaging/submission step and verified independently.
