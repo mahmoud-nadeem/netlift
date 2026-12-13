@@ -427,8 +427,12 @@ footer strong { color: var(--ink); font-family: var(--display); }
   :root { font-size: 16px; }
   .wrap { padding: 0 18px; }
   .section { padding: 64px 0; }
+  /* The call to action stays in the top row beside the brand; the other links fit the row below. */
+  header.site .bar { position: relative; gap: 0 12px; }
   header.site nav { margin-left: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 8px; }
-  header.site nav a { white-space: nowrap; }
+  header.site nav a { white-space: nowrap; padding: 7px 10px; }
+  header.site .brand { min-height: 56px; }
+  header.site nav a.cta { position: absolute; top: 9px; right: 18px; }
   .rule { grid-template-columns: 1fr; gap: 12px; }
   .facts, .glossary, .fake-fields, .figure-row { grid-template-columns: 1fr; }
   .facts div + div { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255,255,255,0.14); }
