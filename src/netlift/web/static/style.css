@@ -548,3 +548,4 @@ label.inline { margin: 0; font-weight: 500; color: var(--ink-2); }
 @media (max-width: 720px) {
   .choices, .tiles { grid-template-columns: 1fr; }
 }
+.locked-statement { font-size: 1.05rem; font-weight: 600; color: var(--ink); line-height: 1.55; }

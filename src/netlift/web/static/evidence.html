@@ -38,8 +38,9 @@
       <div class="wrap">
         <span class="kicker">Model evidence</span>
         <h1>How well does the ranking find the customers a contact persuades?</h1>
-        <p class="lead">Four models scored on the validation split: data none of them was trained or tuned on.
-          Every number carries a 95% bootstrap interval.</p>
+        <p class="lead">Four models scored on the validation split: data none of them was trained or tuned on. Then,
+          once, on the locked test split that played no part in choosing the champion. Every number carries a 95%
+          bootstrap interval.</p>
       </div>
     </section>
 
@@ -71,6 +72,34 @@
           <p class="note">The same resamples for every model, so each difference has its own interval. An interval
             that doesn't contain zero means the difference is unlikely to be noise.</p>
           <div class="table-wrap"><table id="differences"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tight" id="locked" aria-labelledby="locked-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="kicker">The locked test split</span>
+          <h2 id="locked-title">What the test split showed, opened once</h2>
+          <p class="note" id="locked-note">Loading…</p>
+        </div>
+        <div class="chart-card">
+          <p class="locked-statement" id="locked-statement"></p>
+          <p id="locked-k2"></p>
+        </div>
+        <div class="chart-card">
+          <h3>The four models on the test split</h3>
+          <div class="table-wrap"><table id="locked-metrics"></table></div>
+        </div>
+        <div class="chart-card">
+          <h3>The champion's ten groups: validation against test</h3>
+          <p class="note" id="locked-deciles-note"></p>
+          <div class="table-wrap"><table id="locked-deciles"></table></div>
+        </div>
+        <div class="chart-card">
+          <h3>The profit rule against contacting the top 20% by purchase likelihood</h3>
+          <p class="note" id="locked-profit-note"></p>
+          <div class="table-wrap"><table id="locked-profit"></table></div>
         </div>
       </div>
     </section>

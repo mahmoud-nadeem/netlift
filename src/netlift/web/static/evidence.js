@@ -49,13 +49,93 @@ async function evidence() {
     note.textContent =
       `Split: ${data.split}. ${data.library}. ${b.n_resamples} within-arm bootstrap resamples, seed ${b.seed}, ` +
       `95% percentile intervals in brackets. Copied by script from ${data.source} ` +
-      `(SHA-256 ${data.source_sha256.slice(0, 12)}…). Preliminary until T70.`;
+      `(SHA-256 ${data.source_sha256.slice(0, 12)}…). The locked test result is in the section below.`;
     table(document.getElementById("metrics"), data.metrics);
     charts(data.metrics);
     table(document.getElementById("differences"), data.differences_vs_forest);
+    if (data.locked_test) locked(data.locked_test);
   } catch (error) {
     note.textContent = `The table is not available: ${error.message}.`;
   }
+}
+
+// The locked test split: every number from evidence.json's locked_test block.
+const VERDICTS = {
+  INCONCLUSIVE: "inconclusive",
+  RESPONSE_BETTER: "the response model did better",
+  UPLIFT_BETTER: "the uplift model did better",
+};
+
+function ci(e, digits) {
+  return `${NetLift.number(e.value, digits)} [${NetLift.number(e.ci_low, digits)}, ${NetLift.number(e.ci_high, digits)}]`;
+}
+
+function pp(e) {
+  const f = (v) => `${v > 0 ? "+" : ""}${NetLift.number(v * 100, 2)}`;
+  return `${f(e.value)} pp<br><span class="note">[${f(e.ci_low)}, ${f(e.ci_high)}]</span>`;
+}
+
+function side(e) {
+  if (e.ci_low > 0) return "above zero";
+  if (e.ci_high < 0) return "below zero";
+  return "contains zero";
+}
+
+function locked(lt) {
+  const b = lt.bootstrap;
+  document.getElementById("locked-note").textContent =
+    `${NetLift.number(lt.rows, 0)} rows, ${b.n_resamples} within-arm bootstrap resamples, seed ${b.seed}, ` +
+    `${Math.round(b.confidence_level * 100)}% percentile intervals in brackets. Copied by script from ${lt.source} ` +
+    `(SHA-256 ${lt.source_sha256.slice(0, 12)}…). The split was opened once; it is not scored again.`;
+  const forest = lt.metrics.uplift_forest.qini;
+  const response = lt.metrics.response_model.qini;
+  const d = lt.response_minus_champion_qini;
+  const qiniSentence = d.ci_low > 0
+    ? "the response model's Qini was higher than the champion's"
+    : d.ci_high < 0 ? "the response model's Qini was lower than the champion's" : "the response model's and the champion's Qini could not be told apart";
+  const k1 = lt.K1;
+  const others = lt.K1_other_k.map((o) => `at the top ${Math.round(o.k * 100)}%, ${VERDICTS[o.verdict] || o.verdict}`).join("; ");
+  document.getElementById("locked-statement").textContent =
+    `On the locked test split, ${qiniSentence}: ${NetLift.number(response.value, 4)} against ${NetLift.number(forest.value, 4)}, ` +
+    `a difference of ${ci(d, 4)} (its interval ${side(d)}). K1, the registered comparison at the top ${Math.round(k1.k * 100)}% ` +
+    `(${NetLift.number(k1.contacts, 0)} contacts), is ${VERDICTS[k1.verdict] || k1.verdict}: the T-learner minus the response model is ` +
+    `${ci(k1.difference, 1)} incremental conversions, an interval that ${side(k1.difference)}.` +
+    (others ? ` The sensitivity checks, not the registered verdict: ${others}.` : "");
+  const k2 = lt.K2;
+  document.getElementById("locked-k2").textContent =
+    `K2 ${k2.met ? "is met" : "is not met"}: the champion's Qini ${ci(k2.qini, 4)} (interval ${side(k2.qini)}) ` +
+    `and AUUC ${ci(k2.auuc, 5)} (interval ${side(k2.auuc)}).`;
+  table(document.getElementById("locked-metrics"), lt.metrics);
+
+  const inside = lt.deciles.filter((r) => r.validation_inside_test_interval);
+  const outside = lt.deciles.filter((r) => !r.validation_inside_test_interval).map((r) => r.decile);
+  document.getElementById("locked-deciles-note").textContent =
+    `The champion's ranking, cut into ten groups on validation; each group's uplift measured on validation and again on test. ` +
+    `${inside.length} of ${lt.deciles.length} validation uplifts fall inside the test interval` +
+    (outside.length ? `; outside: group${outside.length > 1 ? "s" : ""} ${outside.join(", ")}.` : ".");
+  document.getElementById("locked-deciles").innerHTML =
+    "<thead><tr><th>Group</th><th>Validation uplift</th><th>Test uplift</th><th>Validation inside the test interval</th></tr></thead><tbody>" +
+    lt.deciles.map((r) => `<tr><th>${r.decile}</th><td class="num">${pp(r.validation)}</td><td class="num">${pp(r.test)}</td>` +
+      `<td>${r.validation_inside_test_interval ? "Yes" : "No"}</td></tr>`).join("") + "</tbody>";
+
+  const p = lt.profit;
+  const money = (v) => `${p.currency} ${v < 0 ? "−" : ""}${NetLift.number(Math.abs(v), 0)}`;
+  const zero = p.scenarios.filter((s) => side(s.champion_profit_max_minus_response_top_k) === "contains zero")
+    .map((s) => s.impressions_per_contact);
+  document.getElementById("locked-profit-note").textContent =
+    `Incremental profit of the champion's profit-maximising rule minus contacting the top ${Math.round(p.k * 100)}% by purchase likelihood, ` +
+    `paired on the same resamples, at a margin of ${p.currency} ${NetLift.number(p.margin_per_conversion, 2)} per conversion. ` +
+    "The profit rule contacts far fewer customers (see the table), so the difference reflects where it stops contacting " +
+    "as well as how it ranks." +
+    (zero.length ? ` At ${zero.join(" and ")} impressions per contact the interval contains zero.` : "");
+  document.getElementById("locked-profit").innerHTML =
+    `<thead><tr><th>Impressions per contact</th><th>Cost per contact</th><th>Contacts: profit rule</th><th>Contacts: top ${Math.round(p.k * 100)}%</th><th>Profit rule minus top ${Math.round(p.k * 100)}%</th></tr></thead><tbody>` +
+    p.scenarios.map((s) => {
+      const e = s.champion_profit_max_minus_response_top_k;
+      return `<tr><th>${s.impressions_per_contact}</th><td class="num">${p.currency} ${NetLift.number(s.cost_per_contact, 4)}</td>` +
+        `<td class="num">${NetLift.number(s.contacts.champion_profit_max, 0)}</td><td class="num">${NetLift.number(s.contacts.response_top_k, 0)}</td>` +
+        `<td class="num">${money(e.value)}<br><span class="note">[${money(e.ci_low)}, ${money(e.ci_high)}]</span></td></tr>`;
+    }).join("") + "</tbody>";
 }
 
 const COLORS = {

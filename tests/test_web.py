@@ -126,6 +126,52 @@ def test_the_evidence_file_matches_the_report() -> None:
     assert built["differences_vs_forest"] == shipped["differences_vs_forest"]
 
 
+LOCKED = ROOT / "reports" / "t70" / "locked-test-result.json"
+
+
+@pytest.mark.skipif(
+    not LOCKED.exists(), reason="the locked test result arrives with #163"
+)
+def test_the_evidence_file_carries_the_locked_test_result() -> None:
+    """The locked test block is copied by script from the T70 result and holds aggregates only."""
+    result = json.loads(LOCKED.read_text(encoding="utf-8"))
+    built = load_script().locked_test(
+        result, "reports/t70/locked-test-result.json", "x"
+    )
+    shipped = json.loads((WEB_DIR / "evidence.json").read_text(encoding="utf-8"))[
+        "locked_test"
+    ]
+    for key in (
+        "metrics",
+        "response_minus_champion_qini",
+        "K1",
+        "K1_other_k",
+        "K2",
+        "deciles",
+        "profit",
+    ):
+        assert built[key] == shipped[key]
+    assert shipped["split"] == "test"
+    assert shipped["K1"]["verdict"] == result["K1"]["verdict"]
+    assert len(shipped["deciles"]) == len(result["deciles"]["measured_on_test"])
+    for row in shipped["deciles"]:
+        assert set(row) == {
+            "decile",
+            "validation",
+            "test",
+            "validation_inside_test_interval",
+        }
+        test = row["test"]
+        assert row["validation_inside_test_interval"] == (
+            test["ci_low"] <= row["validation"]["value"] <= test["ci_high"]
+        )
+
+
+def test_a_result_that_is_not_the_locked_test_is_refused() -> None:
+    with pytest.raises(ContractError):
+        load_script().locked_test({"split": "validation"}, "x", "y")
+
+
 def test_a_report_without_metrics_is_refused() -> None:
     with pytest.raises(ContractError):
         load_script().evidence({}, "x", "y")

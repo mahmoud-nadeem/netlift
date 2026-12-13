@@ -1,6 +1,6 @@
 {
   "source": "reports/t57-champion-challenger.json",
-  "source_sha256": "65adff89e396f721ccb8dbd9997f787c962dc37a4a761b1a734031662214571d",
+  "source_sha256": "85242d14f3bd2901ec22af94fe5337b694cc32fa0c08e1e8b531eea2082bf9e3",
   "split": "validation",
   "library": "scikit-uplift 0.5.1",
   "bootstrap": {
@@ -10,23 +10,23 @@
   },
   "provenance": {
     "qini": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "auuc": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_10": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_20": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     },
     "uplift_at_30": {
-      "git_commit": "afd4739c1717c06776f5cea2859b2ce9574de71b",
+      "git_commit": "72bfba5400185a06a06221f6036f8cdafaa67f4e",
       "git_dirty": false
     }
   },
@@ -221,6 +221,365 @@
         "ci_low": 0.00020165281644696762,
         "ci_high": 0.0004895775008835462
       }
+    }
+  },
+  "locked_test": {
+    "source": "reports/t70/locked-test-result.json",
+    "source_sha256": "61c645b1d5f0c2546a9e80dd8f066aa60d7e29fb0d86bcd52243fe0f270a1d6e",
+    "split": "test",
+    "rows": 2795919,
+    "bootstrap": {
+      "n_resamples": 1000,
+      "seed": 42,
+      "confidence_level": 0.95
+    },
+    "metrics": {
+      "uplift_forest": {
+        "qini": {
+          "value": 0.16497507033495398,
+          "ci_low": 0.13540286442623867,
+          "ci_high": 0.1953839383253903
+        },
+        "auuc": {
+          "value": 0.005322347438525841,
+          "ci_low": 0.004422539582778198,
+          "ci_high": 0.006195865124587164
+        },
+        "uplift_at_10": {
+          "value": 0.007584608873351578,
+          "ci_low": 0.00607977101929308,
+          "ci_high": 0.008997798799062777
+        },
+        "uplift_at_20": {
+          "value": 0.004512350322683257,
+          "ci_low": 0.0037994850447747907,
+          "ci_high": 0.005210556981394055
+        },
+        "uplift_at_30": {
+          "value": 0.0031853072539096824,
+          "ci_low": 0.0027179721418860363,
+          "ci_high": 0.003639470971101404
+        }
+      },
+      "t_learner": {
+        "qini": {
+          "value": 0.17477659453178163,
+          "ci_low": 0.14525330937702183,
+          "ci_high": 0.20592249517537842
+        },
+        "auuc": {
+          "value": 0.00565674319715852,
+          "ci_low": 0.004779273064094319,
+          "ci_high": 0.0065774330426052
+        },
+        "uplift_at_10": {
+          "value": 0.007852803063604464,
+          "ci_low": 0.006444259455567404,
+          "ci_high": 0.009217614448105853
+        },
+        "uplift_at_20": {
+          "value": 0.00480203039601647,
+          "ci_low": 0.0040982222637956514,
+          "ci_high": 0.0055102500346034455
+        },
+        "uplift_at_30": {
+          "value": 0.0033828168453752076,
+          "ci_low": 0.0029240734455812487,
+          "ci_high": 0.0038460939983829346
+        }
+      },
+      "x_learner": {
+        "qini": {
+          "value": 0.16928803546867727,
+          "ci_low": 0.14022499152419798,
+          "ci_high": 0.20009864492776125
+        },
+        "auuc": {
+          "value": 0.005464876210456848,
+          "ci_low": 0.004610700307998769,
+          "ci_high": 0.006334452891543694
+        },
+        "uplift_at_10": {
+          "value": 0.008106832342631865,
+          "ci_low": 0.006753096540602866,
+          "ci_high": 0.00946875036825005
+        },
+        "uplift_at_20": {
+          "value": 0.004599302666179474,
+          "ci_low": 0.003909709308723046,
+          "ci_high": 0.005244181036614776
+        },
+        "uplift_at_30": {
+          "value": 0.003263275814072324,
+          "ci_low": 0.0028121775767026586,
+          "ci_high": 0.0037192456990038834
+        }
+      },
+      "response_model": {
+        "qini": {
+          "value": 0.1873032091951071,
+          "ci_low": 0.15721745394109743,
+          "ci_high": 0.21771648445108113
+        },
+        "auuc": {
+          "value": 0.006063554509645836,
+          "ci_low": 0.005164176525210097,
+          "ci_high": 0.0069009775811516814
+        },
+        "uplift_at_10": {
+          "value": 0.0083586651930923,
+          "ci_low": 0.00683589828792443,
+          "ci_high": 0.009726265334219589
+        },
+        "uplift_at_20": {
+          "value": 0.00482165814532509,
+          "ci_low": 0.004093400625728153,
+          "ci_high": 0.005495514237133847
+        },
+        "uplift_at_30": {
+          "value": 0.003516636228227457,
+          "ci_low": 0.003043459800262927,
+          "ci_high": 0.003965716465863858
+        }
+      }
+    },
+    "response_minus_champion_qini": {
+      "value": 0.022328138860153113,
+      "ci_low": 0.013373673617253964,
+      "ci_high": 0.030878562505996868
+    },
+    "K1": {
+      "k": 0.2,
+      "contacts": 559183,
+      "difference": {
+        "value": -10.97550374164166,
+        "ci_low": -123.30991654076792,
+        "ci_high": 106.09375730446577
+      },
+      "verdict": "INCONCLUSIVE"
+    },
+    "K1_other_k": [
+      {
+        "k": 0.1,
+        "contacts": 279591,
+        "difference": {
+          "value": -141.434498645634,
+          "ci_low": -257.79318253871725,
+          "ci_high": -28.70898265495793
+        },
+        "verdict": "RESPONSE_BETTER"
+      },
+      {
+        "k": 0.3,
+        "contacts": 838775,
+        "difference": {
+          "value": -112.2443528518952,
+          "ci_low": -203.62411791086555,
+          "ci_high": -15.903941212095177
+        },
+        "verdict": "RESPONSE_BETTER"
+      }
+    ],
+    "K2": {
+      "qini": {
+        "value": 0.16497507033495398,
+        "ci_low": 0.13540286442623867,
+        "ci_high": 0.1953839383253903
+      },
+      "auuc": {
+        "value": 0.005322347438525841,
+        "ci_low": 0.004422539582778198,
+        "ci_high": 0.006195865124587164
+      },
+      "met": true
+    },
+    "deciles": [
+      {
+        "decile": 1,
+        "validation": {
+          "value": 0.007216287599905485,
+          "ci_low": 0.005800671750937755,
+          "ci_high": 0.008731291628014691
+        },
+        "test": {
+          "value": 0.00749867965277198,
+          "ci_low": 0.006048263146634855,
+          "ci_high": 0.008967779336456276
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 2,
+        "validation": {
+          "value": 0.0005161297313765432,
+          "ci_low": 0.00011908723048073352,
+          "ci_high": 0.0008954319511658999
+        },
+        "test": {
+          "value": 0.00040673439040190174,
+          "ci_low": 3.2295010546551515e-05,
+          "ci_high": 0.0007653160491442437
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 3,
+        "validation": {
+          "value": 0.00017583170339907812,
+          "ci_low": 2.3249258120707422e-05,
+          "ci_high": 0.0003221801929727716
+        },
+        "test": {
+          "value": 1.8116226955970226e-05,
+          "ci_low": -0.00016779154793156468,
+          "ci_high": 0.00020130859698170103
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 4,
+        "validation": {
+          "value": 0.00026960632169840764,
+          "ci_low": 0.00010493454636650276,
+          "ci_high": 0.0004088408671990295
+        },
+        "test": {
+          "value": 0.0002702839190015213,
+          "ci_low": 8.741224236331496e-05,
+          "ci_high": 0.0004279008254856301
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 5,
+        "validation": {
+          "value": 0.00022281587221970907,
+          "ci_low": 1.519581141795336e-05,
+          "ci_high": 0.0004174247979937063
+        },
+        "test": {
+          "value": 0.00012127637577870998,
+          "ci_low": -0.00010001790134454821,
+          "ci_high": 0.0003158026882451119
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 6,
+        "validation": {
+          "value": 0.00017718714941400082,
+          "ci_low": 5.4780379015177825e-05,
+          "ci_high": 0.00028916383392617616
+        },
+        "test": {
+          "value": 7.384575268516532e-05,
+          "ci_low": -7.575382077412631e-05,
+          "ci_high": 0.00022770948043484285
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 7,
+        "validation": {
+          "value": 0.00043494268068929834,
+          "ci_low": 0.00021208059283354066,
+          "ci_high": 0.0006222973950589908
+        },
+        "test": {
+          "value": 0.0002033069127479368,
+          "ci_low": -5.68503957023575e-05,
+          "ci_high": 0.0004194559490289763
+        },
+        "validation_inside_test_interval": false
+      },
+      {
+        "decile": 8,
+        "validation": {
+          "value": -2.0057393628294213e-05,
+          "ci_low": -0.00022997050568607542,
+          "ci_high": 0.00017072638332484046
+        },
+        "test": {
+          "value": 0.00012527931604520883,
+          "ci_low": -7.199192853340427e-05,
+          "ci_high": 0.0003014690951184367
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 9,
+        "validation": {
+          "value": 0.00013141242955801245,
+          "ci_low": -1.4319357545862434e-05,
+          "ci_high": 0.00026056763717636984
+        },
+        "test": {
+          "value": 0.00018643663836630928,
+          "ci_low": 4.997582869977533e-05,
+          "ci_high": 0.00030621500550511485
+        },
+        "validation_inside_test_interval": true
+      },
+      {
+        "decile": 10,
+        "validation": {
+          "value": 0.00017156870849258817,
+          "ci_low": 4.2483209409044175e-05,
+          "ci_high": 0.00027486982517655167
+        },
+        "test": {
+          "value": 0.0001352601858507456,
+          "ci_low": 4.344583378438805e-06,
+          "ci_high": 0.00024692512139135346
+        },
+        "validation_inside_test_interval": true
+      }
+    ],
+    "profit": {
+      "currency": "USD",
+      "k": 0.2,
+      "margin_per_conversion": 24.488,
+      "scenarios": [
+        {
+          "impressions_per_contact": 5,
+          "cost_per_contact": 0.0583,
+          "contacts": {
+            "champion_profit_max": 92378,
+            "response_top_k": 559183
+          },
+          "champion_profit_max_minus_response_top_k": {
+            "value": 3049.445745664234,
+            "ci_low": -1949.939758940869,
+            "ci_high": 8441.253201952695
+          }
+        },
+        {
+          "impressions_per_contact": 10,
+          "cost_per_contact": 0.1166,
+          "contacts": {
+            "champion_profit_max": 43748,
+            "response_top_k": 559183
+          },
+          "champion_profit_max_minus_response_top_k": {
+            "value": 22195.14832450395,
+            "ci_low": 16089.691160981583,
+            "ci_high": 28965.88133701744
+          }
+        },
+        {
+          "impressions_per_contact": 20,
+          "cost_per_contact": 0.2332,
+          "contacts": {
+            "champion_profit_max": 27931,
+            "response_top_k": 559183
+          },
+          "champion_profit_max_minus_response_top_k": {
+            "value": 79628.08162388187,
+            "ci_low": 72538.93169596649,
+            "ci_high": 87270.13741123276
+          }
+        }
+      ]
     }
   }
 }
