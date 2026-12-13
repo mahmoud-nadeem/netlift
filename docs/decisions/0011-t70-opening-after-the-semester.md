@@ -14,10 +14,11 @@ only by a new record.
 
 ADR 0010 fixed the procedure for opening the locked test split once, and a schedule tied to the
 DEPI semester: the opening had to start by 18:00 Cairo on Sun 6 Dec 2026, or there would be "no
-opening this semester". It did not start by then, and the split is still unopened.
+opening this semester". It did not start by then, and the split was still unopened at that
+deadline.
 
-The DEPI semester is over. NetLift continues as the team's own product, and the champion has
-still not been confirmed on data that played no part in choosing it. ADR 0010 locked the split
+The DEPI semester is over. NetLift continues as the team's own product, and the champion had
+not yet been confirmed on data that played no part in choosing it. ADR 0010 locked the split
 for the semester: its limit tied the opening to the semester's report and presentation. With the
 semester over, that tie no longer holds, and the rest of the procedure still does.
 
