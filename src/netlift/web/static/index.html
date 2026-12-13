@@ -29,7 +29,8 @@
         <a href="index.html" aria-current="page">Product</a>
         <a href="evidence.html">Model evidence</a>
         <a href="how.html">How it works</a>
-        <a class="cta" href="campaign.html">Run a campaign</a>
+        <a href="team.html">Team</a>
+        <a class="cta" href="index.html#planner">Campaign planner</a>
       </nav>
     </div>
   </header>
@@ -37,48 +38,54 @@
     <section class="hero">
       <div class="wrap">
         <div>
-          <h1>Make every campaign count.</h1>
+          <h1>Make every campaign<br> <em>count</em>.</h1>
           <p class="lead">NetLift tells you which customers are worth contacting, which ones a campaign would push away,
             and where your marketing budget actually changes what people do.</p>
           <div class="actions">
-            <a class="btn" href="campaign.html">Run a campaign</a>
+            <a class="btn" href="#planner">Plan a campaign</a>
             <a class="btn quiet" href="evidence.html">Explore the evidence</a>
           </div>
-          <p class="tagline">Measure what you cause</p>
+          <p class="tagline">We call that difference the net lift. It is the only part of a campaign's result that the campaign actually caused.</p>
         </div>
 
-        <figure class="ledger" aria-label="Illustrative preview of NetLift's customer decisions">
-          <div class="ledger-head">
-            <strong>Customer decisions</strong>
-            <span>Illustrative example, not model output</span>
+        <figure class="liftchart" aria-label="Illustrative chart: cumulative profit from contacting customers ranked by NetLift, against contacting everyone with no ranking">
+          <div class="liftchart-head">
+            <strong>Why it's called net lift</strong>
+            <span>Illustrative shape, not model output</span>
           </div>
-          <div class="ledger-scale" aria-hidden="true">
-            <span>Customer</span>
-            <span class="axis"><span>Lowers buying</span><b>0</b><span>Raises buying</span></span>
-            <span>Decision</span>
-          </div>
-          <ul class="ledger-rows">
-            <li style="--n:0"><span class="id">#1042</span>
-              <span class="track contact" style="--lo:63.75%;--hi:98.75%;--pt:82.5%"><span class="ci"></span><span class="pt"></span></span>
-              <span class="tag contact"><svg class="i"><use href="#i-check"/></svg>Contact</span></li>
-            <li style="--n:1"><span class="id">#2318</span>
-              <span class="track contact" style="--lo:55%;--hi:88.75%;--pt:72.5%"><span class="ci"></span><span class="pt"></span></span>
-              <span class="tag contact"><svg class="i"><use href="#i-check"/></svg>Contact</span></li>
-            <li style="--n:2"><span class="id">#0877</span>
-              <span class="track no_action" style="--lo:35%;--hi:75%;--pt:56.25%"><span class="ci"></span><span class="pt"></span></span>
-              <span class="tag no_action"><svg class="i"><use href="#i-minus"/></svg>No action</span></li>
-            <li style="--n:3"><span class="id">#3301</span>
-              <span class="track no_action" style="--lo:27.5%;--hi:66.25%;--pt:47.5%"><span class="ci"></span><span class="pt"></span></span>
-              <span class="tag no_action"><svg class="i"><use href="#i-minus"/></svg>No action</span></li>
-            <li style="--n:4"><span class="id">#1529</span>
-              <span class="track suppress" style="--lo:5%;--hi:41.25%;--pt:23.75%"><span class="ci"></span><span class="pt"></span></span>
-              <span class="tag suppress"><svg class="i"><use href="#i-xcircle"/></svg>Suppress</span></li>
-          </ul>
-          <figcaption class="ledger-foot">
-            <span>Dot: estimated effect of contacting the customer</span>
-            <span>Bar: 95% interval</span>
+          <svg viewBox="0 0 600 300" class="liftchart-svg" role="img" aria-hidden="true">
+            <line x1="60" y1="40" x2="60" y2="252" stroke="var(--line-2)" stroke-width="1"/>
+            <line x1="60" y1="252" x2="560" y2="252" stroke="var(--line-2)" stroke-width="1"/>
+            <path d="M60,252 C140,120 220,95 320,92 C400,90 480,90 560,90 L60,252 Z" fill="var(--brand-tint)"/>
+            <line x1="60" y1="252" x2="560" y2="90" stroke="var(--muted)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+            <path d="M60,252 C140,120 220,95 320,92 C400,90 480,90 560,90" fill="none" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="214" y1="56" x2="214" y2="252" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="1 5"/>
+            <circle class="lc-ring" cx="214" cy="98" r="5.5"/>
+            <circle cx="214" cy="98" r="5.5" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/>
+            <circle class="lc-dot" r="6" cx="0" cy="0" stroke="#fff" stroke-width="2"/>
+            <text x="214" y="46" text-anchor="middle" class="lc-label lc-ink">NetLift stops contacting ~30%</text>
+            <text x="300" y="168" text-anchor="middle" class="lc-label lc-brand">Net lift</text>
+            <text x="300" y="186" text-anchor="middle" class="lc-label lc-muted">profit gained over contacting everyone</text>
+            <text x="556" y="104" text-anchor="end" class="lc-label lc-muted">Contact everyone</text>
+            <text x="320" y="82" text-anchor="middle" class="lc-label lc-brand-ink">NetLift's ranking</text>
+            <text x="60" y="272" class="lc-label lc-muted">0%</text>
+            <text x="560" y="272" text-anchor="end" class="lc-label lc-muted">100% of customers contacted</text>
+            <text x="22" y="146" text-anchor="middle" class="lc-label lc-muted" transform="rotate(-90 22 146)">Cumulative profit</text>
+          </svg>
+          <figcaption class="liftchart-foot">
+            <span>Dashed line: contacting every customer, no ranking</span>
+            <span>Shaded area: the net lift NetLift's ranking adds</span>
           </figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section class="ticker" aria-label="Illustrative stream of planner decisions, not model output">
+      <div class="ticker-inner">
+        <span class="ticker-label">Example decisions</span>
+        <div class="ticker-track">
+          <ul><li><b>#1042</b><span>+2.6 pp</span><span class="d contact">Contact</span></li><li><b>#1529</b><span>−2.1 pp</span><span class="d suppress">Suppress</span></li><li><b>#0877</b><span>+0.5 pp</span><span class="d no_action">No action</span></li><li><b>#2318</b><span>+1.9 pp</span><span class="d contact">Contact</span></li><li><b>#3301</b><span>+0.3 pp</span><span class="d no_action">No action</span></li><li><b>#4410</b><span>−1.4 pp</span><span class="d suppress">Suppress</span></li><li><b>#0562</b><span>+3.1 pp</span><span class="d contact">Contact</span></li><li><b>#2796</b><span>+0.1 pp</span><span class="d no_action">No action</span></li><li><b>#1873</b><span>+2.2 pp</span><span class="d contact">Contact</span></li><li aria-hidden="true"><b>#1042</b><span>+2.6 pp</span><span class="d contact">Contact</span></li><li aria-hidden="true"><b>#1529</b><span>−2.1 pp</span><span class="d suppress">Suppress</span></li><li aria-hidden="true"><b>#0877</b><span>+0.5 pp</span><span class="d no_action">No action</span></li><li aria-hidden="true"><b>#2318</b><span>+1.9 pp</span><span class="d contact">Contact</span></li><li aria-hidden="true"><b>#3301</b><span>+0.3 pp</span><span class="d no_action">No action</span></li><li aria-hidden="true"><b>#4410</b><span>−1.4 pp</span><span class="d suppress">Suppress</span></li><li aria-hidden="true"><b>#0562</b><span>+3.1 pp</span><span class="d contact">Contact</span></li><li aria-hidden="true"><b>#2796</b><span>+0.1 pp</span><span class="d no_action">No action</span></li><li aria-hidden="true"><b>#1873</b><span>+2.2 pp</span><span class="d contact">Contact</span></li></ul>
+        </div>
       </div>
     </section>
 
@@ -241,10 +248,14 @@
       </div>
     </section>
 
+    <section class="bigword" aria-hidden="true">
+      <ul><li>Contact the persuadable</li><li>Leave the rest alone</li><li>Measure what you caused</li><li>Spend where it changes minds</li><li>Contact the persuadable</li><li>Leave the rest alone</li><li>Measure what you caused</li><li>Spend where it changes minds</li></ul>
+    </section>
+
     <section class="section night">
       <div class="wrap">
         <div class="section-head">
-          <span class="kicker" style="color:#9ec0ff">The evidence</span>
+          <span class="kicker">The evidence</span>
           <h2>Tested on 2.8 million customers it never saw in training.</h2>
           <p>NetLift learns from Criteo's public randomised experiment (13,979,592 rows). These numbers come from the
             held-out validation split, each with a 95% bootstrap interval.</p>
@@ -396,9 +407,11 @@
   <footer>
     <div class="wrap">
       <span><strong>NetLift</strong> · Measure what you cause</span>
+      <span>DEPI capstone, team NHA-5-174 · Results are on the validation split and preliminary until the locked test split is opened once (T70).</span>
     </div>
   </footer>
   <script src="common.js"></script>
+  <script src="motion.js"></script>
   <script src="planner-core.js"></script>
   <script src="planner.js"></script>
   <script src="site.js"></script>
