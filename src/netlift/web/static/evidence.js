@@ -139,10 +139,10 @@ function locked(lt) {
 }
 
 const COLORS = {
-  uplift_forest: "#2563eb",
-  t_learner: "#0f766e",
-  x_learner: "#9333ea",
-  response_model: "#98a2b3",
+  uplift_forest: "#d62839",
+  t_learner: "#0b1f3a",
+  x_learner: "#3b82f6",
+  response_model: "#94a3b8",
 };
 
 // Dot-and-interval charts drawn from evidence.json only. Plain SVG, no library.
@@ -160,8 +160,8 @@ function charts(metrics) {
       const q = metrics[m].qini;
       if (!q) return;
       const y = 24 + i * row;
-      const c = COLORS[m] || "#344054";
-      inner += `<text x="0" y="${y + 4}" style="font-weight:${m === "uplift_forest" ? 700 : 500};fill:#101828">${NetLift.escape(NAMES[m] || m)}</text>
+      const c = COLORS[m] || "#2a3b57";
+      inner += `<text x="0" y="${y + 4}" style="font-weight:${m === "uplift_forest" ? 700 : 500};fill:#0b1f3a">${NetLift.escape(NAMES[m] || m)}</text>
         <line x1="${x(q.ci_low)}" x2="${x(q.ci_high)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity="0.3"/>
         <circle cx="${x(q.value)}" cy="${y}" r="7" fill="${c}" stroke="#fff" stroke-width="2"/>
         <text x="${x(q.ci_high) + 12}" y="${y + 4}" style="font-weight:600">${NetLift.number(q.value, 3)}</text>`;
@@ -182,18 +182,18 @@ function charts(metrics) {
     let inner = `<g class="grid">${ticks.map((t) => `<line x1="${left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 8}" y="${y(t) + 4}" text-anchor="end">${(t * 100).toFixed(1)} pp</text>`).join("")}</g>`;
     inner += `<line class="zero" x1="${left}" x2="${W - right}" y1="${y(0)}" y2="${y(0)}"/>`;
     keys.forEach(([k, label], j) => {
-      inner += `<text x="${left + band * j + band / 2}" y="${H - 12}" text-anchor="middle" style="font-weight:600;fill:#101828">${label}</text>`;
+      inner += `<text x="${left + band * j + band / 2}" y="${H - 12}" text-anchor="middle" style="font-weight:600;fill:#0b1f3a">${label}</text>`;
       models.forEach((m, i) => {
         const e = metrics[m][k];
         if (!e) return;
         const cx = left + band * j + step * (i + 1);
-        const c = COLORS[m] || "#344054";
+        const c = COLORS[m] || "#2a3b57";
         inner += `<line x1="${cx}" x2="${cx}" y1="${y(e.ci_low)}" y2="${y(e.ci_high)}" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity="0.3"/>
           <circle cx="${cx}" cy="${y(e.value)}" r="6" fill="${c}" stroke="#fff" stroke-width="2"><title>${NetLift.escape(NAMES[m] || m)}, ${label}: ${NetLift.number(e.value * 100, 2)} pp (95% interval ${NetLift.number(e.ci_low * 100, 2)} to ${NetLift.number(e.ci_high * 100, 2)})</title></circle>`;
       });
     });
     atk.innerHTML = svg(W, H, inner);
-    document.getElementById("legend").innerHTML = models.map((m) => `<span><i style="background:${COLORS[m] || "#344054"}"></i>${NetLift.escape(NAMES[m] || m)}</span>`).join("");
+    document.getElementById("legend").innerHTML = models.map((m) => `<span><i style="background:${COLORS[m] || "#2a3b57"}"></i>${NetLift.escape(NAMES[m] || m)}</span>`).join("");
   }
 }
 
