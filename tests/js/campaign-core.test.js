@@ -76,6 +76,30 @@ assert.equal(
   'customer_id,action,uplift,decile,reason\nN2,Contact,0.03,1,"adds ""a lot"", really"\nN4,Contact,0.02,2,r4\n',
 );
 
+// Formula injection: text that starts with =, +, -, @, a tab or a carriage return opens as plain
+// text (a leading single quote); the numbers, negative uplift included, are written as they are.
+const risky = [
+  { customer_id: '=HYPERLINK("http://x","y")', uplift: 0.05, decile: 1, recommendation: "contact", reason: "+ adds 3 pp" },
+  { customer_id: "@SUM(A1)", uplift: 0.04, decile: 1, recommendation: "contact", reason: "-2 then =1+1" },
+  { customer_id: "\tT1", uplift: 0.03, decile: 2, recommendation: "contact", reason: "\rcarriage" },
+  { customer_id: "A1", uplift: 0.02, decile: 2, recommendation: "contact", reason: "a = b, fine" },
+  { customer_id: "-7", uplift: -0.001, decile: 9, recommendation: "contact", reason: "plain" },
+  { customer_id: "+20 100", uplift: 0.09, decile: 1, recommendation: "no_action", reason: "=not exported" },
+];
+assert.equal(
+  core.contactCsv(risky),
+  "customer_id,action,uplift,decile,reason\n" +
+    '"\'=HYPERLINK(""http://x"",""y"")",Contact,0.05,1,\'+ adds 3 pp\n' +
+    "'@SUM(A1),Contact,0.04,1,'-2 then =1+1\n" +
+    "'\tT1,Contact,0.03,2,\"'\rcarriage\"\n" +
+    'A1,Contact,0.02,2,"a = b, fine"\n' +
+    "'-7,Contact,-0.001,9,plain\n",
+);
+for (const line of core.contactCsv(risky).split("\n").slice(1, -1)) {
+  const first = line.replace(/^"/, "")[0];
+  assert.ok(!"=+-@\t\r".includes(first), `a row starts with a formula character: ${JSON.stringify(line)}`);
+}
+
 // The plan request: numbers checked, the budget only when the goal needs it.
 assert.deepEqual(
   core.planBody({ cost_per_contact: "1.5", margin: "150", offer_cost: "", budget: "", mode: "profit_maximising" }),
