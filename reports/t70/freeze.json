@@ -1,0 +1,52 @@
+{
+  "git_commit": "94cf5ed333635702e69e8aaae7ffab7c7da4b494",
+  "config_sha256": "042fabb050e7a03a6a146eca47a5a4899418a5908b6b6791f92c3c4dec09ee49",
+  "requirements_sha256": "420211b24f918dda81521283b5af884abc9ecab933dd4c6497797874e481325b",
+  "config_files_sha256": {
+    "baselines.yaml": "348f842e4232045a2a5c2e44158dd62fe9225d3375912efdae8d7db2445758d2",
+    "data.yaml": "4b88e3e6f7cccb4737832e1c9abb3682106f4a4227ea09d6529924ba83feacbb",
+    "decision.yaml": "5d9dc4867aa22fd9d505007e107b5eaaf7072aeb2f2efc7a9ba5732d50e3844a",
+    "drift.yaml": "5aaa83a01650e7729d0fc3234f760ef3c9719ccf7cb5dbc2ae00ca20de1d5c03",
+    "kpis.yaml": "3e4e7013c49235c99adb24751c073a8d8e5c2d048f9ac7184e258a87a5fc274c",
+    "randomization.yaml": "a933fa8728cc5c3a04b8c3b18b3a9deaf79cc75d4befe88c6b004d82f5d19829",
+    "response_tuning.yaml": "f63e9b91ecd211d8f487e1253dd34098d2afb395f50425489b8afbf4f4e18370",
+    "t70.yaml": "042fabb050e7a03a6a146eca47a5a4899418a5908b6b6791f92c3c4dec09ee49",
+    "uplift_search.yaml": "a28ea373b5c3fc00f445ef3d4dd542e8a76704aad98bd76337f194d9ab172d02"
+  },
+  "models": {
+    "champion": {
+      "registered_name": "netlift-criteo-conversion-champion",
+      "version": 1,
+      "run_id": "58df7c9d73614f0dab7f253d23543a7b"
+    },
+    "k1_uplift": {
+      "family": "t_learner",
+      "run_id": "b2a649d9dc764345813be16ef7276dfb",
+      "validation_scores_sha256": "cd71ea42fde9dd193f694e889895415840384c54c153bcacc91dbe03e0f4d24a"
+    },
+    "k1_sensitivity": {
+      "family": "x_learner",
+      "run_id": "2bd8bff3202f4d31aa33c98855f8acd5",
+      "validation_scores_sha256": "688d93366cdfdf525710fa58a758f9115c9d80403bed88638e4440eacebb4d52"
+    },
+    "response": {
+      "run_id": "63e214a596574d16a67b467d8b272ebd",
+      "bundle_sha256": "2b41f120a4e7c6dbd899a4e9e87241ff276c0bdf188460fd639e078710ae3363"
+    }
+  },
+  "k1": {
+    "primary_k": 0.2,
+    "sensitivity_k": [
+      0.1,
+      0.3
+    ],
+    "strategy": "overall"
+  },
+  "bootstrap": {
+    "n_resamples": 1000,
+    "confidence_level": 0.95,
+    "seed": 42
+  },
+  "test_row_ids_sha256": "b3454b80408b3048b42e3babedcd4077e18be2f6733e20ca3ad43af71c71741d",
+  "test_rows": 2795919
+}
