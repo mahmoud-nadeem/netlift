@@ -152,12 +152,21 @@ const CampaignCore = (() => {
     return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   }
 
-  // The customers to contact, highest uplift first, as CSV text.
+  // A text value that a spreadsheet would read as a formula (it starts with =, +, -, @, a tab or a
+  // carriage return) gets a leading single quote, so it opens as plain text. Numbers never pass here.
+  function plainText(value) {
+    const text = String(value ?? "");
+    return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  }
+
+  // The customers to contact, highest uplift first, as CSV text. customer_id, the action and the
+  // reason are text and are neutralised; uplift and decile are numbers and are written as they are.
   function contactCsv(customers) {
     const header = ["customer_id", "action", "uplift", "decile", "reason"];
     const lines = [header.join(",")];
     filterCustomers(customers, "contact").forEach((c) => {
-      lines.push([c.customer_id, label(c.recommendation), c.uplift, c.decile, c.reason].map(csvField).join(","));
+      const fields = [plainText(c.customer_id), plainText(label(c.recommendation)), c.uplift, c.decile, plainText(c.reason)];
+      lines.push(fields.map(csvField).join(","));
     });
     return `${lines.join("\n")}\n`;
   }
