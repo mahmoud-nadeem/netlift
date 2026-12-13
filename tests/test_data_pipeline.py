@@ -311,7 +311,9 @@ def test_stratification_logs_hide_test_outcomes(caplog):
     assert_cells_balanced(
         [0, 0, 1, 1], [0, 1, 0, 1], {"validation": rows, "test": rows}, tol=0
     )
-    assert any(message.startswith("validation: cell counts") for message in caplog.messages)
+    assert any(
+        message.startswith("validation: cell counts") for message in caplog.messages
+    )
     assert [message for message in caplog.messages if message.startswith("test:")] == [
         "test: stratification check passed"
     ]
