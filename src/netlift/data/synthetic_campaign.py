@@ -66,7 +66,7 @@ CATEGORIES = ("fashion", "home", "beauty", "sports", "electronics", "grocery")  
 VISITS_MEAN_30D = 2.0  # mean site visits in 30 days, independent of everything else
 
 # --------------------------------------------- purchase without contact (baseline)
-BASELINE_FLOOR = 0.012  # lowest baseline; above the sleeping dogs' harm, so p1 >= 0
+BASELINE_FLOOR = 0.03  # lowest baseline; above the sleeping dogs' harm, so p1 >= 0
 BASELINE_CEILING = 0.30  # highest baseline
 BASELINE_INTERCEPT = -4.4  # logit intercept; sets the low overall conversion rate
 BASELINE_RECENCY_COEF = -0.6  # per 100 days since the last order
@@ -80,10 +80,10 @@ LAPSED_DAYS = 180  # beyond this a customer is gone: the contact changes nothing
 LOYAL_ORDERS = 8  # this many orders in 12 months: they buy anyway
 SLEEPING_DOG_CHANNEL = "sms"  # new customers reached by SMS are put off by the contact
 SEGMENT_UPLIFT = {  # true uplift, in conversion probability, by segment
-    "sleeping_dog": -0.010,  # new customers on SMS: the contact hurts
+    "sleeping_dog": -0.025,  # new customers on SMS: the contact hurts
     "lost_cause": 0.0,  # lapsed for more than LAPSED_DAYS: no effect
     "sure_thing": 0.0,  # loyal customers: they buy anyway
-    "persuadable": 0.010,  # lapsing customers: the contact wins them back
+    "persuadable": 0.025,  # lapsing customers: the contact wins them back
     "steady": 0.002,  # recent, not loyal: a small nudge
 }
 
