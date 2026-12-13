@@ -38,7 +38,8 @@ from netlift.utils.errors import ContractError
 
 logger = logging.getLogger(__name__)
 
-DatasetName = Literal["criteo", "hillstrom", "synthetic"]
+# "campaign" is a customer upload to the product (src/netlift/product/).
+DatasetName = Literal["criteo", "hillstrom", "synthetic", "campaign"]
 TargetOutcome = Literal["visit", "conversion"]
 SplitName = Literal["train", "validation", "test"]
 
