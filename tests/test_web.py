@@ -16,7 +16,7 @@ from netlift.api.service import MockNetLiftService
 from netlift.utils.errors import ContractError
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "evidence.html", "how.html", "team.html")
+PAGES = ("index.html", "evidence.html", "how.html")
 
 
 def client() -> TestClient:
@@ -54,6 +54,18 @@ def test_every_page_and_its_local_files_are_served(page: str) -> None:
 def test_pages_load_nothing_from_outside(page: str) -> None:
     text = (WEB_DIR / page).read_text(encoding="utf-8")
     assert not re.search(r'(?:src|href)="(?:https?:)?//', text)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_the_footer_carries_only_the_product_line(page: str) -> None:
+    """The site is the product's: no Team page, no course or team-number line."""
+    text = (WEB_DIR / page).read_text(encoding="utf-8")
+    footer = re.search(r"<footer>(.*?)</footer>", text, re.DOTALL)
+    assert footer is not None
+    plain = " ".join(re.sub(r"<[^>]+>", " ", footer.group(1)).split())
+    assert plain == "NetLift · Measure what you cause"
+    assert "team.html" not in text
+    assert not (WEB_DIR / "team.html").exists()
 
 
 def test_the_api_routes_still_win_over_the_site() -> None:
