@@ -16,6 +16,17 @@ assert.equal(core.points(-0.025, 1), "−2.5 pp");
 assert.equal(core.points(0), "0.00 pp");
 assert.equal(core.points(null), "–");
 assert.equal(core.percent(0.202), "20.2%");
+
+// The headline follows the kept model and takes its values from the report.
+const report = {
+  top_k: 0.2,
+  targeting_model: { kept: "uplift_model" },
+  model_labels: { uplift_model: "Uplift model", response_model: "Purchase likelihood" },
+  models: { uplift_model: { uplift_at_k: { value: 0.0279 } }, response_model: { uplift_at_k: { value: 0.0051 } } },
+};
+assert.equal(core.headline(report), "NetLift's top 20%: +2.8 points. Purchase likelihood's top 20%: +0.5 points.");
+report.targeting_model.kept = "response_model";
+assert.equal(core.headline(report), "NetLift's top 20%: +0.5 points. Uplift model's top 20%: +2.8 points.");
 assert.equal(core.money(1234.5), "EGP 1,234.50");
 assert.equal(core.money(-20, "USD"), "USD −20.00");
 assert.equal(core.money(5, "XYZ"), "EGP 5.00"); // unknown codes fall back to the default

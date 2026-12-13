@@ -29,6 +29,18 @@ const CampaignCore = (() => {
     return `${sign}${Math.abs(pp).toFixed(digits)} pp`;
   }
 
+  // The report's headline: the kept model's top-k effect, then the other model's, from the report data.
+  function headline(report) {
+    const k = Math.round(report.top_k * 100);
+    const kept = report.targeting_model.kept;
+    const other = kept === "uplift_model" ? "response_model" : "uplift_model";
+    const pts = (name) => {
+      const value = report.models[name].uplift_at_k.value;
+      return missing(value) ? "–" : points(value, 1).replace(" pp", " points");
+    };
+    return `NetLift's top ${k}%: ${pts(kept)}. ${report.model_labels[other]}'s top ${k}%: ${pts(other)}.`;
+  }
+
   // A share: 0.202 -> "20.2%".
   function percent(value, digits = 1) {
     if (missing(value)) return "–";
@@ -193,6 +205,7 @@ const CampaignCore = (() => {
     EXAMPLE,
     MAX_ROWS_SHOWN,
     points,
+    headline,
     percent,
     count,
     money,

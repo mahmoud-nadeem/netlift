@@ -189,6 +189,7 @@
   }
 
   function renderReport(report) {
+    $("report-headline").textContent = C.headline(report);
     $("report-summary").textContent = report.summary;
     renderCurve(report);
     renderCompare(report);
@@ -231,7 +232,7 @@
       parts.push(`<circle class="dot ${cls}" cx="${kx}" cy="${g.y(at(name))}" r="4.5"/>`);
     });
     parts.push(`<text class="axis-title" x="${(g.plot.left + g.plot.right) / 2}" y="${g.plot.bottom + 34}" text-anchor="middle">Share of customers contacted, best-ranked first</text>`);
-    parts.push(`<text class="axis-title" transform="translate(14 ${(g.plot.top + g.plot.bottom) / 2}) rotate(-90)" text-anchor="middle">${esc(unit)}</text>`);
+    parts.push(`<text class="axis-title" transform="translate(18 ${(g.plot.top + g.plot.bottom) / 2}) rotate(-90)" text-anchor="middle">${esc(unit)}</text>`);
     const desc =
       `Contacting the top ${Math.round(k * 100)}% of customers: the uplift model's ranking gives ${NetLift.number(at("uplift_model"), 1)} ` +
       `extra ${report.outcome_label} per 1,000 customers, purchase likelihood ${NetLift.number(at("response_model"), 1)}, ` +
@@ -400,23 +401,28 @@
     if (!result) return;
     const cur = currency();
     const p = result.plan;
-    const m = (v) => C.money(v, cur);
-    const stat = (label, value, note, key = false) =>
-      `<div class="stat${key ? " key" : ""}"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="ci">${esc(note)}</div></div>`;
+    const m = (v) => C.money(v, cur, 0); // whole units for totals
+    const perContact = (v) => C.money(v, cur); // per-contact amounts keep their cents
+    const stat = (label, value, note, key = false, extra = "") =>
+      `<div class="stat${key ? " key" : ""}"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="ci">${esc(note)}</div>${extra}</div>`;
     const outcome = state.report ? state.report.outcome_label : "conversions";
+    const scale = result.comparison ? result.comparison.scale : null;
+    const storeWide = scale && scale.factor !== 1 && p.profit.value !== null
+      ? `<div class="ci store-wide">for all ${esc(C.count(scale.customers))} customers: about ${esc(m(Math.round(p.profit.value * scale.factor / 1000) * 1000))}</div>`
+      : "";
     $("plan-result").innerHTML =
       `<div class="stats">` +
       stat("Customers to contact", C.count(p.contacts), `${C.percent(result.contacted_share)} of ${C.count(result.customers)} held-out customers`) +
-      stat(`Expected extra ${outcome}`, NetLift.number(p.incremental_conversions.value, 1), C.interval(p.incremental_conversions, (v) => NetLift.number(v, 1))) +
-      stat("Expected profit", m(p.profit.value), C.interval(p.profit, m), true) +
+      stat(`Expected extra ${outcome}`, NetLift.number(p.incremental_conversions.value, 0), C.interval(p.incremental_conversions, (v) => NetLift.number(v, 0))) +
+      stat("Expected profit", m(p.profit.value), C.interval(p.profit, m), true, storeWide) +
       stat("Expected total cost", m(p.total_cost.value),
         p.total_cost.ci_low === p.total_cost.ci_high ? "set by the number of contacts" : C.interval(p.total_cost, m)) +
       stat("Break-even effect", C.points(result.break_even_uplift), "a contact pays only where it adds at least this") +
-      stat("Highest cost per contact that still pays", m(result.max_cost_per_contact), "for this selection") +
+      stat("Highest cost per contact that still pays", perContact(result.max_cost_per_contact), "for this selection") +
       `</div><p class="note plan-note">Estimated on ${C.count(result.customers)} held-out customers, never used to train ` +
       "the models or to set the advice. Cost, offer cost and margin are your assumptions, in the currency you chose " +
       "(NetLift does not convert currencies). Estimates, not realised money.</p>";
-    renderComparison(result.comparison, (v) => C.money(v, cur, 0), outcome); // whole units: totals run to millions
+    renderComparison(result.comparison, m, outcome);
   }
 
   function renderComparison(comparison, m, outcome) {
