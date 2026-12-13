@@ -292,11 +292,15 @@ def decile_sections(
                     str(i + 1),
                     f"{predicted[i]:+.5f}",
                     _uplift_cell(measured[i], m_low[i], m_high[i]),
-                    f"{predicted[i] - measured[i]:+.5f} "
-                    f"[{d_low[i]:+.5f}, {d_high[i]:+.5f}]",
+                    (
+                        f"{predicted[i] - measured[i]:+.5f} "
+                        f"[{d_low[i]:+.5f}, {d_high[i]:+.5f}]"
+                    ),
                     _fmt(predicted[i] * n_rows, 1, signed=True),
-                    f"{_fmt(measured[i] * n_rows, 1, signed=True)} "
-                    f"{_interval(m_low[i] * n_rows, m_high[i] * n_rows)}",
+                    (
+                        f"{_fmt(measured[i] * n_rows, 1, signed=True)} "
+                        f"{_interval(m_low[i] * n_rows, m_high[i] * n_rows)}"
+                    ),
                     reading,
                 ]
             )
@@ -324,12 +328,14 @@ def decile_sections(
 
     md = ["## Decile table (validation, recomputed)", ""]
     md += [
-        f"Method: {n_resamples} within-arm binomial resamples per decile, seed {seed}, "
-        f"{level:.0%} percentile intervals (ADR 0009). Abstention threshold: "
-        f"{minimum} control conversions. Deciles with an empty arm are not "
-        "bootstrapped: the point estimate is Undefined and the interval N/A. The "
-        "verdicts in `artifacts/champion/decile_table.json` are authoritative for "
-        "the champion; the verdict column here is a recomputation.",
+        (
+            f"Method: {n_resamples} within-arm binomial resamples per decile, seed {seed}, "
+            f"{level:.0%} percentile intervals (ADR 0009). Abstention threshold: "
+            f"{minimum} control conversions. Deciles with an empty arm are not "
+            "bootstrapped: the point estimate is Undefined and the interval N/A. The "
+            "verdicts in `artifacts/champion/decile_table.json` are authoritative for "
+            "the champion; the verdict column here is a recomputation."
+        ),
         "",
         f"Score diagnostics: {distinct:,} distinct score values in {len(scores):,} "
         f"rows. Empty deciles: {', '.join(empty) or 'none'}. Deciles with one arm "
@@ -390,10 +396,12 @@ def decile_sections(
         )
         md += [
             "",
-            "Predicted = mean score in the decile (ITT-scale). Incremental "
-            "conversions = uplift \u00d7 rows in the decile. The predicted value is "
-            "fixed, so its interval comes from the measured draws only. A wide "
-            "interval is never read as calibrated.",
+            (
+                "Predicted = mean score in the decile (ITT-scale). Incremental "
+                "conversions = uplift \u00d7 rows in the decile. The predicted value is "
+                "fixed, so its interval comes from the measured draws only. A wide "
+                "interval is never read as calibrated."
+            ),
             "",
         ]
         cal_data = {"deciles": records}
@@ -401,11 +409,13 @@ def decile_sections(
         md += [
             "## Calibration (K5)",
             "",
-            "Skipped: this is a response model. Its score is P(Y=1 | X, T=1), not an "
-            "uplift, so it predicts no incremental effect to compare with the "
-            "measured one (Specification, replay step 7). The decile table above is "
-            "still valid: it shows the measured uplift of the customers a response "
-            "ranking puts in each decile.",
+            (
+                "Skipped: this is a response model. Its score is P(Y=1 | X, T=1), not an "
+                "uplift, so it predicts no incremental effect to compare with the "
+                "measured one (Specification, replay step 7). The decile table above is "
+                "still valid: it shows the measured uplift of the customers a response "
+                "ranking puts in each decile."
+            ),
             "",
         ]
         cal_data = {"skipped": "response model: no predicted incremental effect"}
@@ -477,14 +487,22 @@ def k1_section() -> tuple[list[str], dict[str, Any]]:
     md += [
         f"Source: {source}. {note} Not recomputed here.",
         "",
-        f"- Setting: Criteo, conversion, k = {primary_k}, 1,000 paired within-arm "
-        "resamples, seed 42, 95% percentile intervals, tie-aware uplift@k (ADR 0007).",
-        f"- T-learner policy: {_fmt(u[0])} incremental conversions "
-        f"(95% CI {_interval(u[1], u[2])}).",
-        f"- Response-model policy: {_fmt(r[0])} incremental conversions "
-        f"(95% CI {_interval(r[1], r[2])}).",
-        f"- **Difference (uplift minus response): {_fmt(d[0], 1, signed=True)} "
-        f"incremental conversions (95% CI {_interval(d[1], d[2])}).**",
+        (
+            f"- Setting: Criteo, conversion, k = {primary_k}, 1,000 paired within-arm "
+            "resamples, seed 42, 95% percentile intervals, tie-aware uplift@k (ADR 0007)."
+        ),
+        (
+            f"- T-learner policy: {_fmt(u[0])} incremental conversions "
+            f"(95% CI {_interval(u[1], u[2])})."
+        ),
+        (
+            f"- Response-model policy: {_fmt(r[0])} incremental conversions "
+            f"(95% CI {_interval(r[1], r[2])})."
+        ),
+        (
+            f"- **Difference (uplift minus response): {_fmt(d[0], 1, signed=True)} "
+            f"incremental conversions (95% CI {_interval(d[1], d[2])}).**"
+        ),
         f"- {reading}",
         "",
     ]
@@ -493,9 +511,11 @@ def k1_section() -> tuple[list[str], dict[str, Any]]:
         md += [
             "## K4: negative control (validation, from #119)",
             "",
-            f"- Qini coefficient {_fmt(float(k4['value']), 4)}, 95% CI "
-            f"{_interval(float(k4_ci[0]), float(k4_ci[1]), 4)}; the interval "
-            f"{'contains' if k4_ci[0] <= 0 <= k4_ci[1] else 'does NOT contain'} zero.",
+            (
+                f"- Qini coefficient {_fmt(float(k4['value']), 4)}, 95% CI "
+                f"{_interval(float(k4_ci[0]), float(k4_ci[1]), 4)}; the interval "
+                f"{'contains' if k4_ci[0] <= 0 <= k4_ci[1] else 'does NOT contain'} zero."
+            ),
             "",
         ]
     data = {
@@ -576,11 +596,13 @@ def segment_sections(
     extremes = ranked[-5:][::-1]
     md = [f"## Segment audit: targeting rates at k = {k} (structural only)", ""]
     md += [
-        "Criteo's features are anonymised, so bins are feature quartiles and say "
-        "nothing about who the customers are. Targeting rate = share of the bin in "
-        f"the top {k:.0%} by score (ties at the cut share the places). Ratio = "
-        "targeting rate / overall rate (1.00 = no skew). Measured uplift is the "
-        "treated minus control rate in the bin, with a within-arm binomial interval.",
+        (
+            "Criteo's features are anonymised, so bins are feature quartiles and say "
+            "nothing about who the customers are. Targeting rate = share of the bin in "
+            f"the top {k:.0%} by score (ties at the cut share the places). Ratio = "
+            "targeting rate / overall rate (1.00 = no skew). Measured uplift is the "
+            "treated minus control rate in the bin, with a within-arm binomial interval."
+        ),
         "",
         "Largest skews:",
         "",
@@ -665,9 +687,11 @@ def main(argv: list[str] | None = None) -> int:
     md += [
         f"**Model:** {model_name} ({args.score_kind} score)",
         "",
-        f"Criteo, conversion, validation split ({len(scores):,} rows). "
-        f"Scores: `{args.scores.name}` (column `{args.score_column}`, SHA-256 "
-        f"`{scores_sha}`). Preliminary until T70.",
+        (
+            f"Criteo, conversion, validation split ({len(scores):,} rows). "
+            f"Scores: `{args.scores.name}` (column `{args.score_column}`, SHA-256 "
+            f"`{scores_sha}`). Preliminary until T70."
+        ),
         "",
     ]
     decile_md, decile_data, cal_data = decile_sections(
