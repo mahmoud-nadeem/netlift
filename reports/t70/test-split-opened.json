@@ -1,0 +1,20 @@
+{
+  "dataset": "criteo",
+  "freeze_tag": "t70-freeze",
+  "git_commit": "94cf5ed333635702e69e8aaae7ffab7c7da4b494",
+  "hostname": "T3loba",
+  "issue": "#82",
+  "opened_at_utc": "2026-12-11T22:27:07+00:00",
+  "operator": "Mahmoud Nadeem",
+  "pid": 30920,
+  "reason": "T70 champion confirmation, #82",
+  "row_ids_sha256": "b3454b80408b3048b42e3babedcd4077e18be2f6733e20ca3ad43af71c71741d",
+  "rows": 2795919,
+  "schema_version": 1,
+  "seed": 42,
+  "split": "test",
+  "target_views": [
+    "conversion"
+  ],
+  "witness": "none (ADR 0011)"
+}
