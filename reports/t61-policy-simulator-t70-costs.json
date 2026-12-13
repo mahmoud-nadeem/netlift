@@ -1,0 +1,129 @@
+{
+  "split": "validation",
+  "dataset": "criteo",
+  "target": "conversion",
+  "assumptions": {
+    "contact_cost": 0.1166,
+    "margin": 24.488,
+    "break_even_c_over_m": 0.004761515844495263,
+    "label": "Assumptions, not estimates."
+  },
+  "k": 0.2,
+  "n_rows": 2795918,
+  "decile_gate": false,
+  "fixed_target": {
+    "target_predicted_conversions": 1649.9069454482635,
+    "reachable": true
+  },
+  "bootstrap": {
+    "n_resamples": 1000,
+    "confidence_level": 0.95,
+    "seed": 42,
+    "resample_fingerprint": "94902b4f35d75acfcf22b07bda04fff28f9352ff5955aa1bd7f3bda0b0b907ee",
+    "reportable": true
+  },
+  "policies": {
+    "fixed_budget": {
+      "contacts": 559183,
+      "total_cost": 65200.737799999995,
+      "incremental_conversions": [
+        2691.5335943856135,
+        2294.1305886412865,
+        3078.208406776932
+      ],
+      "incremental_profit": [
+        709.5368593149105,
+        -9006.449375352177,
+        10196.654459622847
+      ],
+      "profit_per_unit_spent": 0.010882344023335738,
+      "undefined_resamples": 0
+    },
+    "profit_maximising": {
+      "contacts": 104292,
+      "total_cost": 12160.447199999999,
+      "incremental_conversions": [
+        1413.2866175500521,
+        1035.474899700201,
+        1809.195616255846
+      ],
+      "incremental_profit": [
+        22448.115490565677,
+        13160.731208858524,
+        32091.664537628705
+      ],
+      "profit_per_unit_spent": 1.8459942402912353,
+      "undefined_resamples": 0
+    },
+    "fixed_target": {
+      "contacts": 48449,
+      "total_cost": 5649.1534,
+      "incremental_conversions": [
+        1002.613671595908,
+        646.165720839692,
+        1352.891659523187
+      ],
+      "incremental_profit": [
+        18902.850190040597,
+        10197.607569604488,
+        27439.936143403804
+      ],
+      "profit_per_unit_spent": 3.346138589552303,
+      "undefined_resamples": 0
+    },
+    "suppression_only": {
+      "contacts": 2786517,
+      "total_cost": 324907.8822,
+      "incremental_conversions": [
+        3151.5550214809227,
+        2774.9494085086912,
+        3537.5335465324038
+      ],
+      "incremental_profit": [
+        -247732.60283397516,
+        -256951.99733943917,
+        -238270.79466389344
+      ],
+      "profit_per_unit_spent": -0.7624702766720849,
+      "undefined_resamples": 0
+    }
+  },
+  "paired_differences": {
+    "fixed_budget_minus_profit_maximising": [
+      -21738.578631250766,
+      -26469.94555729598,
+      -17228.964876094728
+    ],
+    "fixed_budget_minus_fixed_target": [
+      -18193.313330725687,
+      -23965.239528500108,
+      -12213.820663723756
+    ],
+    "fixed_budget_minus_suppression_only": [
+      248442.13969329008,
+      245545.3784303236,
+      251051.40837916674
+    ],
+    "profit_maximising_minus_fixed_target": [
+      3545.2653005250795,
+      -244.6734729401389,
+      7440.006657763623
+    ],
+    "profit_maximising_minus_suppression_only": [
+      270180.7183245408,
+      265027.4405479957,
+      275700.5567682829
+    ],
+    "fixed_target_minus_suppression_only": [
+      266635.45302401576,
+      259744.1005472883,
+      272855.3570164037
+    ]
+  },
+  "caveats": [
+    "Verdicts use a decile table fitted on the same validation split (ADR 0009).",
+    "decile_gate=false: recommendations are sign-of-score, not interval-backed; no abstention and no sleeping-dog guarantee.",
+    "Prototype outside the product; test split never opened.",
+    "Intervals treat rows as independent (no user id in Criteo)."
+  ]
+}
