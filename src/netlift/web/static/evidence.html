@@ -111,7 +111,7 @@
           <div><h3>Qini and AUUC</h3><p>Measure how well a ranking puts the customers the contact persuades at the top. Higher is better.</p></div>
           <div><h3>uplift@k</h3><p>The treated conversion rate minus the control conversion rate among the top <em>k</em>% of customers. Scores tied at the cut share the remaining places (ADR 0007).</p></div>
           <div><h3>Why no accuracy or ROC-AUC</h3><p>They measure predicting conversion, not the effect of the contact, so they can reward a model that only finds sure things.</p></div>
-          <div><h3>Why the forest stays the champion</h3><p>It ranks lower here, but it was chosen before these results, by out-of-fold Qini inside the training data (ADR 0006). Choosing on these numbers would make them optimistic. The final confirmation is on the locked test split, opened once (T70).</p></div>
+          <div><h3>Why the forest stays the champion</h3><p>It ranks lower here, but it was chosen before these results, by out-of-fold Qini inside the training data (ADR 0006). Choosing on these numbers would make them optimistic. On the locked test split, opened once (T70, the section above), its Qini is again the lowest of the four, and only the response model's lead has an interval above zero.</p></div>
         </div>
       </div>
     </section>
