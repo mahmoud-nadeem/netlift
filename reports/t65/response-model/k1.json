@@ -1,0 +1,21 @@
+{
+  "source": "reports/k1-result.json",
+  "note": "Matches the frozen expectation in config/t70.yaml.",
+  "k": 0.2,
+  "uplift": [
+    2685.467434689625,
+    2288.8128105629435,
+    3073.704886650803
+  ],
+  "response": [
+    2732.0018127500384,
+    2337.7614102636853,
+    3136.3731579606306
+  ],
+  "difference": [
+    -46.534378060413474,
+    -150.07058949539527,
+    71.1951887627851
+  ],
+  "difference_interval_contains_zero": true
+}

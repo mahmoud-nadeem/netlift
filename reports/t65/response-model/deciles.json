@@ -1,0 +1,202 @@
+{
+  "n_resamples": 1000,
+  "seed": 42,
+  "confidence_level": 0.95,
+  "min_control_events_per_decile": 10,
+  "matches_adr_0009_control_counts": false,
+  "distinct_scores": 364258,
+  "empty_deciles": [],
+  "one_arm_deciles": [],
+  "deciles": [
+    {
+      "decile": 1,
+      "n_rows": 279631,
+      "n_treated": 240955,
+      "n_control": 38676,
+      "control_conversions": 738,
+      "mean_score": 0.026788932546328196,
+      "measured_uplift": 0.007985693730217281,
+      "measured_ci": [
+        0.006494286464017885,
+        0.009509416295920892
+      ],
+      "predicted_minus_measured_ci": [
+        0.017279516250407304,
+        0.02029464608231031
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "over-predicts"
+    },
+    {
+      "decile": 2,
+      "n_rows": 279553,
+      "n_treated": 237951,
+      "n_control": 41602,
+      "control_conversions": 41,
+      "mean_score": 0.001852975478038699,
+      "measured_uplift": 0.000968654302724093,
+      "measured_ci": [
+        0.0005930889549638366,
+        0.001299808803193214
+      ],
+      "predicted_minus_measured_ci": [
+        0.0005531666748454852,
+        0.0012598865230748625
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "over-predicts"
+    },
+    {
+      "decile": 3,
+      "n_rows": 279607,
+      "n_treated": 237236,
+      "n_control": 42371,
+      "control_conversions": 18,
+      "mean_score": 0.0007006294795258241,
+      "measured_uplift": 0.0002496150350901947,
+      "measured_ci": [
+        1.938391848711798e-05,
+        0.0004544703693913459
+      ],
+      "predicted_minus_measured_ci": [
+        0.0002461591101344782,
+        0.0006812455610387062
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "over-predicts"
+    },
+    {
+      "decile": 4,
+      "n_rows": 279959,
+      "n_treated": 237133,
+      "n_control": 42826,
+      "control_conversions": 9,
+      "mean_score": 0.00035720761380832276,
+      "measured_uplift": 4.708689718241552e-05,
+      "measured_ci": [
+        -0.00012937044231492095,
+        0.00019304457045780986
+      ],
+      "predicted_minus_measured_ci": [
+        0.0001641630433505129,
+        0.00048657805612324374
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 5,
+      "n_rows": 279757,
+      "n_treated": 237136,
+      "n_control": 42621,
+      "control_conversions": 2,
+      "mean_score": 0.00020864906684103007,
+      "measured_uplift": 0.00014705628806392702,
+      "measured_ci": [
+        5.742282816182355e-05,
+        0.0002253857457840344
+      ],
+      "predicted_minus_measured_ci": [
+        -1.6736678943004326e-05,
+        0.00015122623867920652
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 6,
+      "n_rows": 283455,
+      "n_treated": 240587,
+      "n_control": 42868,
+      "control_conversions": 2,
+      "mean_score": 0.0001251436985881385,
+      "measured_uplift": 0.00011129217380522548,
+      "measured_ci": [
+        2.7228821335132682e-05,
+        0.00019119902571626895
+      ],
+      "predicted_minus_measured_ci": [
+        -6.605532712813044e-05,
+        9.791487725300583e-05
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 7,
+      "n_rows": 491329,
+      "n_treated": 417288,
+      "n_control": 74041,
+      "control_conversions": 1,
+      "mean_score": 8.739493665925287e-05,
+      "measured_uplift": 2.7233219188357712e-05,
+      "measured_ci": [
+        -6.989934249732896e-06,
+        5.751423477310634e-05
+      ],
+      "predicted_minus_measured_ci": [
+        2.9880701886146526e-05,
+        9.438487090898577e-05
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 8,
+      "n_rows": 75567,
+      "n_treated": 64124,
+      "n_control": 11443,
+      "control_conversions": 0,
+      "mean_score": 8.323559749876036e-05,
+      "measured_uplift": 4.678435531158381e-05,
+      "measured_ci": [
+        0.0,
+        0.00010916349572702888
+      ],
+      "predicted_minus_measured_ci": [
+        -2.5927898228268522e-05,
+        8.323559749876036e-05
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 9,
+      "n_rows": 289304,
+      "n_treated": 245642,
+      "n_control": 43662,
+      "control_conversions": 0,
+      "mean_score": 8.136038798111557e-05,
+      "measured_uplift": 5.292254581871178e-05,
+      "measured_ci": [
+        2.8496755440844808e-05,
+        8.549026632253442e-05
+      ],
+      "predicted_minus_measured_ci": [
+        -4.129878341418844e-06,
+        5.2863632540270764e-05
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 10,
+      "n_rows": 257756,
+      "n_treated": 218479,
+      "n_control": 39277,
+      "control_conversions": 1,
+      "mean_score": 7.857173566421683e-05,
+      "measured_uplift": 5.2350489045250665e-05,
+      "measured_ci": [
+        -2.145539164701431e-05,
+        0.0001098503746355485
+      ],
+      "predicted_minus_measured_ci": [
+        -3.1278638971331664e-05,
+        0.00010002712731123115
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    }
+  ]
+}

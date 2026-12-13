@@ -1,30 +1,117 @@
-# 9. Error analysis and behavioural tests
+# 9. Error analysis and segment audit
 
-Owner: Ali Alaa. Drafted by Mahmoud, reviewed by the owner.
+**Task:** T65 · **Owner:** Ali · **Partner:** Aliaa · **Status:** DRAFT
 
-The specification asks for a segment audit (§29) and behavioural tests that check the model
-behaves like an effect estimator (§30). T65 owns both. It moved to M6 on 28 Nov with a due date of
-Thu 3 Dec and **has no merged work yet**. This section states what exists and what does not.
+> Rule from the working agreement: every number here comes from a script or file in the
+> repository. Cells marked `TODO(script)` are filled from `reports/t65/` and are not
+> typed by hand. Nothing in this section uses the locked test split.
 
-## 9.1 Segment audit (§29)
+## 9.1 Scope and data
 
-| Item the specification asks for | Status |
-|---|---|
-| Decile table of predicted against measured uplift | The measured side exists: the champion's validation decile table, with uplift, interval and control counts per decile (section 8.1, #131). The predicted-against-measured comparison is not computed. |
-| Uplift calibration plot | Not produced. |
-| Negative-uplift segment profile | No decile has an interval below zero on validation (section 8.1), so there is no sleeping-dog segment to profile. Criteo's features are anonymised, so any profile could only name f0–f11. |
-| "Where the model fails", with a hypothesis per segment | Section 6.4 states the one failure measured: the forest ranks below every challenger on validation, with two hypotheses. |
+- **Real data:** Criteo, target `conversion`, **validation split only**. Numbers are
+  preliminary until T70 (ADR 0008, item 9). The locked split is not read here.
+- **Known-truth data:** the synthetic campaign (`netlift.data.synthetic_campaign`). It is
+  used to test the audit method, because only there the true uplift of each customer is
+  known. Nothing from it is a result about customers.
+- **Metrics:** Qini, AUUC and uplift@k from scikit-uplift (ADR 0001, ADR 0007). Intervals
+  are percentile bootstrap, resampled within arms. No accuracy, F1 or ROC-AUC.
 
-## 9.2 Behavioural and invariance tests (§30)
+## 9.2 Behavioural and invariance tests
 
-| Test | Status |
-|---|---|
-| Permuted treatment gives zero uplift ("the primary invariant") | The K4 negative control, #119, open with changes requested at 20:15 on 5 Dec; its result is not reported (section 7.4). |
-| Rank stability under reseeding | Not tested. |
-| Uplift ordering differs from response ordering | Not tested as such. The K1 comparison (#135) and the class-transformation demonstration (section 5.3) measure the two policies side by side. |
-| Monotone budget response | Not tested on the models. The planner's tests check that the budget limits the expected total cost (`tests/test_decision_costs.py`, #139). |
-| Subgroup sanity on Hillstrom (Mens arm, mens-purchase history) | Not tested. |
+The tests are in `tests/test_t65_invariance.py`. Thresholds were fixed in the file
+before the first run. All 15 tests passed.
 
-The specification treats these as checks that the model is an effect estimator. Until T65 lands,
-that rests on the out-of-fold objective, the within-arm bootstrap, and the negative control once
-#119 merges.
+| Check | Test | Threshold | Result |
+|---|---|---|---|
+| Scores and allocation do not depend on the outcome column (FR-04) | `test_shuffling_the_outcome_...` | exact equality | PASS |
+| Scoring refuses outcome, treatment and exposure columns | `test_scoring_refuses_...` | `ContractError` | PASS |
+| A pure-noise column barely moves the ranking | `test_permuting_a_pure_noise_column_...` | Spearman ≥ 0.80, and above a real driver | PASS |
+| Top-decile stability under reseeding | `test_top_decile_overlaps_...` | overlap ≥ 0.30 (random: 0.10) | PASS |
+| Repeated run, same seed | `test_same_seed_gives_identical_scores` | exact equality | PASS |
+| Permuted treatment gives zero uplift | `test_permuted_treatment_...` | 95% interval contains 0 | PASS |
+| Uplift ranking is not the response ranking | `test_uplift_ranking_is_not_...` | Spearman < 0.95; visits tie to response, not uplift | PASS |
+| Persuadables score above sleeping dogs (known truth) | `test_persuadables_score_...` | mean score ordering | PASS |
+
+**A correction to the specification (section 30, item 4).** The specification says
+cumulative incremental conversions must never decrease as the targeted fraction grows.
+That holds only when no customer has a negative effect. With sleeping dogs the Qini curve
+must be able to fall, which is the reason the suppression rule exists. The test suite
+checks both cases (`test_qini_curve_never_falls_...`, `test_qini_curve_falls_when_...`).
+A curve that falls in the tail is therefore not a bug by itself; a curve that falls
+where no negative effect exists is.
+
+## 9.3 Decile audit (Criteo, validation)
+
+Source: `reports/t65/t-learner` and `reports/t65/response-model`.
+
+**T-Learner (Uplift Policy):**
+The T-learner produces heavily tied scores. This results in 4 empty deciles (6, 7, 8, 9). 
+In Decile 1 (the most persuadable), the T-Learner identifies a treated rate of 2.60% vs a control rate of 1.82%, yielding an uplift of +0.78 pp. Decile 5 falls below the threshold of 10 control conversions and abstains.
+
+**Response Model:**
+The Response Model has no empty deciles, as it predicts a continuous probability. 
+In Decile 1, it identifies a treated rate of 2.70% vs a control rate of 1.91%, yielding an uplift of +0.79 pp. 
+However, 7 out of 10 deciles fall below the 10 control-conversion threshold and abstain, because the response model ranks the bottom 80% of customers so low that almost no one converts in the control group.
+
+**Reading the results:**
+The concentration of control evidence in Decile 1 is consistent with the specification's warning (Section 17) that events are not spread evenly. The abstention rule is working as designed: a decile with very few control conversions gets no verdict, even when its point estimate looks large.
+
+## 9.4 Calibration (K5)
+
+Predicted against measured incremental conversions per decile, in the validation replay.
+Source: `reports/t65/t-learner`.
+
+The T-Learner is well-calibrated in the top decile.
+| Decile | Predicted uplift | Measured uplift [95% CI] | Predicted − measured [95% CI] | Reading |
+|---|---|---|---|---|
+| 1 | +0.00855 | +0.00783 [+0.00638, +0.00938] | +0.00072 [-0.00084, +0.00217] | Straddles zero |
+| 2 | +0.00066 | +0.00071 [+0.00039, +0.00107] | -0.00005 [-0.00041, +0.00027] | Straddles zero |
+| 3 | +0.00044 | +0.00027 [+0.00005, +0.00047] | +0.00017 [-0.00004, +0.00038] | Straddles zero |
+| 4 | +0.00032 | +0.00024 [+0.00012, +0.00035] | +0.00008 [-0.00003, +0.00021] | Straddles zero |
+| 5 | +0.00031 | +0.00006 [+0.00003, +0.00008] | +0.00025 [+0.00022, +0.00027] | Not assessable |
+| 6-9 | N/A | Undefined | N/A | Empty arm (tied scores) |
+| 10 | +0.00009 | +0.00058 [-0.00027, +0.00145] | -0.00049 [-0.00136, +0.00036] | Straddles zero |
+
+Reading rule, fixed in `config/kpis.yaml`: differences should straddle zero without a
+systematic direction. Wide intervals are not evidence of calibration.
+
+## 9.5 Segment audit
+
+- **Criteo.** Features are anonymised, so segments can only be described structurally.
+  Source: `reports/t65/`. Both the T-Learner and the Response Model heavily rely on features `f8` and `f6`.
+  - For `f8` (top quartile): targeting rate is 69.9% for T-learner (ratio 3.50) and 70.3% for Response (ratio 3.52).
+  - For `f6` (top third): targeting rate is 32.9% for T-learner (ratio 1.65) and 36.2% for Response (ratio 1.81).
+  - No claim is made about who the customers are, only that the models prioritize these structural bins.
+- **Hillstrom (sensitivity).** The negative-uplift profile uses the dataset's own feature
+  names. Control has about 120 conversions in total (ADR 0003), so every interval is wide
+  and the profile is descriptive only. (Not run for this draft).
+- **Synthetic campaign (method check).** The audit is run on a campaign where the true
+  segment of each customer is known, to show that it can recover persuadables and
+  sleeping dogs when they exist. (Not run for this draft).
+
+`segment_label` is an inference for presentation, never ground truth (interface 3).
+
+## 9.6 Where the model fails
+
+1. **Tied Scores in the T-Learner:** The T-learner produces 221,125 distinct score values across 2.8M rows. This causes empty deciles (6, 7, 8, 9) and makes it impossible to differentiate customers in the middle of the distribution. 
+2. **Inconclusive K1 (Validation):** The primary hypothesis that Uplift beats the Response Model is not supported on validation. K1 is -46.5 incremental conversions, 95% interval [-150.1, 71.2]. The interval contains zero. The Response Model has a higher overall Qini on validation, a finding we report honestly.
+3. **Thin Control Data:** The response model gives such low probabilities to the bottom 80% of customers that 7 out of 10 deciles have fewer than 10 control conversions, forcing abstention.
+
+K4 (validation): Qini coefficient −0.0127, 95% interval [−0.0419, 0.0156]. The interval
+contains zero, as it should for a permuted treatment. (Negative control passed).
+
+## 9.7 Limitations
+
+- Bootstrap intervals treat rows as independent. Criteo has no user id
+  (`docs/unit-of-observation.md`), so clustered rows would make every interval too narrow.
+- The synthetic campaign has chosen effect sizes. It tests methods, not conclusions.
+- Behavioural thresholds are team choices. They were fixed before the first run and are
+  listed in section 9.2.
+- All real-data numbers are validation numbers and are preliminary until T70 is recorded.
+
+## 9.8 Reproducing this section
+
+```powershell
+.venv\Scripts\python -m pytest tests\test_t65_invariance.py -q
+.venv\Scripts\python scripts\t65_error_analysis.py --scores data\processed\t57-k1-input\t_learner\validation_scores.parquet --score-column score --model-name "T-Learner"
+.venv\Scripts\python scripts\t65_error_analysis.py --scores data\external\criteo-conversion-log_loss\validation_scores.parquet --score-column score --score-kind response --model-name "Response Model"

@@ -1,0 +1,27 @@
+{
+  "task": "T65",
+  "created_utc": "2026-12-13T13:42:16.272270+00:00",
+  "git": {
+    "commit": "620a0648966601ff734d003701b02d97781ac42b",
+    "dirty": true
+  },
+  "split": "validation",
+  "test_split_opened": false,
+  "scores_file": "validation_scores.parquet",
+  "scores_sha256": "cd71ea42fde9dd193f694e889895415840384c54c153bcacc91dbe03e0f4d24a",
+  "score_column": "score",
+  "score_kind": "uplift",
+  "model_name": "T-Learner",
+  "k": 0.2,
+  "decision_config": {
+    "min_control_events_per_decile": 10,
+    "n_deciles": 10,
+    "n_resamples": 1000,
+    "confidence_level": 0.95,
+    "seed": 42
+  },
+  "config_sha256": {
+    "decision.yaml": "5d9dc4867aa22fd9d505007e107b5eaaf7072aeb2f2efc7a9ba5732d50e3844a",
+    "t70.yaml": "042fabb050e7a03a6a146eca47a5a4899418a5908b6b6791f92c3c4dec09ee49"
+  }
+}

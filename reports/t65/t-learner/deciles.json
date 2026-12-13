@@ -1,0 +1,207 @@
+{
+  "n_resamples": 1000,
+  "seed": 42,
+  "confidence_level": 0.95,
+  "min_control_events_per_decile": 10,
+  "matches_adr_0009_control_counts": false,
+  "distinct_scores": 221125,
+  "empty_deciles": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "one_arm_deciles": [],
+  "deciles": [
+    {
+      "decile": 1,
+      "n_rows": 279592,
+      "n_treated": 241039,
+      "n_control": 38553,
+      "control_conversions": 702,
+      "mean_score": 0.008548622847208719,
+      "measured_uplift": 0.007828580562061843,
+      "measured_ci": [
+        0.006380237975434366,
+        0.009384849500707898
+      ],
+      "predicted_minus_measured_ci": [
+        -0.0008362266534991788,
+        0.002168384871774353
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "straddles zero"
+    },
+    {
+      "decile": 2,
+      "n_rows": 280671,
+      "n_treated": 237868,
+      "n_control": 42803,
+      "control_conversions": 43,
+      "mean_score": 0.0006597922668242931,
+      "measured_uplift": 0.0007064305287701532,
+      "measured_ci": [
+        0.0003910180548137212,
+        0.0010690037302812233
+      ],
+      "predicted_minus_measured_ci": [
+        -0.0004092114634569302,
+        0.0002687742120105719
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "straddles zero"
+    },
+    {
+      "decile": 3,
+      "n_rows": 308978,
+      "n_treated": 262330,
+      "n_control": 46648,
+      "control_conversions": 18,
+      "mean_score": 0.0004354833907617374,
+      "measured_uplift": 0.0002659820892050314,
+      "measured_ci": [
+        5.2037007602731816e-05,
+        0.0004747397989860701
+      ],
+      "predicted_minus_measured_ci": [
+        -3.925640822433267e-05,
+        0.00038344638315900557
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "straddles zero"
+    },
+    {
+      "decile": 4,
+      "n_rows": 451864,
+      "n_treated": 382881,
+      "n_control": 68983,
+      "control_conversions": 12,
+      "mean_score": 0.00032303343942382336,
+      "measured_uplift": 0.00024131672822072593,
+      "measured_ci": [
+        0.00011633645400261776,
+        0.0003532674731933346
+      ],
+      "predicted_minus_measured_ci": [
+        -3.023403376951124e-05,
+        0.0002066969854212056
+      ],
+      "verdict_recomputed": "confident: contact",
+      "calibration_reading": "straddles zero"
+    },
+    {
+      "decile": 5,
+      "n_rows": 1377745,
+      "n_treated": 1169708,
+      "n_control": 208037,
+      "control_conversions": 4,
+      "mean_score": 0.00030597562610011327,
+      "measured_uplift": 5.8569844848380295e-05,
+      "measured_ci": [
+        3.109986934715492e-05,
+        8.186738727783408e-05
+      ],
+      "predicted_minus_measured_ci": [
+        0.0002241082388222792,
+        0.00027487575675295837
+      ],
+      "verdict_recomputed": "insufficient_control_data",
+      "calibration_reading": "not assessable (insufficient control data)"
+    },
+    {
+      "decile": 6,
+      "n_rows": 0,
+      "n_treated": 0,
+      "n_control": 0,
+      "control_conversions": 0,
+      "mean_score": null,
+      "measured_uplift": null,
+      "measured_ci": [
+        null,
+        null
+      ],
+      "predicted_minus_measured_ci": [
+        null,
+        null
+      ],
+      "verdict_recomputed": "undefined (empty arm)",
+      "calibration_reading": "not assessable (empty arm)"
+    },
+    {
+      "decile": 7,
+      "n_rows": 0,
+      "n_treated": 0,
+      "n_control": 0,
+      "control_conversions": 0,
+      "mean_score": null,
+      "measured_uplift": null,
+      "measured_ci": [
+        null,
+        null
+      ],
+      "predicted_minus_measured_ci": [
+        null,
+        null
+      ],
+      "verdict_recomputed": "undefined (empty arm)",
+      "calibration_reading": "not assessable (empty arm)"
+    },
+    {
+      "decile": 8,
+      "n_rows": 0,
+      "n_treated": 0,
+      "n_control": 0,
+      "control_conversions": 0,
+      "mean_score": null,
+      "measured_uplift": null,
+      "measured_ci": [
+        null,
+        null
+      ],
+      "predicted_minus_measured_ci": [
+        null,
+        null
+      ],
+      "verdict_recomputed": "undefined (empty arm)",
+      "calibration_reading": "not assessable (empty arm)"
+    },
+    {
+      "decile": 9,
+      "n_rows": 0,
+      "n_treated": 0,
+      "n_control": 0,
+      "control_conversions": 0,
+      "mean_score": null,
+      "measured_uplift": null,
+      "measured_ci": [
+        null,
+        null
+      ],
+      "predicted_minus_measured_ci": [
+        null,
+        null
+      ],
+      "verdict_recomputed": "undefined (empty arm)",
+      "calibration_reading": "not assessable (empty arm)"
+    },
+    {
+      "decile": 10,
+      "n_rows": 97068,
+      "n_treated": 82705,
+      "n_control": 14363,
+      "control_conversions": 33,
+      "mean_score": 9.278089785981242e-05,
+      "measured_uplift": 0.0005801276962138428,
+      "measured_ci": [
+        -0.0002704290650888046,
+        0.0014549511013382053
+      ],
+      "predicted_minus_measured_ci": [
+        -0.0013621702034783928,
+        0.00036320996294861703
+      ],
+      "verdict_recomputed": "insufficient_evidence",
+      "calibration_reading": "straddles zero"
+    }
+  ]
+}

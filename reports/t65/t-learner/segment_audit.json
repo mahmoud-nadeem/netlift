@@ -1,0 +1,222 @@
+{
+  "k": 0.2,
+  "n_bins": 4,
+  "rows": [
+    {
+      "feature": "f0",
+      "bin": 1,
+      "n_bins": 3,
+      "targeting_rate": 0.3344325915957109,
+      "ratio_to_overall": 1.6721629579785546,
+      "measured_uplift": 0.0021602896567212105,
+      "measured_ci": [
+        0.0018715890069944414,
+        0.0024475608492638035
+      ]
+    },
+    {
+      "feature": "f0",
+      "bin": 2,
+      "n_bins": 3,
+      "targeting_rate": 0.07324495417940717,
+      "ratio_to_overall": 0.3662247708970358,
+      "measured_uplift": 0.0001724763801521287,
+      "measured_ci": [
+        1.589122770483456e-05,
+        0.0003476572232243377
+      ]
+    },
+    {
+      "feature": "f0",
+      "bin": 3,
+      "n_bins": 3,
+      "targeting_rate": 0.05788901521945285,
+      "ratio_to_overall": 0.2894450760972642,
+      "measured_uplift": 6.462113657936013e-05,
+      "measured_ci": [
+        -6.702296608381823e-05,
+        0.000175345652971621
+      ]
+    },
+    {
+      "feature": "f1",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f2",
+      "bin": 1,
+      "n_bins": 2,
+      "targeting_rate": 0.20379944290225402,
+      "ratio_to_overall": 1.01899721451127,
+      "measured_uplift": 0.0014071040966667208,
+      "measured_ci": [
+        0.00122236210409239,
+        0.001614487567409937
+      ]
+    },
+    {
+      "feature": "f2",
+      "bin": 2,
+      "n_bins": 2,
+      "targeting_rate": 0.18860080202695645,
+      "ratio_to_overall": 0.9430040101347822,
+      "measured_uplift": 0.0003686209187351655,
+      "measured_ci": [
+        0.00021568480283124338,
+        0.0005047109281333319
+      ]
+    },
+    {
+      "feature": "f3",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f4",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f5",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f6",
+      "bin": 1,
+      "n_bins": 3,
+      "targeting_rate": 0.3296212630331936,
+      "ratio_to_overall": 1.648106315165968,
+      "measured_uplift": 0.003279370381563098,
+      "measured_ci": [
+        0.0027918088283011514,
+        0.003788772953555024
+      ]
+    },
+    {
+      "feature": "f6",
+      "bin": 2,
+      "n_bins": 3,
+      "targeting_rate": 0.10596357924953595,
+      "ratio_to_overall": 0.5298178962476797,
+      "measured_uplift": 0.0003222069704667085,
+      "measured_ci": [
+        0.0001355211578157814,
+        0.0004866493499136239
+      ]
+    },
+    {
+      "feature": "f6",
+      "bin": 3,
+      "n_bins": 3,
+      "targeting_rate": 0.19092620233923185,
+      "ratio_to_overall": 0.9546310116961593,
+      "measured_uplift": 0.00034820200586920566,
+      "measured_ci": [
+        0.0001892067639732546,
+        0.0005153147436734489
+      ]
+    },
+    {
+      "feature": "f7",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f8",
+      "bin": 1,
+      "n_bins": 2,
+      "targeting_rate": 0.6990152345268813,
+      "ratio_to_overall": 3.4950761726344064,
+      "measured_uplift": 0.003978836717610823,
+      "measured_ci": [
+        0.0033724011800806606,
+        0.004588504867939869
+      ]
+    },
+    {
+      "feature": "f8",
+      "bin": 2,
+      "n_bins": 2,
+      "targeting_rate": 0.0310187044889934,
+      "ratio_to_overall": 0.155093522444967,
+      "measured_uplift": 0.00011390447424401504,
+      "measured_ci": [
+        7.438898878581167e-05,
+        0.00015255631335984166
+      ]
+    },
+    {
+      "feature": "f9",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f10",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    },
+    {
+      "feature": "f11",
+      "bin": 1,
+      "n_bins": 1,
+      "targeting_rate": 0.19999978540143523,
+      "ratio_to_overall": 0.9999989270071761,
+      "measured_uplift": 0.0011532177073461485,
+      "measured_ci": [
+        0.0009987592271630344,
+        0.0013075570937269938
+      ]
+    }
+  ]
+}
