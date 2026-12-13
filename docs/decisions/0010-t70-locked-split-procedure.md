@@ -225,7 +225,7 @@ Notes:
 
 1. The marker copies `git_commit` from the freeze record, which was written on `94cf5ed`. The tagged
    tree differs from that commit only by #162 (outside every P4 path) and the freeze record itself
-   (ADR 0011, section 2).
+   (ADR 0011, section 4).
 2. `.gitattributes` stores text with LF line endings; the script wrote the JSON files with CRLF on
    Windows. The two SHA-256 values of each file differ by line endings only.
 3. The first rehearsal attempt, on validation, stopped while loading the champion because MLflow's
