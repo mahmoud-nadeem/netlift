@@ -146,17 +146,6 @@ def fixed_target_mask(
         n_chosen = int(ranked.size)
     chosen[ranked[:n_chosen]] = True
     return chosen, float(goal), reachable
-    ranked = eligible[np.argsort(-score[eligible], kind="stable")]
-    cumulative = np.cumsum(score[ranked])
-    total = float(cumulative[-1])
-    goal = 0.5 * total if target is None else target  # default is arbitrary
-    reachable = total >= goal
-    if reachable:
-        n_chosen = int(np.searchsorted(cumulative, goal)) + 1
-    else:
-        n_chosen = int(ranked.size)
-    chosen[ranked[:n_chosen]] = True
-    return chosen, float(goal), reachable
 
 
 def gate_recommendations(
