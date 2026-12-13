@@ -101,7 +101,6 @@ def attach_outcomes(frame: pd.DataFrame, seed: int) -> pd.DataFrame:
         return frame
     from netlift.data.pipeline import load_splits  # lazy: heavy, needs data/raw
 
-    # ADJUST this call if load_splits has another signature in your checkout.
     splits = load_splits("criteo", "conversion")
     val = splits.validation  # validation only; splits.test is never touched
     truth = pd.DataFrame(
@@ -121,11 +120,32 @@ def fixed_target_mask(
     recs: npt.NDArray[np.str_],
     target: float | None,
 ) -> tuple[npt.NDArray[np.bool_], float, bool]:
-    """Pick the smallest top-scored 'contact' set whose summed uplift reaches target."""
-    eligible = np.flatnonzero((recs == "contact") & (score > 0.0))
+    """Pick the smallest top-scored 'contact' set whose summed uplift reaches target.
+
+    A target of zero needs no contacts; a negative or non-finite target is an error.
+    """
     chosen = np.zeros(score.shape, dtype=bool)
+    if target is not None:
+        if not np.isfinite(target) or target < 0.0:
+            raise ContractError(
+                f"target-conversions must be a finite number >= 0, got {target}."
+            )
+        if target == 0.0:
+            return chosen, 0.0, True
+    eligible = np.flatnonzero((recs == "contact") & (score > 0.0))
     if eligible.size == 0:
         return chosen, float(target or 0.0), False
+    ranked = eligible[np.argsort(-score[eligible], kind="stable")]
+    cumulative = np.cumsum(score[ranked])
+    total = float(cumulative[-1])
+    goal = 0.5 * total if target is None else target  # default is arbitrary
+    reachable = total >= goal
+    if reachable:
+        n_chosen = int(np.searchsorted(cumulative, goal)) + 1
+    else:
+        n_chosen = int(ranked.size)
+    chosen[ranked[:n_chosen]] = True
+    return chosen, float(goal), reachable
     ranked = eligible[np.argsort(-score[eligible], kind="stable")]
     cumulative = np.cumsum(score[ranked])
     total = float(cumulative[-1])
