@@ -110,11 +110,13 @@ function locked(lt) {
   const inside = lt.deciles.filter((r) => r.validation_inside_test_interval);
   const outside = lt.deciles.filter((r) => !r.validation_inside_test_interval).map((r) => r.decile);
   document.getElementById("locked-deciles-note").textContent =
-    `The champion's ranking, cut into ten groups on validation; each group's uplift measured on validation and again on test. ` +
+    "The champion's ranking, cut into ten groups on validation; each group's uplift measured on validation and again on test. " +
+    "Whether the validation uplift falls inside the test interval is a descriptive check chosen after the opening, " +
+    "not a pre-registered criterion. " +
     `${inside.length} of ${lt.deciles.length} validation uplifts fall inside the test interval` +
     (outside.length ? `; outside: group${outside.length > 1 ? "s" : ""} ${outside.join(", ")}.` : ".");
   document.getElementById("locked-deciles").innerHTML =
-    "<thead><tr><th>Group</th><th>Validation uplift</th><th>Test uplift</th><th>Validation inside the test interval</th></tr></thead><tbody>" +
+    "<thead><tr><th>Group</th><th>Validation uplift</th><th>Test uplift</th><th>Validation inside the test interval (descriptive, chosen after the opening)</th></tr></thead><tbody>" +
     lt.deciles.map((r) => `<tr><th>${r.decile}</th><td class="num">${pp(r.validation)}</td><td class="num">${pp(r.test)}</td>` +
       `<td>${r.validation_inside_test_interval ? "Yes" : "No"}</td></tr>`).join("") + "</tbody>";
 
