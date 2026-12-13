@@ -692,7 +692,9 @@ def main(argv: list[str] | None = None) -> int:
         (
             f"Criteo, conversion, validation split ({len(scores):,} rows). "
             f"Scores: `{args.scores.name}` (column `{args.score_column}`, SHA-256 "
-            f"`{scores_sha}`). Preliminary until T70."
+            f"`{scores_sha}`). Validation numbers only. T70 is complete: K1 was also "
+            "inconclusive on the locked test split "
+            "(`reports/t70/locked-test-result.json`)."
         ),
         "",
     ]

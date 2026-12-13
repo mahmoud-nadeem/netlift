@@ -7,14 +7,19 @@
 
 ## 9.1 Scope and data
 
-- **Real data:** Criteo, target `conversion`, **validation split only**. Numbers are
-  preliminary until T70 (ADR 0008, item 9). The locked split is not read here, and
-  `scripts/t65_error_analysis.py` fails if it was opened.
+- **Real data:** Criteo, target `conversion`, **validation split only**. T70 is
+  complete, and `reports/t70/locked-test-result.json` is the only source of test
+  numbers (ADR 0010, section 6). On the test split K1 was also inconclusive
+  (T-learner minus response: −11 incremental conversions, 95% interval [−123, +106]),
+  and the response model's Qini was higher than the champion's (response minus
+  champion: +0.022, 95% interval [0.013, 0.031]), so validation and test agree.
+  `scripts/t65_error_analysis.py` reads validation rows only and does not open the
+  locked split.
 - **Known-truth data:** the synthetic campaign (`netlift.data.synthetic_campaign`). It is
   used to test the audit method, because only there the true uplift of each customer is
   known. Nothing from it is a result about customers.
-- **Models audited:** the champion (uplift forest), the T-learner (K1's uplift model) and
-  the tuned response model (K1's baseline). Each has its own folder under `reports/t65/`.
+- **Models audited:** the T-learner (K1's uplift model) and the tuned response model
+  (K1's baseline). Each has its own folder under `reports/t65/`.
 - **Metrics:** Qini, AUUC and uplift@k from scikit-uplift (ADR 0001, ADR 0007). Intervals
   are percentile bootstrap, resampled within arms. No accuracy, F1 or ROC-AUC.
 
@@ -64,7 +69,8 @@ The concentration of control evidence in Decile 1 is consistent with the specifi
 Predicted against measured incremental conversions per decile, in the validation replay.
 Source: `reports/t65/t-learner/calibration.json`.
 
-The T-Learner is well-calibrated in the top decile.
+Decile 1's difference straddles zero. Decile 5's interval lies above zero, but it has too few control conversions to assess calibration, so the table marks it not assessable.
+
 | Decile | Predicted uplift | Measured uplift [95% CI] | Predicted − measured [95% CI] | Reading |
 |---|---|---|---|---|
 | 1 | +0.00855 | +0.00783 [+0.00638, +0.00938] | +0.00072 [-0.00084, +0.00217] | Straddles zero |
@@ -106,7 +112,9 @@ contains zero, as it should for a permuted treatment. (Negative control passed).
 - The synthetic campaign has chosen effect sizes. It tests methods, not conclusions.
 - Behavioural thresholds are team choices. They were fixed before the first run and are
   listed in section 9.2.
-- All real-data numbers are validation numbers and are preliminary until T70 is recorded.
+- The error-analysis numbers are validation numbers. T70 is complete, and on the test
+  split K1 was also inconclusive (−11 [−123, +106], `reports/t70/locked-test-result.json`).
+  The test rows were not used in this analysis.
 
 ## 9.8 Reproducing this section
 
